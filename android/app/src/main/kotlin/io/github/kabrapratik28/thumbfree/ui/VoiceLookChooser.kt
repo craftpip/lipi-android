@@ -106,7 +106,7 @@ private fun DrawScope.drawLook(look: VoiceLook, level: Float, now: Float) {
     val c = Offset(size.width / 2, size.height / 2)
     val r = size.minDimension / 2 / 1.25f // room for the red ring outside the disc
     drawCircle(RecordingRed, r * 78f / 68, c, style = Stroke(r * 8f / 68))
-    val swell = if (look == VoiceLook.PULSE) 1f + 0.06f * level else 1f
+    val swell = if (look == VoiceLook.PULSE) 1f + 0.12f * level else 1f
     drawCircle(Leaf, r * swell, c)
     when (look) {
         VoiceLook.RING -> {
@@ -144,14 +144,16 @@ private fun DrawScope.drawLook(look: VoiceLook, level: Float, now: Float) {
             for (i in 0 until 3) {
                 val phase = ((now % period) / period + i / 3f) % 1f
                 drawCircle(
-                    Lime.copy(alpha = (1f - phase) * (0.35f + 0.65f * level)), r * (0.25f + 0.7f * phase), c,
-                    style = Stroke(r * 0.06f),
+                    Lime.copy(alpha = (1f - phase * 0.8f) * (0.55f + 0.45f * level)), r * (0.3f + 0.65f * phase), c,
+                    style = Stroke(r * (0.08f + 0.06f * level)),
                 )
             }
         }
-        VoiceLook.PULSE -> drawCircle(
-            Brush.radialGradient(listOf(Lime.copy(alpha = 0.6f * level), Color.Transparent), c, r), r * (0.6f + 0.4f * level), c,
-        )
+        VoiceLook.PULSE -> {
+            drawCircle(Brush.radialGradient(listOf(Lime.copy(alpha = 0.9f * level), Color.Transparent), c, r), r * (0.7f + 0.3f * level), c)
+            val w = r * (0.04f + 0.14f * level)
+            drawCircle(Lime, r * (1f + 0.12f * level) - w / 2, c, style = Stroke(w))
+        }
         VoiceLook.NONE -> Unit
     }
 }

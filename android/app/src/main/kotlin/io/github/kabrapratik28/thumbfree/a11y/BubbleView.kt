@@ -492,7 +492,7 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
         val ringIn = progress(ringAt, RING_MS, now)
         val listening = if (ui is BubbleUi.Recording) ENTER.getInterpolation(ringIn) else 1 - STANDARD.getInterpolation(ringIn)
         val stopIn = progress(stopAt, STOP_MS, now)
-        val stop = if (stopShown(ui)) ENTER.getInterpolation(stopIn) else 1 - STANDARD.getInterpolation(stopIn)
+        val stop = if (stopShown(ui) && voiceLook.showsStop) ENTER.getInterpolation(stopIn) else 1 - STANDARD.getInterpolation(stopIn)
         // The idle bubble is see-through, at the style's opacity (80% unless the owner changed it); every other state
         // is solid, so the red ring and the spinner always show. Listening, it turns solid as its ring comes.
         val idle = ui == BubbleUi.Idle || ui is BubbleUi.Chip || ui is BubbleUi.NotReady || ui is BubbleUi.Recording
@@ -514,8 +514,8 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
                 // in the look chosen (VoiceLook); working, a lime arc turning.
                 val look = voiceLook
                 val level = (ui as? BubbleUi.Recording)?.level?.coerceIn(0f, 1f) ?: 0f
-                // The pulse swells the disc with the voice, up to 6%, still inside the red ring.
-                val swell = if (look == io.github.kabrapratik28.thumbfree.core.session.VoiceLook.PULSE) 1f + 0.06f * level * listening else 1f
+                // The pulse swells the disc with the voice, up to 12%, still inside the red ring.
+                val swell = if (look == io.github.kabrapratik28.thumbfree.core.session.VoiceLook.PULSE) 1f + 0.12f * level * listening else 1f
                 leafFill.color = LEAF
                 canvas.drawCircle(center, center, radius * swell, leafFill)
                 // The pencil alone, in lime; the stop mark (the next tap stops) takes its place.
@@ -647,11 +647,11 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
                 // Three rings out from the middle to the rim, quicker when loud; each fades as it grows.
                 val period = 1400f - 700f * level
                 voiceStroke.color = LIME
-                voiceStroke.strokeWidth = radius * 0.06f
+                voiceStroke.strokeWidth = radius * (0.08f + 0.06f * level)
                 for (i in 0 until 3) {
                     val phase = ((now % period.toLong()) / period + i / 3f) % 1f
-                    val r = radius * (0.25f + 0.7f * phase)
-                    voiceStroke.alpha = (255 * shown * (1f - phase) * (0.35f + 0.65f * level)).toInt()
+                    val r = radius * (0.3f + 0.65f * phase)
+                    voiceStroke.alpha = (255 * shown * (1f - phase * 0.8f) * (0.55f + 0.45f * level)).toInt()
                     canvas.drawCircle(center, center, r, voiceStroke)
                 }
                 if (motion) postInvalidateOnAnimation()
@@ -659,11 +659,16 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
             io.github.kabrapratik28.thumbfree.core.session.VoiceLook.PULSE -> {
                 // A soft lime glow that fills the disc with the voice.
                 voicePaint.shader = android.graphics.RadialGradient(
-                    center, center, radius, intArrayOf(Color.argb((150 * level * shown).toInt(), 0xD3, 0xF3, 0x6B), Color.TRANSPARENT),
-                    floatArrayOf(0.15f, 1f), android.graphics.Shader.TileMode.CLAMP,
+                    center, center, radius, intArrayOf(Color.argb((230 * level * shown).toInt(), 0xD3, 0xF3, 0x6B), Color.TRANSPARENT),
+                    floatArrayOf(0.1f, 1f), android.graphics.Shader.TileMode.CLAMP,
                 )
-                canvas.drawCircle(center, center, radius * (0.6f + 0.4f * level), voicePaint)
+                canvas.drawCircle(center, center, radius * (0.7f + 0.3f * level), voicePaint)
                 voicePaint.shader = null
+                // A lime rim that thickens with the voice.
+                voiceStroke.color = LIME
+                voiceStroke.alpha = (255 * shown).toInt()
+                voiceStroke.strokeWidth = radius * (0.04f + 0.14f * level)
+                canvas.drawCircle(center, center, radius * (1f + 0.12f * level) - voiceStroke.strokeWidth / 2, voiceStroke)
             }
             else -> Unit
         }
