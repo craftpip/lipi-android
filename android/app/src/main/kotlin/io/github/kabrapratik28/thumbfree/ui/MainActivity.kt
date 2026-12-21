@@ -391,7 +391,8 @@ class MainActivity : ComponentActivity() {
             setup = checked
             // The try needs a model that makes words: without one (a bookmark from an older order, a model deleted
             // since), the first step waits for it.
-            if (welcome == WelcomeStep.TRY && !checked.ok(SetupItem.MODEL) && downloads[checked.chosen] != DownloadState.Ready) {
+            // With a Handy server set, takes need no model on the phone, so the try never waits for one.
+            if (welcome == WelcomeStep.TRY && !ServerMode.isSet() && !checked.ok(SetupItem.MODEL) && downloads[checked.chosen] != DownloadState.Ready) {
                 goTo(WelcomeStep.WELCOME)
             }
         }
