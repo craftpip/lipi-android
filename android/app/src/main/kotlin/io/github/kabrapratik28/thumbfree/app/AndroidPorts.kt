@@ -759,6 +759,22 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
             db.write { wav.delete() }
             return
         }
+        if (outcome == Outcome.NO_SPEECH) {
+            // Enter or Write on a stretch with no words: nothing to type, but the key still goes and listening goes on.
+            val enter = enterAfter.remove(id)
+            val again = writeAfter.remove(id) || enter
+            val computer = toComputer.remove(id)
+            if (again) {
+                val pin = pins[id]
+                scope.launch {
+                    if (enter) {
+                        if (computer != null) Hub.type(computer, "", enter = true)
+                        else (pin ?: editorPort.cachedPin())?.let { withContext(Dispatchers.IO) { editorPort.pressEnter(it) } }
+                    }
+                    goOn(computer)
+                }
+            }
+        }
         val inserted = insertedText.remove(id) // each insert result is saved once, right after its InsertDone
         // Unknown yet after a Cancel while recording: onStopped writes it then.
         val durationMs = samples[id]?.let { it * 1000 / 16_000 }
