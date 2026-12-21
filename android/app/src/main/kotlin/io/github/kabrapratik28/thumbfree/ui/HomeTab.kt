@@ -163,27 +163,15 @@ private fun ReadyCard(announce: Boolean) = Column {
     }
 }
 
-/** The app's name beside its mark: a green pill holding a lime line, dot and line. */
+/** The app's name beside its mark, the hand-drawn opening quote mark in green. */
 @Composable
 private fun BrandTitle() = androidx.compose.foundation.layout.Row(
     Modifier.padding(start = 4.dp, top = 24.dp, bottom = 16.dp).semantics(mergeDescendants = true) { heading() },
     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
 ) {
-    val lime = MaterialTheme.colorScheme.onPrimary
-    androidx.compose.foundation.layout.Box(
-        Modifier.size(width = 51.dp, height = 24.dp)
-            .background(MaterialTheme.colorScheme.primary, androidx.compose.foundation.shape.RoundedCornerShape(12.dp)),
-        contentAlignment = androidx.compose.ui.Alignment.Center,
-    ) {
-        androidx.compose.foundation.layout.Row(
-            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(3.dp),
-            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-        ) {
-            androidx.compose.foundation.layout.Box(Modifier.size(12.dp, 3.dp).background(lime, androidx.compose.foundation.shape.RoundedCornerShape(2.dp)))
-            androidx.compose.foundation.layout.Box(Modifier.size(6.dp).background(lime, androidx.compose.foundation.shape.CircleShape))
-            androidx.compose.foundation.layout.Box(Modifier.size(12.dp, 3.dp).background(lime, androidx.compose.foundation.shape.RoundedCornerShape(2.dp)))
-        }
-    }
+    androidx.compose.foundation.Image(
+        androidx.compose.ui.res.painterResource(R.drawable.ic_lipi_mark), contentDescription = null, Modifier.size(36.dp),
+    )
     Text(
         stringResource(R.string.app_name), Modifier.padding(start = 10.dp),
         style = MaterialTheme.typography.displaySmall.copy(fontSize = 34.sp, lineHeight = 38.sp),
