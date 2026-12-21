@@ -1163,11 +1163,21 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
      * just enough to keep off the line the text cursor is on.
      */
     private fun spot(): Pair<Int, Int>? {
-        val metrics = windowManager?.currentWindowMetrics ?: return null
-        // Active, Write and Enter sit under the bubble: it keeps room for them above the keyboard and the bottom.
+        val (x, y) = baseSpot() ?: return null
+        // Active, Write and Enter sit under the bubble: it rises only as far as it must to keep them above the keyboard
+        // and the screen's bottom. The saved spot stays as it is.
         val reserve = if (active) controls?.belowPx ?: 0 else 0
-        val area = area(metrics).let { it.copy(bottom = it.bottom - reserve) }
-        val ime = service?.imeBounds()?.let { android.graphics.Rect(it.left, it.top - reserve, it.right, it.bottom) }
+        if (reserve == 0) return x to y
+        val metrics = windowManager?.currentWindowMetrics ?: return x to y
+        val area = area(metrics)
+        val floor = minOf(area.bottom, service?.imeBounds()?.top ?: area.bottom)
+        return x to minOf(y, floor - reserve - bubblePx).coerceAtLeast(area.top)
+    }
+
+    private fun baseSpot(): Pair<Int, Int>? {
+        val metrics = windowManager?.currentWindowMetrics ?: return null
+        val area = area(metrics)
+        val ime = service?.imeBounds()
         val pinned = AppGraph.settings.bubbleSpot ?: return BubblePlacement.place(
             area.copy(bottom = metrics.bounds.bottom), ime?.let { BubblePlacement.Box(it.left, it.top, it.right, it.bottom) },
             metrics.bounds.bottom - area.bottom, bubblePx, px(imeGapDp), px(96), BubblePlacement.Side.RIGHT,
