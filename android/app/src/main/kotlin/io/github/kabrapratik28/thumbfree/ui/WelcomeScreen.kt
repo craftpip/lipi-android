@@ -264,6 +264,8 @@ internal enum class ReadyPhase { CHOOSE, DOWNLOADING, WIFI, RETRYING, STOPPED, F
  */
 internal fun readyPhase(chosen: ModelFile?, download: DownloadState?, verified: Boolean, loaded: Boolean, loadFailed: Boolean = false): ReadyPhase = when {
     chosen == null -> ReadyPhase.CHOOSE
+    // With a Handy server set, takes go there: nothing to download or load before the try.
+    ServerMode.isSet() -> ReadyPhase.LOADED
     // Loaded counts only while the file is here and checked: a model deleted since must download again.
     loaded && (verified || download == DownloadState.Ready) -> ReadyPhase.LOADED
     verified || download == DownloadState.Ready || download == DownloadState.Verifying -> if (loadFailed) ReadyPhase.LOAD_FAILED else ReadyPhase.ALMOST
