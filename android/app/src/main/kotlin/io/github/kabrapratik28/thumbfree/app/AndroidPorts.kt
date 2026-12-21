@@ -1373,7 +1373,8 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
             controls?.hide()
         }
         // The bubble's icon says where takes go: the computer's icon, or the usual art for the phone.
-        bubble?.targetIcon(computer?.let { io.github.kabrapratik28.thumbfree.data.DeviceLooks.drawable(looks.of(it).icon) })
+        // The phone's takes show the pen.
+        bubble?.targetIcon(computer?.let { io.github.kabrapratik28.thumbfree.data.DeviceLooks.drawable(looks.of(it).icon) } ?: io.github.kabrapratik28.thumbfree.R.drawable.ic_bubble_pen)
     }
 
     private fun onTouchOutput(output: TouchOutput) {

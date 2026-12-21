@@ -36,7 +36,7 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
 
     private var top: LinearLayout? = null
     private var bottom: LinearLayout? = null
-    private var switch: LinearLayout? = null
+    private var switch: FrameLayout? = null
     private var write: View? = null
     private var shownTargets: List<Target> = emptyList()
     private var shownCurrent: String? = null
@@ -53,11 +53,9 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
         onTarget: (String) -> Unit, onBackspace: () -> Unit, onWrite: () -> Unit, onEnter: () -> Unit,
     ) {
         val upper = top ?: capsule().also { capsule ->
-            switch = LinearLayout(context).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER_HORIZONTAL
-            }
-            capsule.addView(switch, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            // A button cell like the others: the same size, so both capsules space alike.
+            switch = FrameLayout(context)
+            capsule.addView(switch, LinearLayout.LayoutParams(px(BUTTON), px(BUTTON)))
             capsule.addView(icon(R.drawable.ic_ctl_backspace, "Delete word", onBackspace))
             add(capsule)
             top = capsule
@@ -103,13 +101,16 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
         shownCurrent = current
         val target = targets.firstOrNull { it.key == current } ?: return
         val face = (row.getChildAt(0) as? ImageView) ?: ImageView(context).apply {
-            row.addView(this, LinearLayout.LayoutParams(px(24f), px(24f)).apply { topMargin = px(10f); bottomMargin = px(4f) })
+            row.addView(this, FrameLayout.LayoutParams(px(24f), px(24f), Gravity.CENTER))
         }
         face.setImageDrawable(context.getDrawable(target.icon)!!.mutate().apply { setTint(if (target.online) INK else DIM_OFF) })
         face.contentDescription = target.label
         val mark = (row.getChildAt(1) as? ImageView) ?: ImageView(context).apply {
             setImageDrawable(context.getDrawable(R.drawable.ic_dev_offline)!!.mutate().apply { setTint(DIM_OFF) })
-            row.addView(this, LinearLayout.LayoutParams(px(12f), px(12f)).apply { bottomMargin = px(4f) })
+            row.addView(this, FrameLayout.LayoutParams(px(12f), px(12f), Gravity.BOTTOM or Gravity.END).apply {
+                bottomMargin = px(9f)
+                marginEnd = px(9f)
+            })
         }
         mark.visibility = if (target.online) View.GONE else View.VISIBLE
         row.setOnClickListener {
@@ -148,7 +149,7 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
         val screenW = windowManager.currentWindowMetrics.bounds.width()
         val onLeft = at.x + capsule.width / 2 > screenW / 2
         val x = if (onLeft) at.x - px(8f) - label.measuredWidth else at.x + capsule.width + px(8f)
-        val y = at.y + px(PAD + 10f + 12f) - label.measuredHeight / 2 // level with the icon
+        val y = at.y + px(PAD + BUTTON / 2) - label.measuredHeight / 2 // level with the icon
         add(label, x, y, touchable = false)
         flash = label
         capsule.postDelayed(hideFlash, 1_300)
