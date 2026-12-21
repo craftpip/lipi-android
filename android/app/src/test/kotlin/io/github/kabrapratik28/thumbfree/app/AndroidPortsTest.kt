@@ -1154,6 +1154,7 @@ class AndroidPortsTest {
     // it would record with no field to type into.
     @Test
     fun idleRenderHidesABubbleWhoseFieldIsGone() {
+        AppGraph.settings.bubbleAlways = false // the bubble follows the field, as it does with no computer chosen
         val controller = DictationController(FakePorts(), { 0L })
         AppGraph.controller = controller
         val service = serviceWithKeyboard(imeTop = 300)
@@ -1412,7 +1413,7 @@ class AndroidPortsTest {
         controller.onForegroundStarted() // s1's mic is due: the real port below opens it
         AppGraph.settings.soundCues = SoundCues(on = true)
         AppGraph.sounds.play(SoundKind.STOP) // the last take's stop sound
-        shadowOf(AppGraph.sounds.pool).notifyResourceLoaded(R.raw.sound_drop_stop, true) // plays as stream 1
+        shadowOf(AppGraph.sounds.pool).notifyResourceLoaded(R.raw.sound_marimba_stop, true) // plays as stream 1
         val streams = (shadowOf(AppGraph.sounds.pool) as StreamsPool).streams
         var atMicOpen: List<String>? = null
         // The mic hears a block, then fails: s1 records, stops and ends, so its last callback runs in this test.

@@ -35,12 +35,12 @@ class SoundPlayerTest {
     private val audioManager = context.getSystemService(AudioManager::class.java)
 
     // What Settings holds: on, half volume, Drop, until a test changes it.
-    private var cues = SoundCues(on = true, volume = 50, set = SoundSet.DROP)
+    private var cues = SoundCues(on = true, volume = 50, set = SoundSet.HANDY)
     private val player = SoundPlayer(context) { cues }
     private val pool get() = shadowOf(player.pool)
 
     private val files = listOf(
-        R.raw.sound_drop_start, R.raw.sound_drop_stop, R.raw.sound_tick_start, R.raw.sound_tick_stop,
+        R.raw.sound_marimba_start, R.raw.sound_marimba_stop, R.raw.sound_tick_start, R.raw.sound_tick_stop,
     )
 
     // The files that have played, by name: a resource id is only a number in a failure message.
@@ -80,12 +80,12 @@ class SoundPlayerTest {
 
     @Test
     fun offPlaysNothing() {
-        cues = SoundCues(on = false, volume = 50, set = SoundSet.DROP)
+        cues = SoundCues(on = false, volume = 50, set = SoundSet.HANDY)
 
         player.play(SoundKind.START)
 
         // Off never asks the pool for the file, so a phone with the sounds off decodes nothing.
-        assertThat(finishLoading(R.raw.sound_drop_start)).isFalse()
+        assertThat(finishLoading(R.raw.sound_marimba_start)).isFalse()
         assertThat(played()).isEmpty()
     }
 
@@ -107,14 +107,14 @@ class SoundPlayerTest {
 
     @Test
     fun volumeIsThePercentOverOneHundred() {
-        playOnceLoaded(SoundKind.START, R.raw.sound_drop_start)
+        playOnceLoaded(SoundKind.START, R.raw.sound_marimba_start)
 
         for (volume in listOf(10, 100)) {
             cues = cues.copy(volume = volume)
             player.play(SoundKind.START)
         }
 
-        val volumes = pool.getResourcePlaybacks(R.raw.sound_drop_start).map { it.leftVolume }
+        val volumes = pool.getResourcePlaybacks(R.raw.sound_marimba_start).map { it.leftVolume }
         assertThat(volumes).containsExactly(0.5f, 0.1f, 1f).inOrder()
     }
 
@@ -124,19 +124,19 @@ class SoundPlayerTest {
         // The file is still decoding, so nothing sounds yet.
         assertThat(played()).isEmpty()
 
-        finishLoading(R.raw.sound_drop_start)
+        finishLoading(R.raw.sound_marimba_start)
 
-        assertThat(pool.getResourcePlaybacks(R.raw.sound_drop_start)).hasSize(1)
+        assertThat(pool.getResourcePlaybacks(R.raw.sound_marimba_start)).hasSize(1)
     }
 
     @Test
     fun aLoadedFilePlaysAtOnceEveryTime() {
-        playOnceLoaded(SoundKind.START, R.raw.sound_drop_start)
+        playOnceLoaded(SoundKind.START, R.raw.sound_marimba_start)
 
         player.play(SoundKind.START)
         player.play(SoundKind.START)
 
-        assertThat(pool.getResourcePlaybacks(R.raw.sound_drop_start)).hasSize(3)
+        assertThat(pool.getResourcePlaybacks(R.raw.sound_marimba_start)).hasSize(3)
     }
 
     // Asks that come while a file is still decoding make one sound at the newest volume, not a pile of them.
@@ -146,9 +146,9 @@ class SoundPlayerTest {
         cues = cues.copy(volume = 80)
         player.play(SoundKind.START)
 
-        finishLoading(R.raw.sound_drop_start)
+        finishLoading(R.raw.sound_marimba_start)
 
-        val playback = pool.getResourcePlaybacks(R.raw.sound_drop_start).single()
+        val playback = pool.getResourcePlaybacks(R.raw.sound_marimba_start).single()
         assertThat(playback.leftVolume).isEqualTo(0.8f)
     }
 
@@ -159,25 +159,25 @@ class SoundPlayerTest {
         player.play(SoundKind.START)
         player.play(SoundKind.STOP)
 
-        finishLoading(R.raw.sound_drop_start)
+        finishLoading(R.raw.sound_marimba_start)
         assertThat(played()).isEmpty()
 
-        finishLoading(R.raw.sound_drop_stop)
-        assertThat(played()).containsExactly("sound_drop_stop")
+        finishLoading(R.raw.sound_marimba_stop)
+        assertThat(played()).containsExactly("sound_marimba_stop")
     }
 
     // A sound that played since another was asked for makes the waiting one stale: a take's start sound must not come
     // after its own stop sound.
     @Test
     fun aLaterSoundDropsAnEarlierPending() {
-        playOnceLoaded(SoundKind.STOP, R.raw.sound_drop_stop)
+        playOnceLoaded(SoundKind.STOP, R.raw.sound_marimba_stop)
         pool.clearPlayed()
 
         player.play(SoundKind.START) // its file still decoding
         player.play(SoundKind.STOP) // its file ready: it plays at once
-        finishLoading(R.raw.sound_drop_start)
+        finishLoading(R.raw.sound_marimba_start)
 
-        assertThat(played()).containsExactly("sound_drop_stop")
+        assertThat(played()).containsExactly("sound_marimba_stop")
     }
 
     // A sound more than 300 ms late no longer marks its moment (the owner is talking by then): it is dropped, not late.
@@ -185,13 +185,13 @@ class SoundPlayerTest {
     fun aStalePendingSoundIsDropped() {
         player.play(SoundKind.START)
         ShadowLooper.idleMainLooper(300, MILLISECONDS)
-        finishLoading(R.raw.sound_drop_start)
-        assertThat(played()).containsExactly("sound_drop_start") // 300 ms is still in time
+        finishLoading(R.raw.sound_marimba_start)
+        assertThat(played()).containsExactly("sound_marimba_start") // 300 ms is still in time
 
         player.play(SoundKind.STOP)
         ShadowLooper.idleMainLooper(301, MILLISECONDS)
-        finishLoading(R.raw.sound_drop_stop)
-        assertThat(played()).containsExactly("sound_drop_start")
+        finishLoading(R.raw.sound_marimba_stop)
+        assertThat(played()).containsExactly("sound_marimba_start")
     }
 
     // What changed while a file loaded counts: a sound plays only if it still may when its file is ready.
@@ -199,13 +199,13 @@ class SoundPlayerTest {
     fun aPendingSoundChecksItsRulesAgain() {
         player.play(SoundKind.START)
         audioManager.ringerMode = AudioManager.RINGER_MODE_VIBRATE
-        finishLoading(R.raw.sound_drop_start)
+        finishLoading(R.raw.sound_marimba_start)
         assertWithMessage("vibrate").that(played()).isEmpty()
 
         audioManager.ringerMode = AudioManager.RINGER_MODE_NORMAL
         player.play(SoundKind.STOP)
         cues = cues.copy(on = false)
-        finishLoading(R.raw.sound_drop_stop)
+        finishLoading(R.raw.sound_marimba_stop)
         assertWithMessage("switched off").that(played()).isEmpty()
 
         // A preview ignores the switch, but not a call.
@@ -220,8 +220,8 @@ class SoundPlayerTest {
     fun silentAndVibrateKeepItQuiet() {
         // One file that is loaded (it plays in normal mode) and two that are not (a preview would load them and play
         // them when ready): a quiet ringer must silence both.
-        playOnceLoaded(SoundKind.START, R.raw.sound_drop_start)
-        assertThat(played()).containsExactly("sound_drop_start")
+        playOnceLoaded(SoundKind.START, R.raw.sound_marimba_start)
+        assertThat(played()).containsExactly("sound_marimba_start")
         pool.clearPlayed()
 
         for (mode in listOf(AudioManager.RINGER_MODE_SILENT, AudioManager.RINGER_MODE_VIBRATE)) {
@@ -240,7 +240,7 @@ class SoundPlayerTest {
     // A call, a voice chat or a ringing phone has the audio, whatever the ringer mode says: no sound cuts into it.
     @Test
     fun aCallOrRingingKeepsItQuiet() {
-        playOnceLoaded(SoundKind.START, R.raw.sound_drop_start)
+        playOnceLoaded(SoundKind.START, R.raw.sound_marimba_start)
         pool.clearPlayed()
 
         val modes = listOf(AudioManager.MODE_IN_CALL, AudioManager.MODE_RINGTONE, AudioManager.MODE_IN_COMMUNICATION)
@@ -268,7 +268,7 @@ class SoundPlayerTest {
         player.play(SoundKind.START) // its file still decoding
         player.play(SoundKind.STOP) // replaces the waiting start
         ShadowLooper.idleMainLooper(301, MILLISECONDS)
-        finishLoading(R.raw.sound_drop_stop)
+        finishLoading(R.raw.sound_marimba_stop)
 
         val info = ShadowLog.getLogsForTag("ThumbFree").filter { it.type == Log.INFO }.map { it.msg }
         assertThat(info).containsExactly("sound_quiet ringer=1 mode=0", "sound_overtaken", "sound_late").inOrder()
@@ -279,8 +279,8 @@ class SoundPlayerTest {
     @Test
     @Config(shadows = [StreamsPool::class])
     fun aNewSoundStopsTheOneStillPlaying() {
-        playOnceLoaded(SoundKind.STOP, R.raw.sound_drop_stop)
-        playOnceLoaded(SoundKind.START, R.raw.sound_drop_start)
+        playOnceLoaded(SoundKind.STOP, R.raw.sound_marimba_stop)
+        playOnceLoaded(SoundKind.START, R.raw.sound_marimba_start)
 
         assertThat((pool as StreamsPool).streams).containsExactly("play 1", "stop 1", "play 2").inOrder()
     }
@@ -291,8 +291,8 @@ class SoundPlayerTest {
     @Config(shadows = [StreamsPool::class])
     fun hushStopsTheLastStreamAndCancelsThePreview() {
         val streams = (pool as StreamsPool).streams
-        ready(SoundSet.DROP)
-        player.preview(SoundCues(on = true, volume = 50, set = SoundSet.DROP)) // its start plays as stream 1
+        ready(SoundSet.HANDY)
+        player.preview(SoundCues(on = true, volume = 50, set = SoundSet.HANDY)) // its start plays as stream 1
 
         player.hush()
         assertThat(streams).containsExactly("play 1", "stop 1").inOrder()
@@ -303,7 +303,7 @@ class SoundPlayerTest {
         player.play(SoundKind.START) // its file still decoding
         player.hush()
         finishLoading(R.raw.sound_tick_start)
-        assertThat(played()).containsExactly("sound_drop_start")
+        assertThat(played()).containsExactly("sound_marimba_start")
     }
 
     // Settings and start-up load the chosen pair while the sounds are on, so a take's sounds never wait for a decode.
@@ -317,7 +317,7 @@ class SoundPlayerTest {
         player.prepare(SoundCues(on = true, set = SoundSet.TICK)) // a file loading or loaded is not asked for again
         assertThat(finishLoading(R.raw.sound_tick_start)).isTrue()
         assertThat(finishLoading(R.raw.sound_tick_stop)).isTrue()
-        assertThat(finishLoading(R.raw.sound_drop_start)).isFalse() // the other set waits until it is picked
+        assertThat(finishLoading(R.raw.sound_marimba_start)).isFalse() // the other set waits until it is picked
 
         cues = SoundCues(on = true, volume = 50, set = SoundSet.TICK)
         player.play(SoundKind.START)
@@ -330,25 +330,25 @@ class SoundPlayerTest {
 
     @Test
     fun previewPlaysStartThenStopAfter700Ms() {
-        player.preview(SoundCues(on = false, volume = 50, set = SoundSet.DROP))
-        finishLoading(R.raw.sound_drop_start)
+        player.preview(SoundCues(on = false, volume = 50, set = SoundSet.HANDY))
+        finishLoading(R.raw.sound_marimba_start)
         // At once, and although the switch is off.
-        assertThat(played()).containsExactly("sound_drop_start")
+        assertThat(played()).containsExactly("sound_marimba_start")
 
         ShadowLooper.idleMainLooper(699, MILLISECONDS)
         // The stop is not asked for before 700 ms: its file has not even been asked of the pool yet.
-        assertThat(finishLoading(R.raw.sound_drop_stop)).isFalse()
-        assertThat(played()).containsExactly("sound_drop_start")
+        assertThat(finishLoading(R.raw.sound_marimba_stop)).isFalse()
+        assertThat(played()).containsExactly("sound_marimba_start")
 
         ShadowLooper.idleMainLooper(1, MILLISECONDS)
-        finishLoading(R.raw.sound_drop_stop)
-        assertThat(played()).containsExactly("sound_drop_start", "sound_drop_stop")
+        finishLoading(R.raw.sound_marimba_stop)
+        assertThat(played()).containsExactly("sound_marimba_start", "sound_marimba_stop")
     }
 
     // The screen previews what its slider and choice show, which may not be saved yet.
     @Test
     fun previewUsesTheGivenSetAndVolumeNotTheSavedOnes() {
-        cues = SoundCues(on = true, volume = 90, set = SoundSet.DROP)
+        cues = SoundCues(on = true, volume = 90, set = SoundSet.HANDY)
 
         player.preview(SoundCues(on = false, volume = 30, set = SoundSet.TICK))
         finishLoading(R.raw.sound_tick_start)
@@ -364,44 +364,44 @@ class SoundPlayerTest {
     // saved switch is off, which a preview ignores, whether its start plays at once or late.
     @Test
     fun previewTimesTheStopFromTheStartItPlayed() {
-        playOnceLoaded(SoundKind.STOP, R.raw.sound_drop_stop) // only the stop's file is ready
+        playOnceLoaded(SoundKind.STOP, R.raw.sound_marimba_stop) // only the stop's file is ready
         pool.clearPlayed()
         cues = cues.copy(on = false)
 
-        player.preview(SoundCues(on = true, volume = 50, set = SoundSet.DROP))
+        player.preview(SoundCues(on = true, volume = 50, set = SoundSet.HANDY))
         ShadowLooper.idleMainLooper(200, MILLISECONDS)
-        finishLoading(R.raw.sound_drop_start)
-        assertThat(played()).containsExactly("sound_drop_start")
+        finishLoading(R.raw.sound_marimba_start)
+        assertThat(played()).containsExactly("sound_marimba_start")
 
         ShadowLooper.idleMainLooper(699, MILLISECONDS)
-        assertThat(played()).containsExactly("sound_drop_start")
+        assertThat(played()).containsExactly("sound_marimba_start")
         ShadowLooper.idleMainLooper(1, MILLISECONDS)
-        assertThat(played()).containsExactly("sound_drop_start", "sound_drop_stop")
+        assertThat(played()).containsExactly("sound_marimba_start", "sound_marimba_stop")
     }
 
     // Tapping Play the sounds again starts the pair over: the first preview's stop never comes.
     @Test
     fun aSecondPreviewCancelsTheFirstStop() {
-        ready(SoundSet.DROP)
+        ready(SoundSet.HANDY)
         ready(SoundSet.TICK)
 
-        player.preview(SoundCues(on = true, volume = 50, set = SoundSet.DROP))
+        player.preview(SoundCues(on = true, volume = 50, set = SoundSet.HANDY))
         ShadowLooper.idleMainLooper(400, MILLISECONDS)
         player.preview(SoundCues(on = true, volume = 50, set = SoundSet.TICK))
         ShadowLooper.idleMainLooper(300, MILLISECONDS) // when the first preview's stop was due
-        assertThat(played()).containsExactly("sound_drop_start", "sound_tick_start")
+        assertThat(played()).containsExactly("sound_marimba_start", "sound_tick_start")
 
         ShadowLooper.idleMainLooper(400, MILLISECONDS)
-        assertThat(played()).containsExactly("sound_drop_start", "sound_tick_start", "sound_tick_stop")
+        assertThat(played()).containsExactly("sound_marimba_start", "sound_tick_start", "sound_tick_stop")
     }
 
     // A start the phone kept quiet brings no stop, even once the ringer is back to normal before the stop was due.
     @Test
     fun previewWithAMutedStartPlaysNoStop() {
-        ready(SoundSet.DROP)
+        ready(SoundSet.HANDY)
         audioManager.ringerMode = AudioManager.RINGER_MODE_VIBRATE
 
-        player.preview(SoundCues(on = true, volume = 50, set = SoundSet.DROP))
+        player.preview(SoundCues(on = true, volume = 50, set = SoundSet.HANDY))
         audioManager.ringerMode = AudioManager.RINGER_MODE_NORMAL
         ShadowLooper.idleMainLooper(700, MILLISECONDS)
 
@@ -412,7 +412,7 @@ class SoundPlayerTest {
     fun aFailedLoadNeverPlays() {
         player.play(SoundKind.START)
 
-        assertThat(finishLoading(R.raw.sound_drop_start, ok = false)).isTrue()
+        assertThat(finishLoading(R.raw.sound_marimba_start, ok = false)).isTrue()
         assertThat(played()).isEmpty()
 
         // A later sound neither throws nor plays a file that failed to load.
@@ -425,12 +425,12 @@ class SoundPlayerTest {
     @Test
     fun aFailedFileIsLoadedAgainAtTheNextSound() {
         player.play(SoundKind.START)
-        finishLoading(R.raw.sound_drop_start, ok = false)
+        finishLoading(R.raw.sound_marimba_start, ok = false)
 
         player.play(SoundKind.START)
-        finishLoading(R.raw.sound_drop_start)
+        finishLoading(R.raw.sound_marimba_start)
 
-        val playback = pool.getResourcePlaybacks(R.raw.sound_drop_start).single()
+        val playback = pool.getResourcePlaybacks(R.raw.sound_marimba_start).single()
         assertThat(playback.soundId).isEqualTo(2)
     }
 
@@ -451,13 +451,13 @@ class SoundPlayerTest {
     @Test
     @Config(shadows = [ZeroPlayPool::class])
     fun aZeroPlayIsLogged() {
-        playOnceLoaded(SoundKind.START, R.raw.sound_drop_start) // refused once its file is ready
-        playOnceLoaded(SoundKind.STOP, R.raw.sound_drop_stop)
+        playOnceLoaded(SoundKind.START, R.raw.sound_marimba_start) // refused once its file is ready
+        playOnceLoaded(SoundKind.STOP, R.raw.sound_marimba_stop)
         player.play(SoundKind.START) // refused at once
         assertThat(soundWarnings().map { it.msg })
             .containsExactly("sound_play_failed", "sound_play_failed", "sound_play_failed")
 
-        player.preview(SoundCues(on = true, volume = 50, set = SoundSet.DROP))
+        player.preview(SoundCues(on = true, volume = 50, set = SoundSet.HANDY))
         ShadowLooper.idleMainLooper(700, MILLISECONDS)
         assertThat(soundWarnings()).hasSize(4) // the start's, and no stop's
     }
@@ -478,7 +478,7 @@ class SoundPlayerTest {
     @Config(shadows = [LoadFailsPool::class])
     fun aPoolThatCannotLoadStaysQuiet() {
         player.play(SoundKind.START)
-        player.preview(SoundCues(on = true, volume = 50, set = SoundSet.DROP))
+        player.preview(SoundCues(on = true, volume = 50, set = SoundSet.HANDY))
         ShadowLooper.idleMainLooper(700, MILLISECONDS) // the preview's start did not play, so no stop asks for its file
 
         assertThat(played()).isEmpty()
@@ -492,7 +492,7 @@ class SoundPlayerTest {
     @Config(shadows = [PlayFailsPool::class])
     fun aPoolThatCannotPlayStaysQuiet() {
         player.play(SoundKind.START)
-        finishLoading(R.raw.sound_drop_start) // the play from the pool's own callback fails
+        finishLoading(R.raw.sound_marimba_start) // the play from the pool's own callback fails
         player.play(SoundKind.START) // the play of a file that is loaded fails
 
         assertThat(played()).isEmpty()
@@ -508,7 +508,7 @@ class SoundPlayerTest {
         }
 
         assertThat(names)
-            .containsExactly("sound_drop_start", "sound_drop_stop", "sound_tick_start", "sound_tick_stop")
+            .containsExactly("sound_marimba_start", "sound_marimba_stop", "sound_tick_start", "sound_tick_stop")
             .inOrder()
     }
 }

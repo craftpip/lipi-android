@@ -52,7 +52,7 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
      * (none: no switch), [current] lit; Write shows only [withWrite].
      */
     fun show(
-        bubble: Rect, disc: Int, targets: List<Target>, current: String, withWrite: Boolean,
+        bubble: Rect, disc: Int, opacity: Float, targets: List<Target>, current: String, withWrite: Boolean,
         onTarget: (String) -> Unit, onBackspace: () -> Unit, onWrite: () -> Unit, onEnter: () -> Unit,
     ) {
         val fit = disc - 2 * px(PAD) // the capsules as wide as the bubble's visible disc
@@ -85,8 +85,8 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
         // Without Write, Enter moves up into its place, and the capsule shrinks with it.
         write?.visibility = if (withWrite) View.VISIBLE else View.GONE
 
-        place(upper, bubble, above = true)
-        place(lower, bubble, above = false)
+        place(upper, bubble, above = true, opacity)
+        place(lower, bubble, above = false, opacity)
     }
 
     fun hide() {
@@ -113,7 +113,7 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
         val target = targets.firstOrNull { it.key == current } ?: return
         val face = (row.getChildAt(0) as? ImageView) ?: ImageView(context).apply {
             // A little smaller than the other icons: the device glyphs fill their whole box.
-            row.addView(this, FrameLayout.LayoutParams(px(21f), px(21f), Gravity.CENTER))
+            row.addView(this, FrameLayout.LayoutParams(px(ICON - 2), px(ICON - 2), Gravity.CENTER))
         }
         face.setImageDrawable(context.getDrawable(target.icon)!!.mutate().apply { setTint(if (target.online) INK else DIM_OFF) })
         face.contentDescription = target.label
@@ -160,7 +160,7 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             setTextColor(if (online) INK else DIM_OFF)
             setPadding(px(12f), px(7f), px(12f), px(7f))
-            background = GradientDrawable().apply { cornerRadius = px(16f).toFloat(); setColor(SURFACE); setStroke(px(0.75f), EDGE) }
+            background = GradientDrawable().apply { cornerRadius = px(16f).toFloat(); setColor(SURFACE) }
             elevation = px(6f).toFloat()
         }
         label.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
@@ -182,7 +182,6 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
         background = GradientDrawable().apply {
             cornerRadius = (cell / 2 + px(PAD)).toFloat()
             setColor(SURFACE)
-            setStroke(px(0.75f), EDGE)
         }
         elevation = px(6f).toFloat()
     }
@@ -197,7 +196,7 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
             isHapticFeedbackEnabled = true
             addView(ImageView(context).apply {
                 setImageDrawable(context.getDrawable(drawable)!!.mutate().apply { setTint(INK) })
-            }, FrameLayout.LayoutParams(px(24f), px(24f), Gravity.CENTER))
+            }, FrameLayout.LayoutParams(px(ICON), px(ICON), Gravity.CENTER))
         }
         dragOrPress(frame, glow)
         frame.setOnClickListener {
@@ -283,7 +282,7 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
     }
 
     /** Centres [capsule] on the circle's vertical line, just above or below it, kept on screen. */
-    private fun place(capsule: View, bubble: Rect, above: Boolean) {
+    private fun place(capsule: View, bubble: Rect, above: Boolean, opacity: Float) {
         capsule.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
         val w = capsule.measuredWidth
         val h = capsule.measuredHeight
@@ -291,9 +290,10 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
         val x = (bubble.centerX() - w / 2).coerceIn(px(4f), screenW - w - px(4f))
         val y = if (above) bubble.top - px(GAP) - h else bubble.bottom + px(GAP)
         val p = capsule.layoutParams as? LayoutParams ?: return
-        if (p.x == x && p.y == y) return
+        if (p.x == x && p.y == y && p.alpha == opacity) return
         p.x = x
         p.y = y
+        p.alpha = opacity // as see-through as the bubble
         runCatching { windowManager.updateViewLayout(capsule, p) }
     }
 
@@ -305,9 +305,9 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
     private companion object {
         const val BUTTON = 48f
         const val PAD = 4f
+        const val ICON = 22f // every control's glyph, the device's 2 dp less as its glyphs fill their box
         const val GAP = 8f
         val SURFACE = Color.argb(214, 24, 25, 30)
-        val EDGE = Color.argb(30, 255, 255, 255)
         val PRESSED = Color.argb(46, 255, 255, 255)
         val INK = Color.argb(235, 255, 255, 255)
         val DIM = Color.argb(170, 255, 255, 255)

@@ -1376,7 +1376,8 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
                 BubbleControls.Target(it, look.label, io.github.kabrapratik28.thumbfree.data.DeviceLooks.drawable(look.icon), it == phone || it in Hub.devices)
             }
             controls?.show(
-                bounds, bubble.discPx, targets, computer ?: phone, infinite,
+                // As see-through as the bubble: its idle opacity, solid while it listens.
+                bounds, bubble.discPx, if (controller.state is State.Recording) 1f else AppGraph.settings.bubbleStyle.opacity / 100f, targets, computer ?: phone, infinite,
                 onTarget = ::chooseTarget, onBackspace = ::onBackspaceTap, onWrite = ::onWriteTap, onEnter = ::onEnterTap,
             )
         } else {
@@ -1384,7 +1385,8 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         }
         // The bubble's icon says where takes go: the computer's icon, or the usual art for the phone.
         // The phone's takes show the pen.
-        bubble?.targetIcon(computer?.let { io.github.kabrapratik28.thumbfree.data.DeviceLooks.drawable(looks.of(it).icon) } ?: io.github.kabrapratik28.thumbfree.R.drawable.ic_bubble_pen)
+        // The bubble keeps the pen whatever the target: the device control above Backspace says where words go.
+        bubble?.targetIcon(io.github.kabrapratik28.thumbfree.R.drawable.ic_bubble_pen)
     }
 
     private fun moveDragged(dx: Float, dy: Float) {

@@ -30,7 +30,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -50,7 +52,7 @@ import io.github.kabrapratik28.thumbfree.models.Readiness
  * (models.Readiness: the microphone, the bubble, then the chosen model, whose row opens the speech models,
  * [onOpenModels]); nothing to try until then. Once everything works: Ready, and how to use the bubble in one sentence,
  * text only. The card turns into Ready with a crossfade and a settle, and TalkBack hears "Ready. Works offline." once,
- * when it happens here. Nothing to type into here: the bubble works in other apps.
+ * when it happens here. Once ready, a box to try the bubble in, with what was sent listed under it.
  * [setup] is null before the first read; [dictionaryHint] puts the one-time Dictionary card at the top.
  */
 @Composable
@@ -82,13 +84,49 @@ fun HomeTab(
                 label = "home",
             ) { shown ->
                 when (shown) {
-                    HomeState.READY -> ReadyCard(announce = missingAtFirst)
+                    HomeState.READY -> Column {
+                        ReadyCard(announce = missingAtFirst)
+                        TryBox()
+                    }
                     HomeState.CHECKING -> StatusLine(R.string.ui_model_checking, done = false)
                     HomeState.SETUP -> SetupCard(setup, onFix, modelDownload, onOpenModels)
                 }
             }
         }
         Spacer(Modifier.padding(bottom = 24.dp))
+    }
+}
+
+/**
+ * A box to try the bubble in, right here: Enter puts what is in it on the list below, newest first, and empties it.
+ * The list lives only while the screen does; nothing is saved.
+ */
+@Composable
+private fun TryBox() {
+    var text by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
+    val sent = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateListOf<String>() }
+    fun send() {
+        val line = text.trim()
+        if (line.isNotEmpty()) sent.add(0, line)
+        text = ""
+    }
+    Text(stringResource(R.string.ui_try_title), Modifier.padding(top = 24.dp), style = MaterialTheme.typography.titleMedium)
+    androidx.compose.material3.OutlinedTextField(
+        value = text,
+        onValueChange = { value ->
+            // An Enter typed into the box (the bubble's Enter, or a keyboard's) sends, as the keyboard's action does.
+            if (value.contains('\n')) { text = value.replace("\n", ""); send() } else text = value
+        },
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        placeholder = { Text(stringResource(R.string.ui_try_hint)) },
+        singleLine = true,
+        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Send),
+        keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSend = { send() }, onDone = { send() }),
+    )
+    for (line in sent) {
+        Card(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+            Text(line, Modifier.padding(horizontal = 16.dp, vertical = 12.dp), style = MaterialTheme.typography.bodyLarge)
+        }
     }
 }
 

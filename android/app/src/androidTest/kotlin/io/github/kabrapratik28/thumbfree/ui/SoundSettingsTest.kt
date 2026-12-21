@@ -64,7 +64,7 @@ class SoundSettingsTest {
         compose.onNode(hasText("Start and stop sounds") and isToggleable()).assertIsOff()
         compose.onNodeWithText("Volume").assertDoesNotExist()
         compose.onNodeWithText("Play the sounds").assertDoesNotExist()
-        compose.onNodeWithText("Tick").assertDoesNotExist()
+        compose.onNodeWithText("ThumbFree").assertDoesNotExist()
     }
 
     @Test
@@ -80,7 +80,7 @@ class SoundSettingsTest {
         compose.runOnIdle { assertThat(calls).containsExactly(SoundCues(on = true), SoundCues(on = false)).inOrder() }
     }
 
-    // On: the volume at its recommended 50%, Drop chosen and called recommended, and the button to hear them.
+    // On: the volume at its recommended 50%, Handy chosen, and the button to hear them.
     @Test
     fun onShowsVolumeSoundsAndPlay() {
         host(SoundCues(on = true))
@@ -88,8 +88,8 @@ class SoundSettingsTest {
         compose.onNodeWithText("Volume").assertIsDisplayed()
         compose.onNodeWithText("50%").assertIsDisplayed()
         compose.onNodeWithText("50% is recommended", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("Drop\nRecommended").assertIsDisplayed().assertIsSelected()
-        compose.onNodeWithText("Tick").assertIsDisplayed().assertIsNotSelected()
+        compose.onNodeWithText("Handy").assertIsDisplayed().assertIsSelected()
+        compose.onNodeWithText("ThumbFree").assertIsDisplayed().assertIsNotSelected()
         compose.onNodeWithText("Play the sounds").assertIsDisplayed()
         compose.onNode(hasText("Start and stop sounds") and isToggleable()).assertIsOn()
     }
@@ -98,10 +98,10 @@ class SoundSettingsTest {
     fun aTapOnTickPicksTheSet() {
         host(SoundCues(on = true))
 
-        compose.onNodeWithText("Tick").performClick()
+        compose.onNodeWithText("ThumbFree").performClick()
 
-        compose.onNodeWithText("Tick").assertIsSelected()
-        compose.onNodeWithText("Drop\nRecommended").assertIsNotSelected()
+        compose.onNodeWithText("ThumbFree").assertIsSelected()
+        compose.onNodeWithText("Handy").assertIsNotSelected()
         compose.runOnIdle { assertThat(calls).containsExactly(SoundCues(on = true, set = SoundSet.TICK)) }
     }
 
@@ -132,7 +132,7 @@ class SoundSettingsTest {
 
         compose.runOnIdle {
             assertThat(calls.map { it.volume }).containsExactly(70, 10, 100).inOrder()
-            assertThat(calls.all { it.on && it.set == SoundSet.DROP }).isTrue()
+            assertThat(calls.all { it.on && it.set == SoundSet.HANDY }).isTrue()
         }
     }
 
@@ -157,7 +157,7 @@ class SoundSettingsTest {
         compose.onNodeWithText("Hear when the bubble starts and stops listening, without looking at it.").assertExists()
 
         compose.onNode(hasText("Start and stop sounds") and isToggleable()).performScrollTo().performClick()
-        compose.onNodeWithText("Tick").performScrollTo().performClick()
+        compose.onNodeWithText("ThumbFree").performScrollTo().performClick()
         compose.onNodeWithText("Play the sounds").performScrollTo().performClick()
 
         compose.runOnIdle {

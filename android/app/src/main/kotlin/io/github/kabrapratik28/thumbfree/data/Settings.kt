@@ -84,8 +84,11 @@ class Settings(private val prefs: SharedPreferences) {
         get() = BubbleStyle(
             BubbleStyle.Size.entries.firstOrNull { it.name == prefs.getString("bubble_size", null) } ?: BubbleStyle.RECOMMENDED.size,
             clampOpacity(prefs.getInt("bubble_opacity", BubbleStyle.RECOMMENDED.opacity)),
+            // Key "bubble_size_dp": the slider's size, when the owner set one.
+            prefs.getInt("bubble_size_dp", -1).takeIf { it in BubbleStyle.MIN_DP..BubbleStyle.MAX_DP },
         )
-        set(value) = prefs.edit().putString("bubble_size", value.size.name).putInt("bubble_opacity", clampOpacity(value.opacity)).apply()
+        set(value) = prefs.edit().putString("bubble_size", value.size.name).putInt("bubble_opacity", clampOpacity(value.opacity))
+            .putInt("bubble_size_dp", value.dp ?: -1).apply()
 
     private fun clampOpacity(percent: Int) = percent.coerceIn(BubbleStyle.MIN_OPACITY, BubbleStyle.MAX_OPACITY)
 
@@ -115,7 +118,7 @@ class Settings(private val prefs: SharedPreferences) {
 
     /**
      * Keys "sounds_on" (off until the owner turns it on), "sounds_volume" (percent, 50 until picked) and "sounds_set"
-     * (a SoundSet name, Drop until picked). A volume outside 10 to 100 reads as the nearest bound, so a stored 0 never
+     * (a SoundSet name, Handy until picked). A volume outside 10 to 100 reads as the nearest bound, so a stored 0 never
      * leaves the sounds on but silent; a set this build doesn't know (Marimba or Pop from an earlier build, or one a
      * later build adds) reads as Drop; a value of another type, under any of the three keys, reads as that key's
      * default.
@@ -128,7 +131,7 @@ class Settings(private val prefs: SharedPreferences) {
                 stored["sounds_on"] as? Boolean ?: false,
                 (stored["sounds_volume"] as? Int ?: SoundCues.DEFAULT_VOLUME)
                     .coerceIn(SoundCues.MIN_VOLUME..SoundCues.MAX_VOLUME),
-                SoundSet.entries.firstOrNull { it.name == stored["sounds_set"] } ?: SoundSet.DROP,
+                SoundSet.entries.firstOrNull { it.name == stored["sounds_set"] } ?: SoundSet.HANDY,
             )
         }
         set(value) = prefs.edit()

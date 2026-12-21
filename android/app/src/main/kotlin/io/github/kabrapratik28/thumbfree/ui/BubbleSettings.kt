@@ -55,9 +55,19 @@ fun BubbleSection(
     placed: Boolean, snap: Boolean, onSnap: (Boolean) -> Unit, onResetPosition: () -> Unit,
 ) {
     BubblePreview(style)
-    Text(stringResource(R.string.ui_bubble_size), Modifier.padding(top = 16.dp), style = MaterialTheme.typography.titleMedium)
-    // One tile carries a second line (Recommended): the same height for all keeps the two rows even.
-    Choices(BubbleStyle.Size.entries, style.size, { sizeLabel(it) }, minHeight = 64.dp) { onStyle(style.copy(size = it)) }
+    Row(Modifier.padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.ui_bubble_size), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.ui_bubble_size_value, style.artDp), style = MaterialTheme.typography.titleMedium)
+    }
+    // Any size in 2 dp steps; the bubble on screen follows the thumb.
+    Slider(
+        value = style.artDp.toFloat(),
+        onValueChange = { value ->
+            val dp = ((value / BubbleStyle.STEP_DP).roundToInt() * BubbleStyle.STEP_DP).coerceIn(BubbleStyle.MIN_DP, BubbleStyle.MAX_DP)
+            if (dp != style.artDp) onStyle(style.copy(size = BubbleStyle.sizeFor(dp), dp = dp))
+        },
+        valueRange = BubbleStyle.MIN_DP.toFloat()..BubbleStyle.MAX_DP.toFloat(),
+    )
 
     // Shown as transparency: 0% (solid) to 70%, the other way round from the stored opacity (100 to 30%).
     val transparency = BubbleStyle.MAX_OPACITY - style.opacity
@@ -136,7 +146,7 @@ private fun PreviewPane(label: Int, @DrawableRes art: Int, style: BubbleStyle, a
             }
             Image(
                 painterResource(art), contentDescription = null,
-                Modifier.align(Alignment.CenterEnd).padding(end = 10.dp).size(style.size.artDp.dp).alpha(alpha),
+                Modifier.align(Alignment.CenterEnd).padding(end = 10.dp).size(style.artDp.dp).alpha(alpha),
             )
         }
         Text(
@@ -156,7 +166,3 @@ private fun sizeName(size: BubbleStyle.Size): String = stringResource(
     },
 )
 
-/** The size's tile: its name, and Recommended under the recommended one. */
-@Composable
-private fun sizeLabel(size: BubbleStyle.Size): String =
-    if (size == BubbleStyle.RECOMMENDED.size) sizeName(size) + "\n" + stringResource(R.string.ui_bubble_recommended) else sizeName(size)

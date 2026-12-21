@@ -255,7 +255,7 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
 
     /** Sizes the target, the art (centered in it), the grey disc and the level ring for [style]. */
     private fun resize() {
-        val art = (style.size.artDp * dp).toInt()
+        val art = (style.artDp * dp).toInt()
         sizePx = (maxOf(style.touchDp, targetDp) * dp).toInt()
         center = sizePx / 2f
         radius = art * 100f / 256
@@ -499,6 +499,7 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
         val alpha = (idleAlpha + (255 - idleAlpha) * listening).toInt()
         val saved = if (idle && alpha < 255) canvas.saveLayerAlpha(0f, 0f, width.toFloat(), height.toFloat(), alpha) else canvas.save()
         canvas.translate(if (mirrored) (width - sizePx).toFloat() else 0f, circleTop.toFloat())
+        if (pressScale != 1f) canvas.scale(pressScale, pressScale, center, center)
         val grey = grey.takeIf { greyShown(ui) }
         when {
             ui == BubbleUi.Arming -> {
@@ -511,14 +512,15 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
             else -> {
                 idleArt.draw(canvas)
                 if (listening > 0f) drawWith(recordingArt, listening, canvas)
-                iconArt?.let { drawTargetIcon(it, canvas) }
+                iconArt?.let { drawTargetIcon(it, canvas, 1f - stop) } // gives way to the stop mark
                 if (ui is BubbleUi.Recording) {
                     ring.color = ink // on the yellow disc, between the key and the rim
                     ring.alpha = (255 * listening).toInt()
                     canvas.drawArc(ringBox, -90f, 360 * ui.level.coerceIn(0f, 1f), false, ring)
                     ring.alpha = 255
                 }
-                if (stop > 0f) drawWith(stopArt, stop, canvas) // the stop mark: the next tap stops
+                // The stop mark: the next tap stops. On the pen's disc, a square of its own in the very centre.
+                if (stop > 0f) if (iconArt != null) drawStop(stop, canvas) else drawWith(stopArt, stop, canvas)
                 if (ui is BubbleUi.Processing) {
                     ring.color = ink
                     canvas.drawArc(ringBox, now % 1_000 * 0.36f, 90f, false, ring)
@@ -568,17 +570,43 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
     }
 
     /** The target's [icon] on the art's yellow, covering the art's mark. */
+    private val stopPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = ICON_INK }
+    private val stopBox = android.graphics.RectF()
+
+    private fun drawStop(alpha: Float, canvas: Canvas) {
+        val half = radius * 0.3f
+        stopBox.set(center - half, center - half, center + half, center + half)
+        stopPaint.alpha = (255 * alpha.coerceIn(0f, 1f)).toInt()
+        canvas.drawRoundRect(stopBox, half * 0.3f, half * 0.3f, stopPaint)
+    }
+
+    /** 1 at rest, a little less under the finger: the circle presses down. */
+    private var pressScale = 1f
+    private var pressAnim: android.animation.ValueAnimator? = null
+
+    /** Under the finger the circle sinks to 92% and comes back with a small spring on release. */
+    fun press(down: Boolean) {
+        pressAnim?.cancel()
+        pressAnim = android.animation.ValueAnimator.ofFloat(pressScale, if (down) 0.92f else 1f).apply {
+            duration = if (down) 80 else 220
+            interpolator = if (down) android.view.animation.DecelerateInterpolator() else android.view.animation.OvershootInterpolator(2.5f)
+            addUpdateListener { pressScale = it.animatedValue as Float; invalidate() }
+            start()
+        }
+    }
+
     /** The visible disc's diameter, in pixels: the controls' capsules are made as wide. */
     val discPx: Int get() = (2 * radius).toInt() // the art's yellow disc, 200 of its 256 units
 
-    private fun drawTargetIcon(icon: android.graphics.drawable.Drawable, canvas: Canvas) {
+    private fun drawTargetIcon(icon: android.graphics.drawable.Drawable, canvas: Canvas, alpha: Float) {
         iconDisc.shader = android.graphics.LinearGradient(
             0f, center - radius, 0f, center + radius, DISC_TOP, DISC_BOTTOM, android.graphics.Shader.TileMode.CLAMP,
         )
         canvas.drawCircle(center, center, radius * 0.9f, iconDisc)
         val half = radius * 0.52f
         icon.setBounds((center - half).toInt(), (center - half).toInt(), (center + half).toInt(), (center + half).toInt())
-        icon.draw(canvas)
+        icon.alpha = (255 * alpha.coerceIn(0f, 1f)).toInt()
+        if (alpha > 0f) icon.draw(canvas)
     }
 
     private fun drawWith(art: android.graphics.drawable.Drawable, alpha: Float, canvas: Canvas) {

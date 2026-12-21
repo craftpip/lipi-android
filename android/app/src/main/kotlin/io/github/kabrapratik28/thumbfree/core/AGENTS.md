@@ -51,4 +51,4 @@ speed budget, `GateReplayTest` replays WAV lists for `android/tools/vad-parity.p
 - `Char.isWhitespace` is not Unicode White_Space; use `isRustWhitespace` and `splitWhitespace`.
 - `CustomWordsTest.fast` times the matcher with generous budgets; a very busy machine can still slow one run down.
 - `AsrPolicy`'s environment switches are for phone A/B runs and are read only in debug builds.
-- Settings stores a `SoundSet` by its name: renaming a value puts every user's pick back to Drop.
+- Settings stores a `SoundSet` by its name: renaming a value puts every user's pick back to Handy, the first.

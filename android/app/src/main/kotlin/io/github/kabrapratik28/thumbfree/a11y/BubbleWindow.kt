@@ -60,6 +60,7 @@ class BubbleWindow(
                 return@setOnTouchListener true
             }
             touching = event.actionMasked != MotionEvent.ACTION_UP && event.actionMasked != MotionEvent.ACTION_CANCEL
+            if (event.actionMasked == MotionEvent.ACTION_DOWN) press(true) else if (!touching) press(false)
             onTouch(event)
         }
         // A chip, the panel or the X button coming or going changes the window's size: placed again from its spot (see

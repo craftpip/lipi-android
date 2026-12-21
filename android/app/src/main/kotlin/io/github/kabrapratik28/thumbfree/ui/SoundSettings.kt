@@ -93,12 +93,11 @@ fun SoundSection(cues: SoundCues, onCues: (SoundCues) -> Unit, onPlay: () -> Uni
 @Composable
 private fun soundSetName(set: SoundSet): String = stringResource(
     when (set) {
-        SoundSet.DROP -> R.string.ui_sounds_drop
+        SoundSet.HANDY -> R.string.ui_sounds_handy
         SoundSet.TICK -> R.string.ui_sounds_tick
     },
 )
 
-/** The set's tile: its name, and Recommended under the set a new install plays. */
+/** The set's tile: its name alone. */
 @Composable
-private fun soundSetLabel(set: SoundSet): String =
-    if (set == SoundCues().set) soundSetName(set) + "\n" + stringResource(R.string.ui_bubble_recommended) else soundSetName(set)
+private fun soundSetLabel(set: SoundSet): String = soundSetName(set)

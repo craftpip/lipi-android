@@ -199,12 +199,12 @@ class SettingsTest {
         assertThat(Settings(prefs).bubbleSpot).isNull()
     }
 
-    // The start and stop sounds are off until the owner turns them on, then at half volume with the Drop set until
+    // The start and stop sounds are off until the owner turns them on, then at half volume with the Handy set until
     // they pick; a bare SoundCues() says the same, so anything built from the defaults starts with the sounds off.
     @Test
     fun soundsAreOffAtHalfVolumeDropByDefault() {
-        assertThat(Settings(prefs).soundCues).isEqualTo(SoundCues(false, 50, SoundSet.DROP))
-        assertThat(SoundCues()).isEqualTo(SoundCues(false, 50, SoundSet.DROP))
+        assertThat(Settings(prefs).soundCues).isEqualTo(SoundCues(false, 50, SoundSet.HANDY))
+        assertThat(SoundCues()).isEqualTo(SoundCues(false, 50, SoundSet.HANDY))
     }
 
     // A pick is kept, each part under its own key: those names stay the same across releases.
@@ -230,14 +230,14 @@ class SettingsTest {
         assertThat(Settings(prefs).soundCues.volume).isEqualTo(100)
     }
 
-    // A sound set this build doesn't know reads as Drop, the default: Marimba and Pop, which an earlier build offered,
+    // A sound set this build doesn't know reads as Handy, the default: Marimba and Pop, which an earlier build offered,
     // and a name a later build may add.
     @Test
-    fun anUnknownSoundSetReadsAsDrop() {
-        for (name in listOf("MARIMBA", "POP", "THEREMIN")) {
+    fun anUnknownSoundSetReadsAsHandy() {
+        for (name in listOf("DROP", "MARIMBA", "POP", "THEREMIN")) {
             prefs.edit().putString("sounds_set", name).commit()
 
-            assertWithMessage(name).that(Settings(prefs).soundCues.set).isEqualTo(SoundSet.DROP)
+            assertWithMessage(name).that(Settings(prefs).soundCues.set).isEqualTo(SoundSet.HANDY)
         }
     }
 
@@ -257,7 +257,7 @@ class SettingsTest {
 
         Settings(prefs).soundCues = picked
         prefs.edit().putInt("sounds_set", 3).commit()
-        assertThat(Settings(prefs).soundCues).isEqualTo(picked.copy(set = SoundSet.DROP))
+        assertThat(Settings(prefs).soundCues).isEqualTo(picked.copy(set = SoundSet.HANDY))
     }
 
     // Live preview (experimental): off, and the old settings row's "live_preview" turns nothing on; a test or

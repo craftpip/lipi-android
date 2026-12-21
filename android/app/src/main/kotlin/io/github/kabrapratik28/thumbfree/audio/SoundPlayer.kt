@@ -209,9 +209,9 @@ class SoundPlayer(private val context: Context, private val cues: () -> SoundCue
 /** The bundled file of one sound in one set. The four files are ThumbFree's own, made by tools/make-sounds.py. */
 @RawRes
 internal fun soundRes(set: SoundSet, kind: SoundKind): Int = when (set) {
-    SoundSet.DROP -> when (kind) {
-        SoundKind.START -> R.raw.sound_drop_start
-        SoundKind.STOP -> R.raw.sound_drop_stop
+    SoundSet.HANDY -> when (kind) {
+        SoundKind.START -> R.raw.sound_marimba_start
+        SoundKind.STOP -> R.raw.sound_marimba_stop
     }
     SoundSet.TICK -> when (kind) {
         SoundKind.START -> R.raw.sound_tick_start
