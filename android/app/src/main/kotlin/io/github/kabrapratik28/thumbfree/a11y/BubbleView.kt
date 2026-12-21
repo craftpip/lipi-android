@@ -568,6 +568,9 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
     }
 
     /** The target's [icon] on the art's yellow, covering the art's mark. */
+    /** The visible disc's diameter, in pixels: the controls' capsules are made as wide. */
+    val discPx: Int get() = (2 * radius).toInt() // the art's yellow disc, 200 of its 256 units
+
     private fun drawTargetIcon(icon: android.graphics.drawable.Drawable, canvas: Canvas) {
         iconDisc.shader = android.graphics.LinearGradient(
             0f, center - radius, 0f, center + radius, DISC_TOP, DISC_BOTTOM, android.graphics.Shader.TileMode.CLAMP,

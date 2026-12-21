@@ -913,7 +913,17 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         windowManager = windows
         relay = TouchRelay(Gesture(ViewConfiguration.get(service).scaledTouchSlop.toFloat()), ::onTouchOutput)
         picks = PickWindows(service, windows)
-        controls = BubbleControls(service, windows)
+        controls = BubbleControls(service, windows).also {
+            it.onDrag = { dx, dy, first ->
+                if (first) {
+                    dragOrigin = bubble?.boundsOnScreen()
+                    dragX = dragOrigin?.left ?: 0
+                    dragY = dragOrigin?.top ?: 0
+                }
+                moveDragged(dx, dy)
+            }
+            it.onDragEnd = ::saveDrop
+        }
         touchSlop = ViewConfiguration.get(service).scaledTouchSlop.toFloat()
         bubble = BubbleWindow(service, windows, ::onBubbleTouch, ::onChipAction).also {
             it.onDropped = ::place // found gone: the touch on it ends at once and the window comes back, with no focus event
@@ -1366,7 +1376,7 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
                 BubbleControls.Target(it, look.label, io.github.kabrapratik28.thumbfree.data.DeviceLooks.drawable(look.icon), it == phone || it in Hub.devices)
             }
             controls?.show(
-                bounds, targets, computer ?: phone, infinite,
+                bounds, bubble.discPx, targets, computer ?: phone, infinite,
                 onTarget = ::chooseTarget, onBackspace = ::onBackspaceTap, onWrite = ::onWriteTap, onEnter = ::onEnterTap,
             )
         } else {
@@ -1377,25 +1387,31 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         bubble?.targetIcon(computer?.let { io.github.kabrapratik28.thumbfree.data.DeviceLooks.drawable(looks.of(it).icon) } ?: io.github.kabrapratik28.thumbfree.R.drawable.ic_bubble_pen)
     }
 
+    private fun moveDragged(dx: Float, dy: Float) {
+        val origin = dragOrigin ?: return
+        dragX = origin.left + dx.roundToInt()
+        dragY = origin.top + dy.roundToInt()
+        bubble?.move(dragX, dragY)
+        shownAt = null
+        updateButtons() // the controls ride along with the circle
+    }
+
+    private fun saveDrop() {
+        val it = windowManager ?: return
+        AppGraph.settings.bubbleSpot = BubblePlacement.spotOf(
+            dragX, dragY, area(it.currentWindowMetrics), bubblePx, service?.imeBounds()?.top, AppGraph.settings.bubbleSnap,
+        )
+        AppGraph.bubbleMoved()
+    }
+
     private fun onTouchOutput(output: TouchOutput) {
         when (output) {
             // From where the circle was at ACTION_DOWN: show() ignores a spot while a finger is down, and params.x
             // counts from the right edge under END gravity.
-            is TouchOutput.DragBy -> dragOrigin?.let { origin ->
-                dragX = origin.left + output.dx.roundToInt()
-                dragY = origin.top + output.dy.roundToInt()
-                bubble?.move(dragX, dragY)
-                shownAt = null
-                updateButtons() // the controls ride along with the circle
-            }
+            is TouchOutput.DragBy -> moveDragged(output.dx, output.dy)
             // It stays where it is let go, kept on screen and above the keyboard, and at the nearer edge with Snap to
             // screen edge; the UP's placement puts it there. Settings > Bubble hears of it for its Reset position.
-            is TouchOutput.DragEnd -> windowManager?.let {
-                AppGraph.settings.bubbleSpot = BubblePlacement.spotOf(
-                    dragX, dragY, area(it.currentWindowMetrics), bubblePx, service?.imeBounds()?.top, AppGraph.settings.bubbleSnap,
-                )
-                AppGraph.bubbleMoved()
-            }
+            is TouchOutput.DragEnd -> saveDrop()
             else -> Unit
         }
         // Before the chosen model is usable a tap never listens: the panel says why. A drag still moves the bubble.

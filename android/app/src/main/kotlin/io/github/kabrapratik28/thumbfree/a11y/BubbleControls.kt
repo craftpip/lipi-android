@@ -42,20 +42,31 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
     private var shownCurrent: String? = null
 
     /** How far below the circle the lower capsule reaches, for the bubble to keep clear of the keyboard. */
-    val belowPx: Int get() = px(GAP + 2 * BUTTON + 2 * PAD)
+    val belowPx: Int get() = px(GAP + 2 * PAD) + 2 * cell
+
+    /** One button cell: the capsules are exactly as wide as the bubble's circle. */
+    private var cell = px(BUTTON)
 
     /**
      * Shows the controls on [bubble] (the circle, screen pixels), or moves them there. [targets] fill the switch
      * (none: no switch), [current] lit; Write shows only [withWrite].
      */
     fun show(
-        bubble: Rect, targets: List<Target>, current: String, withWrite: Boolean,
+        bubble: Rect, disc: Int, targets: List<Target>, current: String, withWrite: Boolean,
         onTarget: (String) -> Unit, onBackspace: () -> Unit, onWrite: () -> Unit, onEnter: () -> Unit,
     ) {
+        val fit = disc - 2 * px(PAD) // the capsules as wide as the bubble's visible disc
+        if (fit > 0 && fit != cell) {
+            // A new bubble size: build the capsules again at its width.
+            listOfNotNull(top, bottom, flash).forEach { runCatching { windowManager.removeView(it) } }
+            top = null; bottom = null; switch = null; write = null; flash = null
+            shownTargets = emptyList(); shownCurrent = null
+            cell = fit
+        }
         val upper = top ?: capsule().also { capsule ->
             // A button cell like the others: the same size, so both capsules space alike.
             switch = FrameLayout(context)
-            capsule.addView(switch, LinearLayout.LayoutParams(px(BUTTON), px(BUTTON)))
+            capsule.addView(switch, LinearLayout.LayoutParams(cell, cell))
             capsule.addView(icon(R.drawable.ic_ctl_backspace, "Delete word", onBackspace))
             add(capsule)
             top = capsule
@@ -101,7 +112,8 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
         shownCurrent = current
         val target = targets.firstOrNull { it.key == current } ?: return
         val face = (row.getChildAt(0) as? ImageView) ?: ImageView(context).apply {
-            row.addView(this, FrameLayout.LayoutParams(px(24f), px(24f), Gravity.CENTER))
+            // A little smaller than the other icons: the device glyphs fill their whole box.
+            row.addView(this, FrameLayout.LayoutParams(px(21f), px(21f), Gravity.CENTER))
         }
         face.setImageDrawable(context.getDrawable(target.icon)!!.mutate().apply { setTint(if (target.online) INK else DIM_OFF) })
         face.contentDescription = target.label
@@ -113,6 +125,12 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
             })
         }
         mark.visibility = if (target.online) View.GONE else View.VISIBLE
+        if (row.tag == null) {
+            row.tag = true
+            val glow = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.TRANSPARENT) }
+            row.background = android.graphics.drawable.InsetDrawable(glow, cell / 10)
+            dragOrPress(row, glow)
+        }
         row.setOnClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
             val keys = shownTargets.map(Target::key)
@@ -149,7 +167,7 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
         val screenW = windowManager.currentWindowMetrics.bounds.width()
         val onLeft = at.x + capsule.width / 2 > screenW / 2
         val x = if (onLeft) at.x - px(8f) - label.measuredWidth else at.x + capsule.width + px(8f)
-        val y = at.y + px(PAD + BUTTON / 2) - label.measuredHeight / 2 // level with the icon
+        val y = at.y + px(PAD) + cell / 2 - label.measuredHeight / 2 // level with the icon
         add(label, x, y, touchable = false)
         flash = label
         capsule.postDelayed(hideFlash, 1_300)
@@ -160,9 +178,9 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER_HORIZONTAL
         setPadding(px(PAD), px(PAD), px(PAD), px(PAD))
-        minimumWidth = px(BUTTON + 2 * PAD)
+        minimumWidth = cell + 2 * px(PAD)
         background = GradientDrawable().apply {
-            cornerRadius = px(28f).toFloat()
+            cornerRadius = (cell / 2 + px(PAD)).toFloat()
             setColor(SURFACE)
             setStroke(px(0.75f), EDGE)
         }
@@ -175,31 +193,72 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
         val glow = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.TRANSPARENT) }
         val frame = FrameLayout(context).apply {
             contentDescription = description
-            background = android.graphics.drawable.InsetDrawable(glow, px((BUTTON - 40f) / 2))
+            background = android.graphics.drawable.InsetDrawable(glow, cell / 10)
             isHapticFeedbackEnabled = true
             addView(ImageView(context).apply {
                 setImageDrawable(context.getDrawable(drawable)!!.mutate().apply { setTint(INK) })
             }, FrameLayout.LayoutParams(px(24f), px(24f), Gravity.CENTER))
         }
-        frame.setOnTouchListener { v, event ->
-            when (event.actionMasked) {
-                MotionEvent.ACTION_DOWN -> {
-                    glow.setColor(PRESSED)
-                    v.animate().scaleX(0.88f).scaleY(0.88f).setDuration(70).start()
-                }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    glow.setColor(Color.TRANSPARENT)
-                    v.animate().scaleX(1f).scaleY(1f).setDuration(160).setInterpolator(OvershootInterpolator(2f)).start()
-                }
-            }
-            false // the click still happens
-        }
+        dragOrPress(frame, glow)
         frame.setOnClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
             action()
         }
-        frame.layoutParams = LinearLayout.LayoutParams(px(BUTTON), px(BUTTON))
+        frame.layoutParams = LinearLayout.LayoutParams(cell, cell)
         return frame
+    }
+
+    /** Set by the bubble's owner: a drag that starts on any control moves the bubble, as one on the bubble does. */
+    var onDrag: (dx: Float, dy: Float, first: Boolean) -> Unit = { _, _, _ -> }
+    var onDragEnd: () -> Unit = {}
+    private val slop = android.view.ViewConfiguration.get(context).scaledTouchSlop
+
+    /**
+     * Under the finger: [glow] lit and a small shrink. A finger that moves past the touch slop drags the bubble instead,
+     * and then lets go with no click.
+     */
+    private fun dragOrPress(view: View, glow: GradientDrawable?) {
+        var downX = 0f
+        var downY = 0f
+        var dragging = false
+        fun release(v: View) {
+            glow?.setColor(Color.TRANSPARENT)
+            v.animate().scaleX(1f).scaleY(1f).setDuration(160).setInterpolator(OvershootInterpolator(2f)).start()
+        }
+        view.setOnTouchListener { v, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    downX = event.rawX
+                    downY = event.rawY
+                    dragging = false
+                    glow?.setColor(PRESSED)
+                    v.animate().scaleX(0.88f).scaleY(0.88f).setDuration(70).start()
+                    false
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = event.rawX - downX
+                    val dy = event.rawY - downY
+                    if (!dragging && dx * dx + dy * dy > slop * slop) {
+                        dragging = true
+                        v.isPressed = false
+                        v.cancelLongPress()
+                        release(v)
+                        onDrag(dx, dy, true)
+                    } else if (dragging) onDrag(dx, dy, false)
+                    dragging
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    release(v)
+                    if (dragging) {
+                        dragging = false
+                        v.isPressed = false
+                        onDragEnd()
+                        true // a drag is not a click
+                    } else false
+                }
+                else -> dragging
+            }
+        }
     }
 
     private fun add(view: View, atX: Int = -10_000, atY: Int = 0, touchable: Boolean = true) {

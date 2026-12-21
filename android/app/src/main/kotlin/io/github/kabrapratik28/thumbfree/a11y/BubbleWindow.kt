@@ -111,6 +111,8 @@ class BubbleWindow(
     }
 
     /** The icon of the computer takes go to, on the bubble; null for the phone. */
+    val discPx: Int get() = view.discPx
+
     fun targetIcon(icon: Int?) {
         view.targetIcon = icon
     }
