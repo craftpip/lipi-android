@@ -27,6 +27,7 @@ class NetworkRegressionGuardTest {
             "kotlin/io/github/kabrapratik28/thumbfree/core/models/Downloader.kt",
             "kotlin/io/github/kabrapratik28/thumbfree/engine/ServerEngine.kt",
             "kotlin/io/github/kabrapratik28/thumbfree/engine/Hub.kt",
+            "kotlin/io/github/kabrapratik28/thumbfree/engine/ServerPreviewFeed.kt",
         )
     }
 

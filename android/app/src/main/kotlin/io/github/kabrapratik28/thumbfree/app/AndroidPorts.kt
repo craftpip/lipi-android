@@ -182,6 +182,13 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
     private var previewUi: PreviewUi = PreviewUi.Hidden
     @Volatile private var feed: PreviewFeed? = null
 
+    // Live preview through the Handy server, when one is set: the words come from the server's live decode.
+    @Volatile private var serverFeed: io.github.kabrapratik28.thumbfree.engine.ServerPreviewFeed? = null
+
+    private fun serverFeed() = serverFeed ?: io.github.kabrapratik28.thumbfree.engine.ServerPreviewFeed(
+        CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1)),
+    ) { event -> post { onPreview(event) } }.also { serverFeed = it }
+
     private fun feed() = feed ?: PreviewFeed(
         AppGraph.engine, CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1)),
     ) { event -> post { onPreview(event) } }.also { feed = it }
@@ -192,6 +199,7 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
      */
     suspend fun awaitPreviewEnded() {
         feed?.awaitEnded()
+        serverFeed?.awaitEnded()
     }
 
     /** Live preview: what the panel keeps clear of, in screen pixels: the cursor's line (or field) and the keyboard. */
@@ -490,11 +498,16 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         val open = { WavWriter.create(wav.apply { parentFile!!.mkdirs() }) } // on the writer thread
         // With the live preview on and a model that can show it, the Recorder puts the take's audio in a ring the feed
         // streams to :engine. Off, or on a model without it, nothing of the preview runs.
+        // With a Handy server set, the preview always runs, on the server's live decode.
+        val viaServer = ServerMode.isSet() && id !in trialTakes
         val model = models[id]?.takeIf { AppGraph.settings.livePreview && it.livePreview && id !in trialTakes }
-        val ring = model?.let { PcmRing(PreviewFeed.RING_SAMPLES) }
+        val ring = if (viaServer || model != null) PcmRing(PreviewFeed.RING_SAMPLES) else null
         recorder = Recorder(source, open, listener, SystemClock::elapsedRealtime, preview = ring)
         recorders[id] = recorder
-        if (model != null && ring != null) {
+        if (viaServer && ring != null) {
+            serverFeed().start(id, ring)
+            onPreview(Preview.Event.Start(id))
+        } else if (model != null && ring != null) {
             feed().start(id, model.fileName, ring)
             onPreview(Preview.Event.Start(id))
         }
@@ -1046,7 +1059,10 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         preview = next
         refreshGeometry() // at a take's start, and then at most every GEOMETRY_MS
         for (effect in effects) when (effect) {
-            is Preview.Effect.EndStream -> feed?.stop()
+            is Preview.Effect.EndStream -> {
+                feed?.stop()
+                serverFeed?.stop()
+            }
             is Preview.Effect.Show -> {
                 previewUi = effect.ui
                 showPreview()
