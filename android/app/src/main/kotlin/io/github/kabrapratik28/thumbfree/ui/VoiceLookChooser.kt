@@ -44,6 +44,7 @@ import io.github.kabrapratik28.thumbfree.core.session.VoiceLook
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * Settings > Bubble > While you talk: one tile per [VoiceLook], each a small listening bubble moving with a made-up
@@ -122,13 +123,13 @@ private fun DrawScope.drawLook(look: VoiceLook, level: Float, now: Float) {
             val x0 = c.x - (4 * 6 + 3 * 5) * u / 2
             for (i in rest.indices) {
                 val beat = 0.5f + 0.5f * sin(now / 120f + i * 1.9f)
-                val h = rest[i] * u * (0.35f + 0.65f * level * (0.55f + 0.45f * beat)) + 4 * u
+                val h = 6 * u + rest[i] / 29f * 40 * u * sqrt(level).coerceAtMost(1f) * (0.55f + 0.45f * beat)
                 drawRoundRect(Lime, Offset(x0 + i * 11 * u, c.y - h / 2), Size(6 * u, h), CornerRadius(3 * u))
             }
         }
         VoiceLook.WAVE -> {
             val span = r * 0.72f
-            val amp = r * (0.06f + 0.34f * level)
+            val amp = r * (0.03f + 0.62f * sqrt(level).coerceAtMost(1f))
             val path = Path()
             var x = -span
             while (x <= span) {

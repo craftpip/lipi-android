@@ -31,6 +31,7 @@ import io.github.kabrapratik28.thumbfree.core.session.Grey
 import io.github.kabrapratik28.thumbfree.core.session.SpeechWait
 import kotlin.math.PI
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * Draws the bubble (circle, level ring, spinner) and an optional chip with message and action buttons; before the speech
@@ -693,7 +694,9 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
                 val x0 = center - (4 * 6 + 3 * 5) * u / 2
                 for (i in rest.indices) {
                     val beat = if (motion) 0.5f + 0.5f * sin(now / 120f + i * 1.9f) else 0.5f
-                    val h = rest[i] * u * (0.35f + 0.65f * level * (0.55f + 0.45f * beat)) + 4 * u
+                    // Near flat when quiet, up to most of the disc when loud; soft speech already lifts them.
+                    val loud = sqrt(level).coerceAtMost(1f)
+                    val h = 6 * u + rest[i] / 29f * 40 * u * loud * (0.55f + 0.45f * beat)
                     val x = x0 + i * 11 * u
                     voiceBox.set(x, center - h / 2, x + 6 * u, center + h / 2)
                     canvas.drawRoundRect(voiceBox, 3 * u, 3 * u, voicePaint)
@@ -703,8 +706,8 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
             io.github.kabrapratik28.thumbfree.core.session.VoiceLook.WAVE -> {
                 // A sine across the middle of the disc that travels and grows with the voice.
                 val span = radius * 0.72f
-                val amp = radius * (0.06f + 0.34f * level)
-                val shift = if (motion) now / 160f else 0f
+                val amp = radius * (0.03f + 0.62f * sqrt(level).coerceAtMost(1f))
+                val shift = if (motion) now / (200f - 110f * level) else 0f
                 voiceStroke.color = LIME
                 voiceStroke.alpha = alpha
                 voiceStroke.strokeWidth = radius * 0.11f
