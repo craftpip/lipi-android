@@ -44,7 +44,7 @@ and the thin packages `app/`, `data/` and `models/`.
   `RecoveryTest`, `SettingsTest`, `DownloadWorkerTest`, `ModelDownloadsTest`, `ReadinessTest`.
 - Guards for the whole app, in `android/app/src/test/.../build/`: `CorePurityTest`, `EngineIsolationTest`,
   `ManifestContractTest`, `NetworkRegressionGuardTest`, `CmakeFlagsTest`, `TranscribePatchesTest`, `BubbleArtGuardTest`
-  (no screen draws the bubble's art but the bubble itself, its settings' preview and About's logo).
+  (no screen draws the bubble's art but the bubble itself and its settings' preview).
 - Device: `WiringSmokeTest`, and `DictationE2ETest` for the whole path. `RealDownloadTest` downloads a real model and
   runs only with `-e real_download 1`.
 

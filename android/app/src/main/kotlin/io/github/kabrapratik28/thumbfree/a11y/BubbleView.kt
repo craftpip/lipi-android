@@ -531,6 +531,13 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
                     leafRing.alpha = 255
                 }
                 if (stop > 0f) drawStop(stop, canvas)
+                // How loud it hears you: a lime arc inside the disc, from the top round, as long as the voice is loud.
+                if (ui is BubbleUi.Recording) {
+                    ring.color = LIME
+                    ring.alpha = (255 * listening).toInt()
+                    canvas.drawArc(ringBox, -90f, 360 * ui.level.coerceIn(0f, 1f), false, ring)
+                    ring.alpha = 255
+                }
                 if (ui is BubbleUi.Processing) {
                     ring.color = LIME
                     canvas.drawArc(ringBox, now % 1_000 * 0.36f, 90f, false, ring)

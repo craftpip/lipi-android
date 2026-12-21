@@ -614,6 +614,7 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
 
     override fun insert(id: String, text: String, autoInsert: Boolean) {
         if (id in trialTakes) return showTrialWords(id, text)
+        refreshPin(id)
         val enter = enterAfter.remove(id)
         val again = writeAfter.remove(id) || enter // Write and Enter both listen again once the text is in
         toComputer.remove(id)?.let { computer ->
@@ -630,6 +631,21 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
             // Without that row a crash during the insert could not be told apart later: the text waits on the chip.
             inserter.insert(text, pins[id], autoInsert && id !in markFailed)
         }
+    }
+
+    /**
+     * A web page or chat app often builds its text box again after Enter sends: the box looks the same, but its input
+     * session is new, and the take's pin (taken at its start) no longer matches. When the pin went stale and the field
+     * focused now is in the same app and not a password, the take types there instead of asking for Insert here.
+     * Another app's field is never taken.
+     */
+    private fun refreshPin(id: String) {
+        val pin = pins[id] ?: return
+        if (editorPort.samePin(pin)) return
+        val now = editorPort.cachedPin() ?: return
+        if (now.packageName != pin.packageName || editorPort.isPasswordTarget()) return
+        Log.i("ThumbFree", "insert: the field's session changed in the same app, typing into the field focused now")
+        pins[id] = now
     }
 
     override fun insertHere(id: String, text: String) {

@@ -6,6 +6,8 @@
 
 <h3 align="center">Talk. It types.</h3>
 
+> **Lipi** is a fork of [ThumbFree](https://github.com/kabrapratik28/ThumbFree) by Pratik Kabra, paired with a fork of [Handy](https://github.com/cjpais/Handy) by CJ Pais for the desktop. Both originals are MIT licensed; thank you to both authors.
+
 <p align="center">
   Free, open-source voice typing for Android and iPhone. It works offline, and your voice never leaves your phone.
 </p>

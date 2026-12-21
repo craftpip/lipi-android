@@ -3,6 +3,7 @@ package io.github.kabrapratik28.thumbfree.ui
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -387,29 +388,26 @@ private fun takesLabel(takes: Int?): String =
 @Composable
 private fun About(version: String, onWebsite: () -> Unit, onLink: (String) -> Unit) {
     var licenses by rememberSaveable { mutableStateOf(false) }
-    Row(Modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
-        Image(painterResource(R.drawable.bubble_idle), contentDescription = null, Modifier.size(56.dp))
-        Column(Modifier.padding(start = 8.dp)) {
-            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleMedium)
+    // The app's mark in a badge like the rows below, so the name lines up with their titles.
+    Row(
+        Modifier.semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painterResource(R.drawable.ic_lipi_mark), contentDescription = null, Modifier.size(24.dp),
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+        }
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleSmall)
             Text(
                 stringResource(R.string.ui_version, version), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        }
-    }
-    // Lipi's origins: the two apps it is a fork of, and their authors.
-    Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        IconBadge(AppIcons.Info, MaterialTheme.colorScheme.onPrimaryContainer, MaterialTheme.colorScheme.primaryContainer)
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.ui_origins_title), style = MaterialTheme.typography.titleSmall)
-            Text(
-                stringResource(R.string.ui_origins_body), style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                androidx.compose.material3.TextButton(onClick = { onLink("https://github.com/kabrapratik28/ThumbFree") }) { Text("ThumbFree") }
-                androidx.compose.material3.TextButton(onClick = { onLink("https://github.com/cjpais/Handy") }) { Text("Handy") }
-            }
         }
     }
     Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {

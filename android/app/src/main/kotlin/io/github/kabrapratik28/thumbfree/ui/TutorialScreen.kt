@@ -240,14 +240,7 @@ private fun Picture(step: TutorialStep, playing: Boolean) {
                 Icon(painterResource(android.R.drawable.ic_menu_close_clear_cancel), null, Modifier.size(20.dp), tint = Ink)
             }
         }
-        f.finger?.let { (x, y) ->
-            Spot(x, y, 34f) {
-                Box(
-                    Modifier.size(34.dp).scale(if (f.down) 0.85f else 1f).clip(CircleShape)
-                        .background(Ink.copy(alpha = if (f.down) 0.45f else 0.25f)).border(2.dp, Color.White, CircleShape),
-                )
-            }
-        }
+        f.finger?.let { (x, y) -> Finger(x, y, f.down) }
     }
 }
 
@@ -315,3 +308,22 @@ private fun Bubble(f: Frame) {
 }
 
 private val Pressed = Color(0xFF1E4A37)
+
+/**
+ * A pointing hand whose fingertip rests on ([x], [y]). Pressing, it sinks a little and a ripple rings the fingertip.
+ * Drawn white under ink, so it shows on the light card and on the dark buttons alike.
+ */
+@Composable
+private fun Finger(x: Float, y: Float, down: Boolean) {
+    if (down) Spot(x, y, 30f) {
+        Box(Modifier.size(30.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.35f)).border(2.dp, Color.White, CircleShape))
+    }
+    val size = 48f
+    val tipX = size * 11.5f / 24 // the icon's fingertip
+    val tipY = size * 6f / 24
+    val sink = if (down) 2f else 0f
+    Box(Modifier.offset((x - tipX).dp, (y - tipY + sink).dp).size(size.dp)) {
+        Icon(AppIcons.Finger, null, Modifier.size(size.dp).scale(1.14f), tint = Color.White) // the outline
+        Icon(AppIcons.Finger, null, Modifier.size(size.dp), tint = Ink)
+    }
+}

@@ -24,7 +24,6 @@ class BubbleArtGuardTest {
         assertThat(sources.size).isAtLeast(10)
         assertThat(using).containsExactly(
             "kotlin/io/github/kabrapratik28/thumbfree/a11y/BubbleView.kt", "kotlin/io/github/kabrapratik28/thumbfree/ui/BubbleSettings.kt",
-            "kotlin/io/github/kabrapratik28/thumbfree/ui/SettingsScreen.kt",
         )
     }
 }
