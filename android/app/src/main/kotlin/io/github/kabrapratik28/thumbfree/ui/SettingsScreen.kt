@@ -396,6 +396,21 @@ private fun About(version: String, onWebsite: () -> Unit, onLink: (String) -> Un
             )
         }
     }
+    // Lipi's origins: the two apps it is a fork of, and their authors.
+    Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        IconBadge(AppIcons.Info, MaterialTheme.colorScheme.onPrimaryContainer, MaterialTheme.colorScheme.primaryContainer)
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.ui_origins_title), style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(R.string.ui_origins_body), style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                androidx.compose.material3.TextButton(onClick = { onLink("https://github.com/kabrapratik28/ThumbFree") }) { Text("ThumbFree") }
+                androidx.compose.material3.TextButton(onClick = { onLink("https://github.com/cjpais/Handy") }) { Text("Handy") }
+            }
+        }
+    }
     Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         IconBadge(AppIcons.Lock, MaterialTheme.colorScheme.onPrimaryContainer, MaterialTheme.colorScheme.primaryContainer)
         Column(Modifier.weight(1f)) {

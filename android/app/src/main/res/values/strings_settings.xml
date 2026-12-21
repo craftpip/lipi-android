@@ -89,6 +89,8 @@
 
     <string name="ui_settings_about">About</string>
     <string name="ui_about_note">Version, privacy and licenses.</string>
+    <string name="ui_origins_title">Built on ThumbFree and Handy</string>
+    <string name="ui_origins_body">This app is a fork of ThumbFree by Pratik Kabra, and its desktop app a fork of Handy by CJ Pais. Both are MIT licensed. Thank you to both.</string>
     <string name="ui_version">Version %1$s</string>
     <string name="ui_privacy_title">Everything stays on your phone</string>
     <string name="ui_privacy_body">Your voice becomes text on this phone. Audio and text never leave it. The internet is used only to download speech models.</string>

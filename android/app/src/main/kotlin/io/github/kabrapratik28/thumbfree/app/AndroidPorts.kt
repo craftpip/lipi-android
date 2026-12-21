@@ -913,6 +913,16 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         windowManager = windows
         relay = TouchRelay(Gesture(ViewConfiguration.get(service).scaledTouchSlop.toFloat()), ::onTouchOutput)
         picks = PickWindows(service, windows)
+        // The lock screen hides the bubble (place); the screen going off or the phone unlocked places it again.
+        service.registerReceiver(object : android.content.BroadcastReceiver() {
+            override fun onReceive(context: android.content.Context?, intent: android.content.Intent?) {
+                shownAt = null
+                place()
+            }
+        }, android.content.IntentFilter().apply {
+            addAction(android.content.Intent.ACTION_SCREEN_OFF)
+            addAction(android.content.Intent.ACTION_USER_PRESENT)
+        }, android.content.Context.RECEIVER_NOT_EXPORTED)
         controls = BubbleControls(service, windows).also {
             it.onDrag = { dx, dy, first ->
                 if (first) {
@@ -1136,7 +1146,10 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         val bubble = bubble ?: return
         // With a computer chosen the bubble shows everywhere: no text box means the take is typed on the computer.
         val always = AppGraph.settings.bubbleAlways || stickyComputer != null
-        if (!always && !focus.visible(SystemClock.uptimeMillis(), controller.state != State.Idle)) {
+        // Never on the lock screen, unless a take is running.
+        val locked = service?.getSystemService(android.app.KeyguardManager::class.java)?.isKeyguardLocked == true &&
+            controller.state == State.Idle
+        if (locked || (!always && !focus.visible(SystemClock.uptimeMillis(), controller.state != State.Idle))) {
             controls?.hide()
             touching = false
             relay?.hide() // the classifier will never see the UP of a finger on a removed window
@@ -1275,7 +1288,17 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
                         relay.move(event.rawX, event.rawY, event.eventTime)
                     }
                 }
-                else -> relay.move(event.rawX, event.rawY, event.eventTime)
+                else -> {
+                    // Instant mode (a hold that records): a swipe left of 72 dp cancels the take there and then.
+                    val held = (controller.state as? State.Recording)?.mode == Mode.HOLD
+                    val origin = dragOrigin
+                    if (held && origin != null && origin.centerX() - event.rawX > px(72)) {
+                        relay.hide() // the rest of this touch is no tap, hold or drag
+                        swallowing = true
+                        bubble?.haptic(android.view.HapticFeedbackConstants.CONFIRM)
+                        controller.onChip(io.github.kabrapratik28.thumbfree.core.session.ChipAction.CANCEL)
+                    } else relay.move(event.rawX, event.rawY, event.eventTime)
+                }
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 touching = false

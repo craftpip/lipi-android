@@ -102,8 +102,18 @@ class AccessibilityEditorPort(private val context: Context) : EditorPort {
 
     override fun deleteWord(pin: Pin): Boolean {
         val connection = connection(pin) ?: return false
-        val before = readSurrounding(pin, 64, 0)?.before ?: return false
-        connection.deleteSurroundingText(io.github.kabrapratik28.thumbfree.core.text.WordDelete.lengthOfLastWord(before), 0)
+        val before = readSurrounding(pin, 64, 0)?.before
+        val length = before?.let { io.github.kabrapratik28.thumbfree.core.text.WordDelete.lengthOfLastWord(it) } ?: 0
+        if (length > 0) {
+            connection.deleteSurroundingText(length, 0)
+            return true
+        }
+        // The field tells nothing of its text (a terminal, a web editor): the editor's own word delete, Ctrl+Backspace.
+        val time = android.os.SystemClock.uptimeMillis()
+        val ctrl = android.view.KeyEvent.META_CTRL_ON or android.view.KeyEvent.META_CTRL_LEFT_ON
+        for (action in intArrayOf(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.ACTION_UP)) {
+            connection.sendKeyEvent(android.view.KeyEvent(time, time, action, android.view.KeyEvent.KEYCODE_DEL, 0, ctrl))
+        }
         return true
     }
 

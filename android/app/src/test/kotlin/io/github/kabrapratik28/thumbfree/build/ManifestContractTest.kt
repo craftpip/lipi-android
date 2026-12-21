@@ -39,6 +39,7 @@ class ManifestContractTest {
             "android.permission.ACCESS_LOCAL_NETWORK",
             "android.permission.ACCESS_NETWORK_STATE",
             "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
+            "android.permission.VIBRATE",
             "android.permission.WAKE_LOCK",
             "android.permission.RECEIVE_BOOT_COMPLETED",
             "${merged.getAttribute("package")}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",

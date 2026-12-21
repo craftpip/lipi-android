@@ -278,6 +278,14 @@ private fun AccessibilityShortcut() {
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            var buzz by remember { mutableStateOf(AppGraph.settings.buttonVibration) }
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text(stringResource(R.string.handy_button_vibration), Modifier.weight(1f))
+                androidx.compose.material3.Switch(checked = buzz, onCheckedChange = {
+                    buzz = it
+                    AppGraph.settings.buttonVibration = it
+                })
+            }
             var always by remember { mutableStateOf(AppGraph.settings.bubbleAlways) }
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Text(stringResource(R.string.handy_bubble_always), Modifier.weight(1f))

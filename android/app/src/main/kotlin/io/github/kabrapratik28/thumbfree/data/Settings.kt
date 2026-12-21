@@ -181,6 +181,11 @@ class Settings(private val prefs: SharedPreferences) {
         get() = prefs.getBoolean("handy_live_words", true)
         set(value) = prefs.edit().putBoolean("handy_live_words", value).apply()
 
+    /** Key "button_vibration": the bubble and its buttons buzz under the finger. On by default. */
+    var buttonVibration: Boolean
+        get() = prefs.getBoolean("button_vibration", true)
+        set(value) = prefs.edit().putBoolean("button_vibration", value).apply()
+
     /** Key "handy_device_looks": each target's icon and label, as JSON (DeviceLooks). */
     var deviceLooksJson: String
         get() = prefs.getString("handy_device_looks", null) ?: "{}"

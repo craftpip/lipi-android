@@ -128,11 +128,11 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
         if (row.tag == null) {
             row.tag = true
             val glow = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.TRANSPARENT) }
-            row.background = android.graphics.drawable.InsetDrawable(glow, cell / 10)
+            row.background = glow // the whole button lights, edge to edge
             dragOrPress(row, glow)
         }
         row.setOnClickListener {
-            it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            Buzz.tick(context)
             val keys = shownTargets.map(Target::key)
             onTarget(keys[(keys.indexOf(shownCurrent) + 1).mod(keys.size)])
         }
@@ -192,7 +192,7 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
         val glow = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.TRANSPARENT) }
         val frame = FrameLayout(context).apply {
             contentDescription = description
-            background = android.graphics.drawable.InsetDrawable(glow, cell / 10)
+            background = glow // the whole button lights, edge to edge
             isHapticFeedbackEnabled = true
             addView(ImageView(context).apply {
                 setImageDrawable(context.getDrawable(drawable)!!.mutate().apply { setTint(INK) })
@@ -200,7 +200,7 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
         }
         dragOrPress(frame, glow)
         frame.setOnClickListener {
-            it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            Buzz.tick(context)
             action()
         }
         frame.layoutParams = LinearLayout.LayoutParams(cell, cell)

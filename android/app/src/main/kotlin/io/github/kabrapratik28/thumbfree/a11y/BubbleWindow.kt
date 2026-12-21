@@ -60,7 +60,7 @@ class BubbleWindow(
                 return@setOnTouchListener true
             }
             touching = event.actionMasked != MotionEvent.ACTION_UP && event.actionMasked != MotionEvent.ACTION_CANCEL
-            if (event.actionMasked == MotionEvent.ACTION_DOWN) press(true) else if (!touching) press(false)
+            if (event.actionMasked == MotionEvent.ACTION_DOWN) { press(true); Buzz.tick(context) } else if (!touching) press(false)
             onTouch(event)
         }
         // A chip, the panel or the X button coming or going changes the window's size: placed again from its spot (see
@@ -238,7 +238,8 @@ class BubbleWindow(
     }
 
     fun haptic(feedbackConstant: Int) {
-        view.performHapticFeedback(feedbackConstant)
+        if (feedbackConstant == android.view.HapticFeedbackConstants.CONFIRM || feedbackConstant == android.view.HapticFeedbackConstants.CLOCK_TICK)
+            Buzz.click(context) else Buzz.tick(context)
     }
 
     /**
