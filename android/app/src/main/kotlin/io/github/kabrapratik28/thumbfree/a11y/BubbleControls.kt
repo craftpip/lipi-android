@@ -317,7 +317,7 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
         const val GAP = 8f
         // Set apart from the bubble: the theme's dark ink, the bubble's lime for the glyphs, a green under the finger.
         val SURFACE = Color.rgb(0x10, 0x29, 0x1F)
-        val CIRCLE = Color.rgb(0x1B, 0x3D, 0x2F) // each button's own circle in the capsule, a step lighter than it
+        val CIRCLE = Color.TRANSPARENT // a button at rest shows only its capsule
         val PRESSED = Color.rgb(0x2A, 0x5E, 0x47)
         val INK = Color.rgb(0xD3, 0xF3, 0x6B)
         val DIM = Color.argb(170, 0xD3, 0xF3, 0x6B)
