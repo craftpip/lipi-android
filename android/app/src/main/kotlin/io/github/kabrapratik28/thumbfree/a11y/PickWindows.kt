@@ -22,6 +22,7 @@ class PickWindows(private val context: Context, private val windowManager: Windo
     private val labels = mutableListOf<Pair<TextView, Rect>>()
     private var enter: TextView? = null
     private var backspace: TextView? = null
+    private var write: TextView? = null
 
     /** A label: the computers to slide to, and the target tag. Dark, white text; [picked] turns it yellow. */
     private fun pill(text: String, color: Int): TextView = TextView(context).apply {
@@ -128,17 +129,20 @@ class PickWindows(private val context: Context, private val windowManager: Windo
     }
 
     /**
-     * Shows Backspace above and Enter below the circle [bubble] (screen pixels), centred on it, or moves them there when
-     * they show already: they follow the bubble wherever it is placed.
+     * Shows Backspace above the circle [bubble] (screen pixels), and Write then Enter below it, centred on it, or moves
+     * them there when they show already: they follow the bubble wherever it is placed.
      */
-    fun showButtons(bubble: Rect, onEnter: () -> Unit, onBackspace: () -> Unit) {
+    fun showButtons(bubble: Rect, onEnter: () -> Unit, onWrite: () -> Unit, onBackspace: () -> Unit) {
         val size = px(44)
         val gap = px(10)
         val x = clampX(bubble.centerX(), size)
         backspace = put(backspace, x, bubble.top - size - gap) {
             round("\u232B", "Delete word").apply { setOnClickListener { onBackspace() } }
         }
-        enter = put(enter, x, bubble.bottom + gap) {
+        write = put(write, x, bubble.bottom + gap) {
+            round("\u270E", "Write").apply { setOnClickListener { onWrite() } }
+        }
+        enter = put(enter, x, bubble.bottom + gap + size + gap) {
             round("\u23CE", "Enter").apply { setOnClickListener { onEnter() } }
         }
     }
@@ -202,6 +206,8 @@ class PickWindows(private val context: Context, private val windowManager: Windo
         enter?.let(::vanish)
         enter = null
         backspace?.let(::vanish)
+        write?.let(::vanish)
+        write = null
         backspace = null
     }
 

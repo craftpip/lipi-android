@@ -339,7 +339,8 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
     private var swallowing = false // the second tap of a double tap: its moves and UP are not the bubble's
     private val replayTap = Runnable { replayTap() }
     private val toComputer = HashMap<String, String>()
-    private val enterAfter = HashSet<String>()    // takes whose text gets an Enter after it, and a new take after that
+    private val enterAfter = HashSet<String>()
+    private val writeAfter = HashSet<String>()    // takes typed by the Write button: a new take follows, no Enter    // takes whose text gets an Enter after it, and a new take after that
     private var downAtMs = 0L
     private val recheck = Runnable { place() }
 
@@ -608,13 +609,14 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
     override fun insert(id: String, text: String, autoInsert: Boolean) {
         if (id in trialTakes) return showTrialWords(id, text)
         val enter = enterAfter.remove(id)
+        val again = writeAfter.remove(id) || enter // Write and Enter both listen again once the text is in
         toComputer.remove(id)?.let { computer ->
-            return launchInsert(id, then = { ok -> if (ok && enter) goOn(computer) }) { typeOn(computer, text, enter) }
+            return launchInsert(id, then = { ok -> if (ok && again) goOn(computer) }) { typeOn(computer, text, enter) }
         }
-        if (enter) return launchInsert(id, then = { ok -> if (ok) goOn(null) }) {
+        if (again) return launchInsert(id, then = { ok -> if (ok) goOn(null) }) {
             db.barrier()
             inserter.insert(text, pins[id], autoInsert && id !in markFailed).also { result ->
-                if (result.outcome == Outcome.INSERTED) pins[id]?.let { editorPort.pressEnter(it) }
+                if (enter && result.outcome == Outcome.INSERTED) pins[id]?.let { editorPort.pressEnter(it) }
             }
         }
         launchInsert(id) {
@@ -671,6 +673,13 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
             if (computer != null) Hub.type(computer, "", enter = true)
             else editorPort.cachedPin()?.let { pin -> withContext(Dispatchers.IO) { editorPort.pressEnter(pin) } }
         }
+    }
+
+    /** The Write button: types what was said so far and listens again. Nothing while not listening. */
+    private fun onWriteTap() {
+        val recording = controller.state as? State.Recording ?: return
+        writeAfter += recording.id
+        controller.onTouch(TouchOutput.Press) // a tap stops a take that listens until the next tap
     }
 
     /** The Backspace button: deletes the last word where takes go, the phone's field or the computer's. */
@@ -1314,7 +1323,7 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         val bubble = bubble
         val circle = bubble?.circle()?.takeIf { bubble.shown }
         val bounds = circle?.let { android.graphics.Rect(it[0], it[1], it[2], it[3]) }
-        if (active && bounds != null) picks?.showButtons(bounds, ::onEnterTap, ::onBackspaceTap) else picks?.hideButtons()
+        if (active && bounds != null) picks?.showButtons(bounds, ::onEnterTap, ::onWriteTap, ::onBackspaceTap) else picks?.hideButtons()
         val takeComputer = (controller.state as? State.Recording)?.id?.let { toComputer[it] }
         val computer = takeComputer ?: stickyComputer
         // The live words take the tag's place beside the bubble while they show.
