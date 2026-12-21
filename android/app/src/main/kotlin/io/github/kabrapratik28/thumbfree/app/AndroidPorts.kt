@@ -1109,12 +1109,12 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         }
         bubble.grey = greyNow() // the microphone may have been allowed or taken away since it last showed
         if (touching) return // the window stays under the finger; the UP places it again
+        if (ServerMode.isSet()) scope.launch { Hub.refresh() } // the computers a hold can slide to; at most every 10 s
         val spot = spot() ?: return
         if (spot == shownAt && bubble.shown) return // a window the system dropped is added again
         if (!bubble.show(spot.first, spot.second)) return // tried again at the next focus report
         shownAt = spot
         logShown(spot)
-        scope.launch { Hub.refresh() } // the computers a hold can slide to
         if (previewUi != PreviewUi.Hidden) showPreview() // the panel follows the bubble
     }
 
@@ -1181,7 +1181,8 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
                 dragX = dragOrigin?.left ?: 0
                 dragY = dragOrigin?.top ?: 0
                 picking = false
-                if (controller.state == State.Idle && Hub.devices.isNotEmpty()) {
+                if (controller.state == State.Idle && ServerMode.isSet()) {
+                    scope.launch { Hub.refresh(everyMs = 2_000) } // fresh by the time the hold opens the list
                     // Kept back: a tap, a drag or a hold (the computers) is known only later.
                     heldDown = Triple(event.rawX, event.rawY, event.eventTime)
                     main.postDelayed(openPicker, HOLD_TO_PICK_MS)
