@@ -9,6 +9,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
 import androidx.compose.runtime.LaunchedEffect
 import io.github.kabrapratik28.thumbfree.data.DeviceLooks
 import io.github.kabrapratik28.thumbfree.engine.Hub
@@ -136,19 +138,19 @@ private fun DeviceRow(name: String, looks: DeviceLooks) {
                 looks.set(name, look)
             },
             label = { Text(if (name == DeviceLooks.PHONE) stringResource(R.string.handy_devices_phone) else name) },
-            leadingIcon = { Text(look.icon, style = MaterialTheme.typography.titleLarge) },
+            leadingIcon = { Icon(painterResource(DeviceLooks.drawable(look.icon)), contentDescription = null) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (icon in DeviceLooks.ICONS) {
+            for ((icon, drawable) in DeviceLooks.ICONS) {
                 FilterChip(
                     selected = icon == look.icon,
                     onClick = {
                         look = look.copy(icon = icon)
                         looks.set(name, look)
                     },
-                    label = { Text(icon, style = MaterialTheme.typography.titleMedium) },
+                    label = { Icon(painterResource(drawable), contentDescription = icon) },
                 )
             }
         }

@@ -1327,7 +1327,7 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
     private fun choices(): List<String> = Hub.devices + io.github.kabrapratik28.thumbfree.data.DeviceLooks.PHONE
 
     /** How a choice reads in the list: its icon and label. */
-    private fun choiceText(name: String) = looks.of(name).let { "${it.icon}  ${it.label}" }
+    private fun choiceText(name: String) = looks.of(name).label
 
     /** Backspace and Enter while active, and the tag that says where takes go, placed on the bubble as it is now. */
     private fun updateButtons() {
@@ -1342,13 +1342,13 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
             // With a Handy server, the device button: where words go now; a tap switches.
             if (ServerMode.isSet()) {
                 val look = looks.of(computer ?: io.github.kabrapratik28.thumbfree.data.DeviceLooks.PHONE)
-                picks?.showDevice(bounds, "${look.icon}  ${look.label}", ::cycleTarget)
+                picks?.showDevice(bounds, look.label, ::cycleTarget)
             }
         } else {
             picks?.hideButtons()
         }
         // The bubble's icon says where takes go: the computer's icon, or the usual art for the phone.
-        bubble?.targetIcon(computer?.let { looks.of(it).icon })
+        bubble?.targetIcon(computer?.let { io.github.kabrapratik28.thumbfree.data.DeviceLooks.drawable(looks.of(it).icon) })
     }
 
     private fun onTouchOutput(output: TouchOutput) {

@@ -42,25 +42,43 @@ class PickWindows(private val context: Context, private val windowManager: Windo
     }
 
     /** A round icon button, [size] dp across. */
-    private fun round(icon: String, description: String, size: Int = 44): TextView = TextView(context).apply {
-        text = icon
-        textSize = 18f
-        setTextColor(Color.WHITE)
-        gravity = Gravity.CENTER
+    private fun round(icon: Int, description: String, size: Int = 44): TextView = TextView(context).apply {
         contentDescription = description
         width = px(size)
         height = px(size)
-        background = GradientDrawable().apply {
+        val disc = GradientDrawable().apply {
             shape = GradientDrawable.OVAL
             setColor(NORMAL)
-            setStroke(px(1), Color.argb(90, 255, 255, 255))
+            setStroke(px(1), Color.argb(60, 255, 255, 255))
         }
+        val glyph = context.getDrawable(icon)!!.mutate().apply { setTint(Color.WHITE) }
+        val inset = px(size - 20) / 2 // a 20 dp icon in the middle
+        background = android.graphics.drawable.LayerDrawable(
+            arrayOf(disc, android.graphics.drawable.InsetDrawable(glyph, inset)),
+        )
         elevation = px(4).toFloat()
     }
 
     /** [action] on a tap of [view], with a key-press buzz. */
     private fun onTap(view: View, action: () -> Unit) {
         view.isHapticFeedbackEnabled = true
+        // Pressed: it shrinks a little and lights up; let go, it springs back.
+        view.setOnTouchListener { v, event ->
+            when (event.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> {
+                    v.animate().scaleX(0.86f).scaleY(0.86f).setDuration(70).start()
+                    (v.background as? android.graphics.drawable.LayerDrawable)?.getDrawable(0)?.let { (it as? GradientDrawable)?.setColor(PRESSED) }
+                    (v.background as? GradientDrawable)?.setColor(PRESSED)
+                }
+                android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                    v.animate().scaleX(1f).scaleY(1f).setDuration(140)
+                        .setInterpolator(android.view.animation.OvershootInterpolator(2f)).start()
+                    (v.background as? android.graphics.drawable.LayerDrawable)?.getDrawable(0)?.let { (it as? GradientDrawable)?.setColor(NORMAL) }
+                    (v.background as? GradientDrawable)?.setColor(NORMAL)
+                }
+            }
+            false // the click still happens
+        }
         view.setOnClickListener {
             it.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
             action()
@@ -146,21 +164,26 @@ class PickWindows(private val context: Context, private val windowManager: Windo
         val gap = px(10)
         val x = clampX(bubble.centerX(), size)
         backspace = put(backspace, x, bubble.top - size - gap) {
-            round("\u232B", "Delete word").apply { onTap(this) { onBackspace() } }
+            round(io.github.kabrapratik28.thumbfree.R.drawable.ic_ctl_backspace, "Delete word").apply { onTap(this) { onBackspace() } }
         }
-        // Write only in infinite mode; Enter keeps its place, so nothing moves under the finger.
+        // Write only in infinite mode. Without it, Enter takes its place: it slides there, and back down when Write comes.
         if (withWrite) {
             write = put(write, x, bubble.bottom + gap) {
-                round("\u270E", "Write").apply { onTap(this) { onWrite() } }
+                round(io.github.kabrapratik28.thumbfree.R.drawable.ic_ctl_write, "Write").apply { onTap(this) { onWrite() } }
             }
         } else {
             write?.let(::vanish)
             write = null
         }
-        enter = put(enter, x, bubble.bottom + gap + size + gap) {
-            round("\u23CE", "Enter").apply { onTap(this) { onEnter() } }
+        val enterY = bubble.bottom + gap + if (withWrite) size + gap else 0
+        val slid = enter != null && enterLow != withWrite
+        enterLow = withWrite
+        enter = put(enter, x, enterY, animate = slid) {
+            round(io.github.kabrapratik28.thumbfree.R.drawable.ic_ctl_enter, "Enter").apply { onTap(this) { onEnter() } }
         }
     }
+
+    private var enterLow = false // Enter sits under Write
 
     private var device: TextView? = null
 
@@ -174,20 +197,30 @@ class PickWindows(private val context: Context, private val windowManager: Windo
         val view = device ?: pill(text, NORMAL).apply { onTap(this) { onTap() } }
         if (view.text != text) view.text = text
         view.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
-        val w = view.measuredWidth
-        val screenW = windowManager.currentWindowMetrics.bounds.width()
-        val left = bubble.centerX() > screenW / 2
-        val column = clampX(bubble.centerX(), size) // the buttons' column
-        val x = if (left) column - gap - w else column + size + gap
-        val y = bubble.top - size - gap + (size - view.measuredHeight) / 2
+        // Above Backspace, centred on the buttons' column.
+        val column = clampX(bubble.centerX(), size)
+        val x = clampX(column + size / 2, view.measuredWidth)
+        val y = bubble.top - size - gap - gap - view.measuredHeight
         device = put(device, x, y) { view } // a new button is added; one showing already is moved
     }
 
     /** Adds the view [make] gives at [x], [y], or moves [view] there when it shows already. */
-    private fun put(view: TextView?, x: Int, y: Int, make: () -> TextView): TextView? {
+    private fun put(view: TextView?, x: Int, y: Int, animate: Boolean = false, make: () -> TextView): TextView? {
         if (view != null) {
             val p = view.layoutParams as LayoutParams
-            if (p.x != x || p.y != y) {
+            (view.getTag(SLIDE) as? android.animation.Animator)?.cancel()
+            if (animate && p.y != y) {
+                val fromY = p.y
+                p.x = x
+                val slide = android.animation.ValueAnimator.ofInt(fromY, y).setDuration(180)
+                slide.interpolator = android.view.animation.DecelerateInterpolator()
+                slide.addUpdateListener {
+                    p.y = it.animatedValue as Int
+                    if (view.isAttachedToWindow) runCatching { windowManager.updateViewLayout(view, p) }
+                }
+                view.setTag(SLIDE, slide)
+                slide.start()
+            } else if (p.x != x || p.y != y) {
                 p.x = x
                 p.y = y
                 runCatching { windowManager.updateViewLayout(view, p) }
@@ -252,5 +285,7 @@ class PickWindows(private val context: Context, private val windowManager: Windo
     private companion object {
         val NORMAL = Color.argb(230, 32, 33, 36)
         val PICKED = Color.rgb(255, 214, 79)
+        val PRESSED = Color.argb(240, 90, 92, 100)
+        val SLIDE = io.github.kabrapratik28.thumbfree.R.id.bubble_slide
     }
 }

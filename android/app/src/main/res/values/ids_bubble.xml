@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- A control's running slide (PickWindows), kept as a view tag so a new one can cancel it. -->
+    <item name="bubble_slide" type="id"/>
+</resources>

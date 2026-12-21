@@ -111,7 +111,7 @@ class BubbleWindow(
     }
 
     /** The icon of the computer takes go to, on the bubble; null for the phone. */
-    fun targetIcon(icon: String?) {
+    fun targetIcon(icon: Int?) {
         view.targetIcon = icon
     }
 
