@@ -6,6 +6,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.FilterChip
+import androidx.compose.runtime.LaunchedEffect
+import io.github.kabrapratik28.thumbfree.data.DeviceLooks
+import io.github.kabrapratik28.thumbfree.engine.Hub
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -92,7 +98,61 @@ fun HandyServerSection() {
             }
         }
     }
+    DevicesSection()
     AccessibilityShortcut()
+}
+
+/**
+ * Each target's icon and label: the phone, and the computers the Handy server knows now. The bubble shows the target's
+ * icon, and a hold lists the targets by icon and label.
+ */
+@Composable
+private fun DevicesSection() {
+    val looks = remember { DeviceLooks(AppGraph.settings) }
+    var names by remember { mutableStateOf(listOf(DeviceLooks.PHONE) + Hub.devices) }
+    LaunchedEffect(Unit) {
+        Hub.refresh(everyMs = 0)
+        names = listOf(DeviceLooks.PHONE) + Hub.devices
+    }
+    SectionLabel(R.string.handy_devices_title, note = stringResource(R.string.handy_devices_note))
+    Card(
+        Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            for (name in names) DeviceRow(name, looks)
+        }
+    }
+}
+
+@Composable
+private fun DeviceRow(name: String, looks: DeviceLooks) {
+    var look by remember(name) { mutableStateOf(looks.of(name)) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(
+            value = look.label,
+            onValueChange = { label ->
+                look = look.copy(label = label)
+                looks.set(name, look)
+            },
+            label = { Text(if (name == DeviceLooks.PHONE) stringResource(R.string.handy_devices_phone) else name) },
+            leadingIcon = { Text(look.icon, style = MaterialTheme.typography.titleLarge) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (icon in DeviceLooks.ICONS) {
+                FilterChip(
+                    selected = icon == look.icon,
+                    onClick = {
+                        look = look.copy(icon = icon)
+                        looks.set(name, look)
+                    },
+                    label = { Text(icon, style = MaterialTheme.typography.titleMedium) },
+                )
+            }
+        }
+    }
 }
 
 /** A shortcut to Android's Accessibility settings, where the bubble's switch lives, at any time and not only on first run. */

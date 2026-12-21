@@ -696,18 +696,20 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         }
     }
 
-    /** Holding the bubble: shows the computers online, to slide to. */
-    private fun openPicker() {
-        val down = heldDown ?: return
-        val bounds = bubble?.boundsOnScreen() ?: return flushDown()
-        if (!ServerMode.isSet() || Hub.devices.isEmpty()) return flushDown()
-        val names = choices()
-        picking = true
-        picked = -1
-        picks?.showChoices(names, bounds)
-        // A hold still talks: the bubble gets the touch now and records until the finger lifts; the choices only
-        // change where the text goes.
-        flushDown()
+    /** A finger rests on the bubble: not a tap or a double tap, so it is a hold, and the bubble records while it lasts. */
+    private fun openPicker() = flushDown()
+
+    /** The device button: the next target, Phone then each computer online, round again. */
+    private fun cycleTarget() {
+        val all = listOf(io.github.kabrapratik28.thumbfree.data.DeviceLooks.PHONE) + Hub.devices
+        val now = stickyComputer ?: io.github.kabrapratik28.thumbfree.data.DeviceLooks.PHONE
+        val next = all[(all.indexOf(now) + 1).mod(all.size)]
+        stickyComputer = next.takeIf { it != io.github.kabrapratik28.thumbfree.data.DeviceLooks.PHONE }
+        // A take in progress goes to the new target too.
+        takeId()?.let { id -> stickyComputer?.let { toComputer[id] = it } ?: toComputer.remove(id) }
+        bubble?.haptic(android.view.HapticFeedbackConstants.CLOCK_TICK)
+        updateButtons()
+        scope.launch { Hub.refresh(everyMs = 2_000) }
     }
 
     /** A held-back touch-down turned out to be a drag or a hold with nothing to pick: the bubble gets it after all. */
@@ -1123,7 +1125,6 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         // With a computer chosen the bubble shows everywhere: no text box means the take is typed on the computer.
         if (!focus.visible(SystemClock.uptimeMillis(), controller.state != State.Idle) && stickyComputer == null) {
             picks?.hideButtons()
-            picks?.hideTarget()
             touching = false
             relay?.hide() // the classifier will never see the UP of a finger on a removed window
             hidePanel() // so the next field's bubble doesn't come back with it
@@ -1320,20 +1321,34 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         updateButtons()
     }
 
+    private val looks by lazy { io.github.kabrapratik28.thumbfree.data.DeviceLooks(AppGraph.settings) }
+
     /** What a hold can slide to: the computers online, then the phone. */
-    private fun choices(): List<String> = Hub.devices + app.getString(io.github.kabrapratik28.thumbfree.R.string.handy_target_phone)
+    private fun choices(): List<String> = Hub.devices + io.github.kabrapratik28.thumbfree.data.DeviceLooks.PHONE
+
+    /** How a choice reads in the list: its icon and label. */
+    private fun choiceText(name: String) = looks.of(name).let { "${it.icon}  ${it.label}" }
 
     /** Backspace and Enter while active, and the tag that says where takes go, placed on the bubble as it is now. */
     private fun updateButtons() {
         val bubble = bubble
         val circle = bubble?.circle()?.takeIf { bubble.shown }
         val bounds = circle?.let { android.graphics.Rect(it[0], it[1], it[2], it[3]) }
-        if (active && bounds != null) picks?.showButtons(bounds, ::onEnterTap, ::onWriteTap, ::onBackspaceTap) else picks?.hideButtons()
         val takeComputer = (controller.state as? State.Recording)?.id?.let { toComputer[it] }
         val computer = takeComputer ?: stickyComputer
-        // The live words take the tag's place beside the bubble while they show.
-        if (computer != null && bounds != null && previewUi == PreviewUi.Hidden) picks?.showTarget(computer, bounds)
-        else picks?.hideTarget()
+        if (active && bounds != null) {
+            val infinite = (controller.state as? State.Recording)?.mode == Mode.LOCKED
+            picks?.showButtons(bounds, infinite, ::onEnterTap, ::onWriteTap, ::onBackspaceTap)
+            // With a Handy server, the device button: where words go now; a tap switches.
+            if (ServerMode.isSet()) {
+                val look = looks.of(computer ?: io.github.kabrapratik28.thumbfree.data.DeviceLooks.PHONE)
+                picks?.showDevice(bounds, "${look.icon}  ${look.label}", ::cycleTarget)
+            }
+        } else {
+            picks?.hideButtons()
+        }
+        // The bubble's icon says where takes go: the computer's icon, or the usual art for the phone.
+        bubble?.targetIcon(computer?.let { looks.of(it).icon })
     }
 
     private fun onTouchOutput(output: TouchOutput) {
@@ -1379,8 +1394,8 @@ interface TrialHost {
     fun words(text: String)
 }
 
-/** How long a finger rests on the bubble before the owner's computers show. */
-private const val HOLD_TO_PICK_MS = 350L
+/** How long a finger rests on the bubble before it counts as a hold (shorter is a tap). */
+private const val HOLD_TO_PICK_MS = 200L
 
 /** How long after a tap a second one makes a double tap; a single tap waits this long before it acts. */
 private const val DOUBLE_TAP_MS = 250L

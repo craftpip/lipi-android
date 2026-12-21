@@ -18,4 +18,7 @@
     <string name="handy_type_refused">%1$s couldn\'t type it. The text is kept on the bubble.</string>
     <string name="handy_type_offline">%1$s is not connected to your Handy server.</string>
     <string name="handy_target_phone">Phone</string>
+    <string name="handy_devices_title">Your devices</string>
+    <string name="handy_devices_note">The bubble shows the icon of the device your words go to. Hold the bubble to pick one. Computers show here while they are connected to your Handy server.</string>
+    <string name="handy_devices_phone">This phone</string>
 </resources>

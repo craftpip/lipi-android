@@ -47,6 +47,19 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
         private set
 
     private var center = 0f
+
+    /**
+     * The icon of the computer takes go to (an emoji), drawn on the disc in place of the art's mark; null for the
+     * phone, which shows the art as it is.
+     */
+    var targetIcon: String? = null
+        set(value) {
+            if (field == value) return
+            field = value
+            invalidate()
+        }
+    private val iconDisc = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val iconText = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
     private var radius = 0f // the disc of the bubble art (drawable/bubble_idle.xml)
     private val ringBox = RectF()
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -497,6 +510,7 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
             else -> {
                 idleArt.draw(canvas)
                 if (listening > 0f) drawWith(recordingArt, listening, canvas)
+                targetIcon?.let { drawTargetIcon(it, canvas) }
                 if (ui is BubbleUi.Recording) {
                     ring.color = ink // on the yellow disc, between the key and the rim
                     ring.alpha = (255 * listening).toInt()
@@ -550,6 +564,18 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
         badge.setBounds((x - half).toInt(), (y - half + drift).toInt(), (x + half).toInt(), (y + half + drift).toInt())
         badge.setTint(if (night) INK else Color.WHITE)
         badge.draw(canvas)
+    }
+
+    /** The target's [icon] on the art's yellow, covering the art's mark. */
+    private fun drawTargetIcon(icon: String, canvas: Canvas) {
+        val r = radius * 0.9f
+        iconDisc.shader = android.graphics.LinearGradient(
+            0f, center - radius, 0f, center + radius, DISC_TOP, DISC_BOTTOM, android.graphics.Shader.TileMode.CLAMP,
+        )
+        canvas.drawCircle(center, center, r, iconDisc)
+        iconText.textSize = radius * 0.95f
+        val y = center - (iconText.descent() + iconText.ascent()) / 2
+        canvas.drawText(icon, center, y, iconText)
     }
 
     private fun drawWith(art: android.graphics.drawable.Drawable, alpha: Float, canvas: Canvas) {
@@ -621,6 +647,8 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
     }
 
     private companion object {
+        private val DISC_TOP = Color.parseColor("#FFD35A") // drawable/bubble_idle.xml
+        private val DISC_BOTTOM = Color.parseColor("#FFB61E")
         const val GREY = 0xFF9AA0A6.toInt()
         const val LINE = 0xFFDADCE0.toInt()
         // The panel's 2 dp line: ink at 20% on light; on dark, the app's dark surface, text, line and button colours.

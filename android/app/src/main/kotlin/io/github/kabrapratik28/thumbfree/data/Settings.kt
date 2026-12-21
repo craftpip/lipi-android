@@ -167,6 +167,11 @@ class Settings(private val prefs: SharedPreferences) {
         get() = prefs.getString("handy_server_key", null).orEmpty()
         set(value) = prefs.edit().putString("handy_server_key", value).apply()
 
+    /** Key "handy_device_looks": each target's icon and label, as JSON (DeviceLooks). */
+    var deviceLooksJson: String
+        get() = prefs.getString("handy_device_looks", null) ?: "{}"
+        set(value) = prefs.edit().putString("handy_device_looks", value).apply()
+
     /** Key "handy_target": the computer takes go to, by its name on the Handy server; empty for the phone. */
     var handyTarget: String
         get() = prefs.getString("handy_target", null).orEmpty()

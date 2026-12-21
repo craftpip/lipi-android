@@ -110,6 +110,11 @@ class BubbleWindow(
         return true
     }
 
+    /** The icon of the computer takes go to, on the bubble; null for the phone. */
+    fun targetIcon(icon: String?) {
+        view.targetIcon = icon
+    }
+
     fun move(x: Int, y: Int) {
         if (place(x, y)) relayout() // a repeated focus report places it on the same spot
     }

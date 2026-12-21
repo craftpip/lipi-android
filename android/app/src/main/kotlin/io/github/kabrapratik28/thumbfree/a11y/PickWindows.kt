@@ -132,19 +132,46 @@ class PickWindows(private val context: Context, private val windowManager: Windo
      * Shows Backspace above the circle [bubble] (screen pixels), and Write then Enter below it, centred on it, or moves
      * them there when they show already: they follow the bubble wherever it is placed.
      */
-    fun showButtons(bubble: Rect, onEnter: () -> Unit, onWrite: () -> Unit, onBackspace: () -> Unit) {
+    fun showButtons(bubble: Rect, withWrite: Boolean, onEnter: () -> Unit, onWrite: () -> Unit, onBackspace: () -> Unit) {
         val size = px(44)
         val gap = px(10)
         val x = clampX(bubble.centerX(), size)
         backspace = put(backspace, x, bubble.top - size - gap) {
             round("\u232B", "Delete word").apply { setOnClickListener { onBackspace() } }
         }
-        write = put(write, x, bubble.bottom + gap) {
-            round("\u270E", "Write").apply { setOnClickListener { onWrite() } }
+        // Write only in infinite mode; Enter keeps its place, so nothing moves under the finger.
+        if (withWrite) {
+            write = put(write, x, bubble.bottom + gap) {
+                round("\u270E", "Write").apply { setOnClickListener { onWrite() } }
+            }
+        } else {
+            write?.let(::vanish)
+            write = null
         }
         enter = put(enter, x, bubble.bottom + gap + size + gap) {
             round("\u23CE", "Enter").apply { setOnClickListener { onEnter() } }
         }
+    }
+
+    private var device: TextView? = null
+
+    /**
+     * The device button, level with Backspace on the side toward the middle of the screen: [text] says where words go;
+     * [onTap] switches.
+     */
+    fun showDevice(bubble: Rect, text: String, onTap: () -> Unit) {
+        val size = px(44)
+        val gap = px(10)
+        val view = device ?: pill(text, NORMAL).apply { setOnClickListener { onTap() } }
+        if (view.text != text) view.text = text
+        view.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
+        val w = view.measuredWidth
+        val screenW = windowManager.currentWindowMetrics.bounds.width()
+        val left = bubble.centerX() > screenW / 2
+        val column = clampX(bubble.centerX(), size) // the buttons' column
+        val x = if (left) column - gap - w else column + size + gap
+        val y = bubble.top - size - gap + (size - view.measuredHeight) / 2
+        device = put(device ?: view.also { device = null }, x, y) { view }
     }
 
     /** Adds the view [make] gives at [x], [y], or moves [view] there when it shows already. */
@@ -208,6 +235,8 @@ class PickWindows(private val context: Context, private val windowManager: Windo
         backspace?.let(::vanish)
         write?.let(::vanish)
         write = null
+        device?.let(::vanish)
+        device = null
         backspace = null
     }
 
