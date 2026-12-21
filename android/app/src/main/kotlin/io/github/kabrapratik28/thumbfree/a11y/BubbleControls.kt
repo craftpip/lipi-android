@@ -32,7 +32,7 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
     private fun px(dp: Float) = (dp * density).toInt()
 
     /** The targets the switch offers: a key and a short label each, in order. */
-    data class Target(val key: String, val label: String)
+    data class Target(val key: String, val label: String, val online: Boolean = true)
 
     private var top: LinearLayout? = null
     private var bottom: LinearLayout? = null
@@ -53,8 +53,11 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
         onTarget: (String) -> Unit, onBackspace: () -> Unit, onWrite: () -> Unit, onEnter: () -> Unit,
     ) {
         val upper = top ?: capsule().also { capsule ->
-            switch = LinearLayout(context).apply { gravity = Gravity.CENTER }
-            capsule.addView(switch, LinearLayout.LayoutParams(px(BUTTON), LinearLayout.LayoutParams.WRAP_CONTENT))
+            switch = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+            }
+            capsule.addView(switch, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
             capsule.addView(icon(R.drawable.ic_ctl_backspace, "Delete word", onBackspace))
             add(capsule)
             top = capsule
@@ -94,17 +97,26 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
         shownTargets = targets
         shownCurrent = current
         val label = (row.getChildAt(0) as? TextView) ?: TextView(context).apply {
-            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11f) // fixed: the phone's font scale must not widen the rail
+            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14f) // fixed: the phone's font scale must not widen the rail
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             setTextColor(ACCENT)
             gravity = Gravity.CENTER
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
-            maxWidth = px(BUTTON + 4)
-            setPadding(px(4f), px(6f), px(4f), px(4f))
+            maxWidth = px(BUTTON + 2 * PAD)
+            setPadding(px(2f), px(8f), px(2f), px(6f))
             row.addView(this)
         }
-        label.text = targets.firstOrNull { it.key == current }?.label ?: current
+        val target = targets.firstOrNull { it.key == current }
+        label.text = target?.label ?: current
+        // Offline: the name greyed, and the offline mark under it.
+        val online = target?.online != false
+        label.setTextColor(if (online) ACCENT else DIM_OFF)
+        val mark = (row.getChildAt(1) as? ImageView) ?: ImageView(context).apply {
+            setImageDrawable(context.getDrawable(R.drawable.ic_dev_offline)!!.mutate().apply { setTint(DIM_OFF) })
+            row.addView(this, LinearLayout.LayoutParams(px(14f), px(14f)).apply { bottomMargin = px(4f) })
+        }
+        mark.visibility = if (online) View.GONE else View.VISIBLE
         label.setOnClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
             val keys = shownTargets.map(Target::key)
@@ -122,8 +134,9 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER_HORIZONTAL
         setPadding(px(PAD), px(PAD), px(PAD), px(PAD))
+        minimumWidth = px(BUTTON + 2 * PAD)
         background = GradientDrawable().apply {
-            cornerRadius = px(24f).toFloat()
+            cornerRadius = px(28f).toFloat()
             setColor(SURFACE)
             setStroke(px(0.75f), EDGE)
         }
@@ -132,15 +145,15 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
 
     /** A flat icon button: white line icon; under the finger a soft highlight, a small shrink and a key buzz. */
     private fun icon(drawable: Int, description: String, action: () -> Unit): View {
-        // The press highlight: a 36 dp circle in the middle, clear of the capsule's edges.
+        // The press highlight: a 40 dp circle in the middle, clear of the capsule's edges.
         val glow = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.TRANSPARENT) }
         val frame = FrameLayout(context).apply {
             contentDescription = description
-            background = android.graphics.drawable.InsetDrawable(glow, px((BUTTON - 36f) / 2))
+            background = android.graphics.drawable.InsetDrawable(glow, px((BUTTON - 40f) / 2))
             isHapticFeedbackEnabled = true
             addView(ImageView(context).apply {
                 setImageDrawable(context.getDrawable(drawable)!!.mutate().apply { setTint(INK) })
-            }, FrameLayout.LayoutParams(px(22f), px(22f), Gravity.CENTER))
+            }, FrameLayout.LayoutParams(px(24f), px(24f), Gravity.CENTER))
         }
         frame.setOnTouchListener { v, event ->
             when (event.actionMasked) {
@@ -202,7 +215,7 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
     }
 
     private companion object {
-        const val BUTTON = 44f
+        const val BUTTON = 48f
         const val PAD = 4f
         const val GAP = 8f
         val SURFACE = Color.argb(214, 24, 25, 30)
@@ -210,6 +223,7 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
         val PRESSED = Color.argb(46, 255, 255, 255)
         val INK = Color.argb(235, 255, 255, 255)
         val DIM = Color.argb(170, 255, 255, 255)
+        val DIM_OFF = Color.argb(110, 255, 255, 255)
         val ACCENT = Color.rgb(255, 200, 61) // the bubble's yellow
     }
 }

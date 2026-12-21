@@ -338,7 +338,9 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         get() = AppGraph.settings.handyTarget.ifEmpty { null }
         set(value) { AppGraph.settings.handyTarget = value.orEmpty() }
     // Active (a double tap switches): Backspace and Enter show around the bubble all the time.
-    private var active = false
+    private var active: Boolean
+        get() = AppGraph.settings.bubbleActive
+        set(value) { AppGraph.settings.bubbleActive = value }
     private var pendingTap: Pair<Triple<Float, Float, Long>, Long>? = null // a tap held back to tell it from a double tap
     private var swallowing = false // the second tap of a double tap: its moves and UP are not the bubble's
     private val replayTap = Runnable { replayTap() }
@@ -1140,7 +1142,8 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         }
         bubble.grey = greyNow() // the microphone may have been allowed or taken away since it last showed
         if (touching) return // the window stays under the finger; the UP places it again
-        if (ServerMode.isSet()) scope.launch { Hub.refresh() } // the computers a hold can slide to; at most every 10 s
+        // Which computers are online, for the switch: at most every 10 s, and the controls redrawn after.
+        if (ServerMode.isSet()) scope.launch { Hub.refresh(); updateButtons() }
         val spot = spot() ?: return
         if (spot == shownAt && bubble.shown) return // a window the system dropped is added again
         if (!bubble.show(spot.first, spot.second)) return // tried again at the next focus report
@@ -1345,8 +1348,10 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
             val infinite = (controller.state as? State.Recording)?.mode == Mode.LOCKED
             // With a Handy server, the switch: the phone and each computer online (and the target, if it went offline).
             val phone = io.github.kabrapratik28.thumbfree.data.DeviceLooks.PHONE
-            val keys = if (ServerMode.isSet()) (listOf(phone) + Hub.devices + listOfNotNull(stickyComputer)).distinct() else emptyList()
-            val targets = keys.map { BubbleControls.Target(it, looks.of(it).label) }
+            // Only once a computer was added: the phone, then every computer known, online or not (greyed).
+            val computers = (AppGraph.settings.knownComputers + Hub.devices + listOfNotNull(stickyComputer)).sorted()
+            val keys = if (ServerMode.isSet() && computers.isNotEmpty()) listOf(phone) + computers else emptyList()
+            val targets = keys.map { BubbleControls.Target(it, looks.of(it).label, it == phone || it in Hub.devices) }
             controls?.show(
                 bounds, targets, computer ?: phone, infinite,
                 onTarget = ::chooseTarget, onBackspace = ::onBackspaceTap, onWrite = ::onWriteTap, onEnter = ::onEnterTap,

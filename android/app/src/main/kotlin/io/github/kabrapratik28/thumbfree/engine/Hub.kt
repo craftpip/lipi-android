@@ -28,7 +28,7 @@ object Hub {
         if (now - refreshedAt < everyMs) return
         refreshedAt = now
         val server = server() ?: run { devices = emptyList(); return }
-        devices = withContext(Dispatchers.IO) {
+        val online = withContext(Dispatchers.IO) {
             runCatching {
                 val connection = URL(server.url.trimEnd('/') + "/v1/devices").openConnection() as HttpURLConnection
                 try {
@@ -45,6 +45,10 @@ object Hub {
             }.onFailure { android.util.Log.w("ThumbFree", "hub devices failed: ${it.javaClass.simpleName}") }
                 .getOrDefault(emptyList())
         }
+        devices = online
+        // Remembered, so a computer that is switched off still shows (greyed) among the targets.
+        val known = AppGraph.settings.knownComputers
+        if (!known.containsAll(online)) AppGraph.settings.knownComputers = known + online
     }
 
     /** Asks the hub to have [name] delete the word before its cursor. False when it couldn't. */

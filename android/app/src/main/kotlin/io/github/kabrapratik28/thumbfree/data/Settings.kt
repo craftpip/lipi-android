@@ -177,6 +177,16 @@ class Settings(private val prefs: SharedPreferences) {
         get() = prefs.getBoolean("bubble_always", true)
         set(value) = prefs.edit().putBoolean("bubble_always", value).apply()
 
+    /** Key "bubble_active": the controls show around the bubble (a double tap switches). */
+    var bubbleActive: Boolean
+        get() = prefs.getBoolean("bubble_active", false)
+        set(value) = prefs.edit().putBoolean("bubble_active", value).apply()
+
+    /** Key "handy_known": every computer the Handy server has listed, online or not since. */
+    var knownComputers: Set<String>
+        get() = prefs.getStringSet("handy_known", null).orEmpty()
+        set(value) = prefs.edit().putStringSet("handy_known", value).apply()
+
     /** Key "handy_target": the computer takes go to, by its name on the Handy server; empty for the phone. */
     var handyTarget: String
         get() = prefs.getString("handy_target", null).orEmpty()
