@@ -1,6 +1,7 @@
 package io.github.kabrapratik28.thumbfree.models
 
 import io.github.kabrapratik28.thumbfree.core.session.SpeechWait
+import io.github.kabrapratik28.thumbfree.engine.ServerMode
 
 /**
  * What a take still needs, one thing at a time in setup order: the microphone, then the bubble's switch, then the chosen
@@ -32,7 +33,7 @@ sealed interface Readiness {
          * microphone itself. A state not known yet reads as being prepared.
          */
         fun speech(verified: Boolean, download: DownloadState?): Speech? =
-            if (verified || download == DownloadState.Ready) null else Speech(waitOf(download), percentOf(download))
+            if (verified || download == DownloadState.Ready || ServerMode.isSet()) null else Speech(waitOf(download), percentOf(download))
 
         private fun waitOf(download: DownloadState?): SpeechWait = when (download) {
             is DownloadState.Downloading -> SpeechWait.DOWNLOADING

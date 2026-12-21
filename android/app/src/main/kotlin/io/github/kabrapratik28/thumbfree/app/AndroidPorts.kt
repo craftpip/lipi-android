@@ -1,5 +1,6 @@
 package io.github.kabrapratik28.thumbfree.app
 
+import io.github.kabrapratik28.thumbfree.engine.ServerMode
 import android.Manifest
 import android.app.Application
 import android.content.Intent
@@ -285,6 +286,7 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         // queue's existing NO_MODEL, before any engine work.
         if (leases[id]?.second == 0L) return null
         return AppGraph.modelStore.verifiedPath(models[id] ?: AppGraph.settings.model)?.path
+            ?: ServerMode.NO_LOCAL_MODEL.takeIf { ServerMode.isSet() } // the server does the take
     }
 
     /**

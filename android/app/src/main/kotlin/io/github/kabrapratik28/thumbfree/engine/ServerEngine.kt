@@ -79,6 +79,10 @@ class ServerEngine(
             if (!local.isAlive) localModel = null
             (wantedModel ?: localModel) to wantedThreads
         }
+        if (model == ServerMode.NO_LOCAL_MODEL) {
+            // The server failed and the phone has no model: status 3, a missing model file.
+            return EngineResult(3, "", "", false, false, false, 0f, 0L)
+        }
         if (model != null && model != synchronized(lock) { localModel }) {
             val status = local.load(model, threads.coerceAtLeast(1))
             if (status != 0) return EngineResult(status, "", "", false, false, false, 0f, 0L)

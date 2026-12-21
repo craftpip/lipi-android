@@ -20,6 +20,7 @@ import io.github.kabrapratik28.thumbfree.engine.Engine
 import io.github.kabrapratik28.thumbfree.engine.RemoteEngine
 import io.github.kabrapratik28.thumbfree.engine.ServerConfig
 import io.github.kabrapratik28.thumbfree.engine.ServerEngine
+import io.github.kabrapratik28.thumbfree.engine.ServerMode
 import io.github.kabrapratik28.thumbfree.engine.TranscriptionQueue
 import io.github.kabrapratik28.thumbfree.models.ModelDownloads
 import java.io.File
@@ -83,6 +84,7 @@ object AppGraph {
         // decode. Posted, so its read of the settings comes after their load has had a head start.
         Handler(Looper.getMainLooper()).post { sounds.prepare(settings.soundCues) }
         // The owner's Handy server first, when set; the phone's own engine otherwise and as the fallback.
+        ServerMode.isSet = { ServerConfig(settings.serverUrl.trim(), settings.serverKey).usable }
         engine = ServerEngine(RemoteEngine(app)) { ServerConfig(settings.serverUrl.trim(), settings.serverKey) }
         ports = AndroidPorts(app)
         controller = DictationController(ports, SystemClock::elapsedRealtime, customWords = { settings.customWords })

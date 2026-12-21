@@ -1,5 +1,6 @@
 package io.github.kabrapratik28.thumbfree.ui
 
+import io.github.kabrapratik28.thumbfree.engine.ServerMode
 import android.os.LocaleList
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
@@ -314,14 +315,15 @@ fun WelcomeScreen(
     val density = LocalDensity.current
     val large = density.fontScale >= LARGE_FONT
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val usable = setup?.ok(SetupItem.MODEL) == true || inUseDownload == DownloadState.Ready
+    val server = ServerMode.isSet()
+    val usable = setup?.ok(SetupItem.MODEL) == true || inUseDownload == DownloadState.Ready || server
     // What the last step asks for, one thing at a time; nothing before the first read of the grants, so nothing is
     // claimed ready, or missing, early. Ready needs the model loaded as well: until then it is almost ready.
     val need = setup?.let {
         val base = Readiness.of(it.micGranted, it.serviceEnabled, usable, inUseDownload)
-        if (base == Readiness.Ready && !loaded) Readiness.Speech(SpeechWait.PREPARING, 100) else base
+        if (base == Readiness.Ready && !loaded && !server) Readiness.Speech(SpeechWait.PREPARING, 100) else base
     }
-    val loadNeeded = step == WelcomeStep.READY && setup != null && usable && !loaded && !loadFailed
+    val loadNeeded = step == WelcomeStep.READY && setup != null && usable && !loaded && !loadFailed && !server
     LaunchedEffect(loadNeeded) { if (loadNeeded) actions.loadModel() }
     BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
         val pad = if (large || maxWidth < 340.dp) 16.dp else 24.dp

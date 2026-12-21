@@ -1,5 +1,6 @@
 package io.github.kabrapratik28.thumbfree.ui
 
+import io.github.kabrapratik28.thumbfree.engine.ServerMode
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.ClipData
@@ -442,7 +443,8 @@ class MainActivity : ComponentActivity() {
         choosing = false
         picked = true
         forgetLoads()
-        useModel(model)
+        // With a Handy server set, the phone model is optional: record the choice, download nothing.
+        if (ServerMode.isSet()) models.enqueue { choose(model) } else useModel(model)
     }
 
     /** Settings > Show the welcome screens: the first step asks the language again, and asks the engine afresh. */
