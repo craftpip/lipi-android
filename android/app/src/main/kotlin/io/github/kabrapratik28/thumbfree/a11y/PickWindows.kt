@@ -58,6 +58,15 @@ class PickWindows(private val context: Context, private val windowManager: Windo
         elevation = px(4).toFloat()
     }
 
+    /** [action] on a tap of [view], with a key-press buzz. */
+    private fun onTap(view: View, action: () -> Unit) {
+        view.isHapticFeedbackEnabled = true
+        view.setOnClickListener {
+            it.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+            action()
+        }
+    }
+
     /** Pops [view] in: from small and clear to full size. */
     private fun appear(view: View) {
         view.alpha = 0f
@@ -137,19 +146,19 @@ class PickWindows(private val context: Context, private val windowManager: Windo
         val gap = px(10)
         val x = clampX(bubble.centerX(), size)
         backspace = put(backspace, x, bubble.top - size - gap) {
-            round("\u232B", "Delete word").apply { setOnClickListener { onBackspace() } }
+            round("\u232B", "Delete word").apply { onTap(this) { onBackspace() } }
         }
         // Write only in infinite mode; Enter keeps its place, so nothing moves under the finger.
         if (withWrite) {
             write = put(write, x, bubble.bottom + gap) {
-                round("\u270E", "Write").apply { setOnClickListener { onWrite() } }
+                round("\u270E", "Write").apply { onTap(this) { onWrite() } }
             }
         } else {
             write?.let(::vanish)
             write = null
         }
         enter = put(enter, x, bubble.bottom + gap + size + gap) {
-            round("\u23CE", "Enter").apply { setOnClickListener { onEnter() } }
+            round("\u23CE", "Enter").apply { onTap(this) { onEnter() } }
         }
     }
 
@@ -162,7 +171,7 @@ class PickWindows(private val context: Context, private val windowManager: Windo
     fun showDevice(bubble: Rect, text: String, onTap: () -> Unit) {
         val size = px(44)
         val gap = px(10)
-        val view = device ?: pill(text, NORMAL).apply { setOnClickListener { onTap() } }
+        val view = device ?: pill(text, NORMAL).apply { onTap(this) { onTap() } }
         if (view.text != text) view.text = text
         view.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
         val w = view.measuredWidth
