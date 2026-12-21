@@ -175,14 +175,15 @@ class BubbleViewTest {
     // for a bubble that listens.
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    fun aGreyBubbleHasNoYellowLightOrDark() {
+    fun aGreyBubbleHasNoBrandGreenLightOrDark() {
+        // The live bubble's leaf green or lime: a green well above its red and blue.
         fun yellow(bitmap: Bitmap) = (0 until bitmap.width).sumOf { x ->
             (0 until bitmap.height).count { y ->
                 val c = bitmap.getPixel(x, y)
-                Color.alpha(c) > 128 && Color.red(c) > 200 && Color.green(c) > 150 && Color.blue(c) < 120
+                Color.alpha(c) > 128 && Color.green(c) > Color.red(c) + 25 && Color.green(c) > Color.blue(c) + 25
             }
         }
-        assertThat(yellow(draw(BubbleUi.Idle))).isGreaterThan(100) // the yellow bubble itself
+        assertThat(yellow(draw(BubbleUi.Idle))).isGreaterThan(100) // the green bubble itself
         for (qualifiers in listOf("", "+night")) {
             if (qualifiers.isNotEmpty()) RuntimeEnvironment.setQualifiers(qualifiers)
             for (look in listOf(
