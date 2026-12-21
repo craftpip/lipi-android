@@ -640,19 +640,25 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
     private val voiceStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
     private val voicePath = android.graphics.Path()
     private val voiceBox = RectF()
+    private val drops = ArrayList<Ripples.Drop>()
 
     /** The looks drawn under the pencil: ripples spreading out, and the pulse's glow. */
     private fun drawVoiceBehind(look: io.github.kabrapratik28.thumbfree.core.session.VoiceLook, level: Float, shown: Float, now: Long, canvas: Canvas) {
         when (look) {
             io.github.kabrapratik28.thumbfree.core.session.VoiceLook.RIPPLES -> {
-                // Three rings out from the middle to the rim, quicker when loud; each fades as it grows.
-                val period = 1400f - 700f * level
-                voiceStroke.color = LIME
-                voiceStroke.strokeWidth = radius * (0.08f + 0.06f * level)
-                for (i in 0 until 3) {
-                    val phase = ((now % period.toLong()) / period + i / 3f) % 1f
-                    val r = radius * (0.3f + 0.65f * phase)
-                    voiceStroke.alpha = (255 * shown * (1f - phase * 0.8f) * (0.55f + 0.45f * level)).toInt()
+                // Drops in water: each rise of the voice sends a soft lime disc out from the middle, as big and as
+                // bright as it was loud; silence sends none.
+                Ripples.emit(drops, level, now)
+                for (d in drops) {
+                    val age = (now - d.born) / Ripples.LIFE_MS.toFloat()
+                    if (age !in 0f..1f) continue
+                    val r = radius * (0.2f + (0.45f + 0.4f * d.strength) * age)
+                    voicePaint.color = LIME
+                    voicePaint.alpha = (110 * shown * d.strength * (1f - age)).toInt()
+                    canvas.drawCircle(center, center, r, voicePaint)
+                    voiceStroke.color = LIME
+                    voiceStroke.strokeWidth = radius * 0.05f
+                    voiceStroke.alpha = (255 * shown * d.strength * (1f - age)).toInt()
                     canvas.drawCircle(center, center, r, voiceStroke)
                 }
                 if (motion) postInvalidateOnAnimation()

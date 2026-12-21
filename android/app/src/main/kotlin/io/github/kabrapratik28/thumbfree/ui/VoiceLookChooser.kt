@@ -141,13 +141,16 @@ private fun DrawScope.drawLook(look: VoiceLook, level: Float, now: Float) {
             drawPath(path, Lime, style = Stroke(r * 0.11f, cap = StrokeCap.Round))
         }
         VoiceLook.RIPPLES -> {
-            val period = 1400f - 700f * level
-            for (i in 0 until 3) {
-                val phase = ((now % period) / period + i / 3f) % 1f
-                drawCircle(
-                    Lime.copy(alpha = (1f - phase * 0.8f) * (0.55f + 0.45f * level)), r * (0.3f + 0.65f * phase), c,
-                    style = Stroke(r * (0.08f + 0.06f * level)),
-                )
+            // As the bubble: a drop each 360 ms of the made-up voice, as big and bright as it was loud.
+            val step = 360f
+            for (k in 0 until 4) {
+                val born = (now - now % step) - k * step
+                val age = (now - born) / io.github.kabrapratik28.thumbfree.a11y.Ripples.LIFE_MS
+                if (age !in 0f..1f) continue
+                val strength = 0.35f + 0.65f * (0.5f + 0.5f * sin(born / 900f))
+                val rr = r * (0.2f + (0.45f + 0.4f * strength) * age)
+                drawCircle(Lime.copy(alpha = 0.43f * strength * (1f - age)), rr, c)
+                drawCircle(Lime.copy(alpha = strength * (1f - age)), rr, c, style = Stroke(r * 0.05f))
             }
         }
         VoiceLook.PULSE -> {
