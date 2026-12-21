@@ -39,6 +39,8 @@ interface EditorPort {
     suspend fun awaitSelectionChange(timeoutMs: Long): Boolean
     fun copyToClipboard(text: String): Boolean           // EXTRA_IS_SENSITIVE; false when the clip reads back different (a denied read counts as written)
     fun paste(): Boolean                                 // ACTION_PASTE on the focused node; false for a password node
+    fun pressEnter(pin: Pin): Boolean = false            // an Enter key press through the pin's connection
+    fun deleteWord(pin: Pin): Boolean = false            // deletes the word (and the spaces after it) before the cursor
 }
 
 /** The real port over DictationAccessibilityService.instance and its EditorSession. */
@@ -89,6 +91,20 @@ class AccessibilityEditorPort(private val context: Context) : EditorPort {
         val node = service?.focusedEditable() ?: return null
         if (!node.refresh()) return null                     // the node cache can still hold the text from before the write
         return if (node.isShowingHintText) "" else node.text?.toString()
+    }
+
+    override fun pressEnter(pin: Pin): Boolean {
+        val connection = connection(pin) ?: return false
+        connection.sendKeyEvent(android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_ENTER))
+        connection.sendKeyEvent(android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_ENTER))
+        return true
+    }
+
+    override fun deleteWord(pin: Pin): Boolean {
+        val connection = connection(pin) ?: return false
+        val before = readSurrounding(pin, 64, 0)?.before ?: return false
+        connection.deleteSurroundingText(io.github.kabrapratik28.thumbfree.core.text.WordDelete.lengthOfLastWord(before), 0)
+        return true
     }
 
     override fun commit(pin: Pin, text: String): Boolean {

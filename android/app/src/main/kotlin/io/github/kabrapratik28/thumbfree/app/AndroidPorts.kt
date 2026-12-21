@@ -1,5 +1,8 @@
 package io.github.kabrapratik28.thumbfree.app
 
+import io.github.kabrapratik28.thumbfree.engine.Hub
+import io.github.kabrapratik28.thumbfree.core.session.Mode
+import io.github.kabrapratik28.thumbfree.a11y.PickWindows
 import io.github.kabrapratik28.thumbfree.engine.ServerMode
 import android.Manifest
 import android.app.Application
@@ -79,6 +82,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * The controller's Android side, and the listener of the queue, the accessibility service and the recording service.
@@ -309,6 +313,17 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
     private var dragY = 0
     // The press context, taken at ACTION_DOWN before the touch reaches the classifier and the controller.
     private var downPin: Pin? = null
+    // Hold and slide: holding the bubble shows the owner's computers (Hub.devices) above it; letting go on one starts a
+    // take that is typed there. A take started by the Enter button goes on where the last one went.
+    private var picks: PickWindows? = null
+    private var touchSlop = 24f
+    private var heldDown: Triple<Float, Float, Long>? = null // a touch-down kept back until it is a tap, a drag or a hold
+    private var picking = false
+    private var picked = -1
+    private val openPicker = Runnable { openPicker() }
+    private var nextComputer: String? = null      // the computer the next take is typed on; null for the phone
+    private val toComputer = HashMap<String, String>()
+    private val enterAfter = HashSet<String>()    // takes whose text gets an Enter after it, and a new take after that
     private var downAtMs = 0L
     private val recheck = Runnable { place() }
 
@@ -523,6 +538,9 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         pins.keys.retainAll(redoing) // the new take replaces any chip: only a running Undo or Retry still needs its pin
         pins[id] = downPin
         downAt[id] = downAtMs
+        toComputer.remove(id)
+        nextComputer?.let { toComputer[id] = it }
+        nextComputer = null
     }
 
     override fun saveStaged(id: String, raw: String, text: String): Boolean {
@@ -568,6 +586,16 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
 
     override fun insert(id: String, text: String, autoInsert: Boolean) {
         if (id in trialTakes) return showTrialWords(id, text)
+        val enter = enterAfter.remove(id)
+        toComputer.remove(id)?.let { computer ->
+            return launchInsert(id, then = { ok -> if (ok && enter) goOn(computer) }) { typeOn(computer, text, enter) }
+        }
+        if (enter) return launchInsert(id, then = { ok -> if (ok) goOn(null) }) {
+            db.barrier()
+            inserter.insert(text, pins[id], autoInsert && id !in markFailed).also { result ->
+                if (result.outcome == Outcome.INSERTED) pins[id]?.let { editorPort.pressEnter(it) }
+            }
+        }
         launchInsert(id) {
             db.barrier() // the INSERTING row is on disk before any commit
             // Without that row a crash during the insert could not be told apart later: the text waits on the chip.
@@ -578,6 +606,71 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
     override fun insertHere(id: String, text: String) {
         if (id in trialTakes) return showTrialWords(id, text)
         launchInsert(id) { inserter.insertHere(text) }
+    }
+
+    /** Types a take on one of the owner's computers through the hub, and says so on screen either way. */
+    private suspend fun typeOn(computer: String, text: String, enter: Boolean): InsertResult {
+        val failure = Hub.type(computer, text, enter)
+        val message = when (failure) {
+            null -> app.getString(io.github.kabrapratik28.thumbfree.R.string.handy_typed_on, computer)
+            Hub.Failure.UNREACHABLE -> app.getString(io.github.kabrapratik28.thumbfree.R.string.handy_type_unreachable, computer)
+            Hub.Failure.OFFLINE -> app.getString(io.github.kabrapratik28.thumbfree.R.string.handy_type_offline, computer)
+            Hub.Failure.TYPING_OFF -> app.getString(io.github.kabrapratik28.thumbfree.R.string.handy_type_off, computer)
+            Hub.Failure.REFUSED -> app.getString(io.github.kabrapratik28.thumbfree.R.string.handy_type_refused, computer)
+        }
+        post { android.widget.Toast.makeText(app, message, android.widget.Toast.LENGTH_SHORT).show() }
+        return if (failure == null) InsertResult(Outcome.INSERTED, text, null)
+        else InsertResult(Outcome.NOT_INSERTED, null, Code.NO_TARGET) // the chip keeps the text for Copy
+    }
+
+    /** After an Enter: a new take starts by itself, typed where the last one went. */
+    private fun goOn(computer: String?) = post {
+        if (controller.state != State.Idle) return@post
+        nextComputer = computer
+        startTake()
+    }
+
+    /** Starts a take as a tap on the bubble does (it listens until the next tap). */
+    private fun startTake() {
+        controller.onTouch(TouchOutput.Press)
+        controller.onTouch(TouchOutput.Release(10))
+    }
+
+    /** The Enter button: stops the take, types it with an Enter after it, and listens again. */
+    private fun onEnterTap() {
+        val id = (controller.state as? State.Recording)?.id ?: return
+        enterAfter += id
+        controller.onTouch(TouchOutput.Press) // a tap stops a take that listens until the next tap
+    }
+
+    /** The Backspace button: deletes the last word where this take types, the phone's field or the computer's. */
+    private fun onBackspaceTap() {
+        val id = (controller.state as? State.Recording)?.id ?: return
+        val computer = toComputer[id]
+        scope.launch {
+            if (computer != null) Hub.deleteWord(computer)
+            else editorPort.cachedPin()?.let { pin -> withContext(Dispatchers.IO) { editorPort.deleteWord(pin) } }
+        }
+    }
+
+    /** Holding the bubble: shows the computers online, to slide to. */
+    private fun openPicker() {
+        val down = heldDown ?: return
+        val bounds = bubble?.boundsOnScreen() ?: return
+        val names = Hub.devices
+        if (names.isEmpty()) return flushDown()
+        picking = true
+        picked = -1
+        picks?.showChoices(names, bounds)
+        bubble?.haptic(android.view.HapticFeedbackConstants.LONG_PRESS)
+        heldDown = down
+    }
+
+    /** A held-back touch-down turned out to be a drag or a hold with nothing to pick: the bubble gets it after all. */
+    private fun flushDown() {
+        val down = heldDown ?: return
+        heldDown = null
+        relay?.down(down.first, down.second, down.third)
     }
 
     /** A try's words go to its screen, never into a field; the take then ends as a typed one does. */
@@ -592,7 +685,7 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
      * (Copy only), as the Inserter does when it cannot tell: Insert here would write it twice. Before any write it ends
      * NOT_INSERTED.
      */
-    private fun launchInsert(id: String, attempt: suspend () -> InsertResult) {
+    private fun launchInsert(id: String, then: (Boolean) -> Unit = {}, attempt: suspend () -> InsertResult) {
         scope.launch {
             val writesBefore = writes
             val result = try {
@@ -606,6 +699,7 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
             }
             insertedText[id] = result.insertedText
             controller.onEvent(Event.InsertDone(id, result.outcome, result.code))
+            then(result.outcome == Outcome.INSERTED)
         }
     }
 
@@ -649,6 +743,14 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         bubble.render(ui)
         // Keyed on the take, not on the drawing: a warning chip while it records must not let the screen dim.
         bubble.keepScreenOn(controller.state.let { it is State.Arming || it is State.Recording })
+        val listening = (controller.state as? State.Recording)?.takeIf { it.mode == Mode.LOCKED }
+        val bounds = bubble.boundsOnScreen()
+        if (listening != null && bounds != null) {
+            picks?.showEnter(bounds, ::onEnterTap)
+            picks?.showBackspace(bounds, ::onBackspaceTap)
+        } else {
+            picks?.hideEnter()
+        }
         // A take can end away from an eligible field, and a chip stays until it goes: going idle places the bubble again,
         // which hides it then. Posted, so the placement sees the controller after this effect batch and never calls it
         // back from inside a port call.
@@ -770,6 +872,8 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         val windows = service.getSystemService(WindowManager::class.java)
         windowManager = windows
         relay = TouchRelay(Gesture(ViewConfiguration.get(service).scaledTouchSlop.toFloat()), ::onTouchOutput)
+        picks = PickWindows(service, windows)
+        touchSlop = ViewConfiguration.get(service).scaledTouchSlop.toFloat()
         bubble = BubbleWindow(service, windows, ::onBubbleTouch, ::onChipAction).also {
             it.onDropped = ::place // found gone: the touch on it ends at once and the window comes back, with no focus event
             it.restyle(AppGraph.settings.bubbleStyle)
@@ -972,7 +1076,9 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
      */
     private fun place() {
         val bubble = bubble ?: return
+        // With a computer chosen the bubble shows everywhere: no text box means the take is typed on the computer.
         if (!focus.visible(SystemClock.uptimeMillis(), controller.state != State.Idle)) {
+            picks?.hideEnter()
             touching = false
             relay?.hide() // the classifier will never see the UP of a finger on a removed window
             hidePanel() // so the next field's bubble doesn't come back with it
@@ -992,6 +1098,7 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         if (!bubble.show(spot.first, spot.second)) return // tried again at the next focus report
         shownAt = spot
         logShown(spot)
+        scope.launch { Hub.refresh() } // the computers a hold can slide to
         if (previewUi != PreviewUi.Hidden) showPreview() // the panel follows the bubble
     }
 
@@ -1057,11 +1164,42 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
                 dragOrigin = bubble?.boundsOnScreen()
                 dragX = dragOrigin?.left ?: 0
                 dragY = dragOrigin?.top ?: 0
-                relay.down(event.rawX, event.rawY, event.eventTime)
+                picking = false
+                if (controller.state == State.Idle && Hub.devices.isNotEmpty()) {
+                    // Kept back: a tap, a drag or a hold (the computers) is known only later.
+                    heldDown = Triple(event.rawX, event.rawY, event.eventTime)
+                    main.postDelayed(openPicker, HOLD_TO_PICK_MS)
+                } else {
+                    relay.down(event.rawX, event.rawY, event.eventTime)
+                }
             }
-            MotionEvent.ACTION_MOVE -> relay.move(event.rawX, event.rawY, event.eventTime)
+            MotionEvent.ACTION_MOVE -> when {
+                picking -> picked = picks?.pick(event.rawX, event.rawY) ?: -1
+                heldDown != null -> heldDown?.let { (x, y) ->
+                    if (kotlin.math.hypot(event.rawX - x, event.rawY - y) >= touchSlop) {
+                        main.removeCallbacks(openPicker)
+                        flushDown()
+                        relay.move(event.rawX, event.rawY, event.eventTime)
+                    }
+                }
+                else -> relay.move(event.rawX, event.rawY, event.eventTime)
+            }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 touching = false
+                main.removeCallbacks(openPicker)
+                if (picking) {
+                    picking = false
+                    heldDown = null
+                    picks?.hideChoices()
+                    val names = Hub.devices
+                    if (event.actionMasked == MotionEvent.ACTION_UP && picked in names.indices) {
+                        nextComputer = names[picked]
+                        startTake()
+                    }
+                    place()
+                    return true
+                }
+                if (heldDown != null) flushDown() // a quick tap: the bubble gets its down now, and its up below
                 if (event.actionMasked == MotionEvent.ACTION_UP) {
                     // A drag ends where the finger lifts: the input system can resample the last MOVE tens of pixels off.
                     relay.move(event.rawX, event.rawY, event.eventTime)
@@ -1116,3 +1254,6 @@ interface TrialHost {
     fun haptic(kind: HapticKind)
     fun words(text: String)
 }
+
+/** How long a finger rests on the bubble before the owner's computers show. */
+private const val HOLD_TO_PICK_MS = 350L

@@ -26,6 +26,7 @@ class NetworkRegressionGuardTest {
         assertThat(using).containsExactly(
             "kotlin/io/github/kabrapratik28/thumbfree/core/models/Downloader.kt",
             "kotlin/io/github/kabrapratik28/thumbfree/engine/ServerEngine.kt",
+            "kotlin/io/github/kabrapratik28/thumbfree/engine/Hub.kt",
         )
     }
 

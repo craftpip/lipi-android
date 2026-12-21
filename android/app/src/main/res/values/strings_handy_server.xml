@@ -12,4 +12,9 @@
     <string name="handy_server_bubble_title">Bubble permission</string>
     <string name="handy_server_bubble_note">The bubble shows over other apps and types your words through the Accessibility setting.</string>
     <string name="handy_server_bubble_open">Open Accessibility settings</string>
+    <string name="handy_typed_on">Typed on %1$s</string>
+    <string name="handy_type_unreachable">Can\'t reach %1$s. The text is kept on the bubble.</string>
+    <string name="handy_type_off">%1$s doesn\'t allow typing. Turn on Let devices type here in Handy.</string>
+    <string name="handy_type_refused">%1$s couldn\'t type it. The text is kept on the bubble.</string>
+    <string name="handy_type_offline">%1$s is not connected to your Handy server.</string>
 </resources>

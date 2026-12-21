@@ -1,0 +1,105 @@
+package io.github.kabrapratik28.thumbfree.engine
+
+import io.github.kabrapratik28.thumbfree.app.AppGraph
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+
+/**
+ * The owner's computers, through their Handy server (the hub): each computer's Handy connects to it, so the phone only
+ * talks to the hub. Typing sends only the finished text, never audio: the phone already has the words.
+ */
+object Hub {
+    /** The computers online at the last [refresh], by name. */
+    @Volatile var devices: List<String> = emptyList()
+        private set
+    @Volatile private var refreshedAt = 0L
+
+    private fun server(): ServerConfig? =
+        if (!AppGraph.initialized) null
+        else ServerConfig(AppGraph.settings.serverUrl.trim(), AppGraph.settings.serverKey).takeIf { it.usable }
+
+    /** Asks the hub which computers are online, at most every [everyMs]. */
+    suspend fun refresh(everyMs: Long = 10_000) {
+        val now = System.currentTimeMillis()
+        if (now - refreshedAt < everyMs) return
+        refreshedAt = now
+        val server = server() ?: run { devices = emptyList(); return }
+        devices = withContext(Dispatchers.IO) {
+            runCatching {
+                val connection = URL(server.url.trimEnd('/') + "/v1/devices").openConnection() as HttpURLConnection
+                try {
+                    connection.connectTimeout = 3_000
+                    connection.readTimeout = 5_000
+                    connection.setRequestProperty("Authorization", "Bearer ${server.key.trim()}")
+                    if (connection.responseCode != 200) return@runCatching emptyList()
+                    val array = JSONObject(connection.inputStream.use { it.readBytes().toString(Charsets.UTF_8) })
+                        .getJSONArray("devices")
+                    (0 until array.length()).map { array.getString(it) }
+                } finally {
+                    connection.disconnect()
+                }
+            }.getOrDefault(emptyList())
+        }
+    }
+
+    /** Asks the hub to have [name] delete the word before its cursor. False when it couldn't. */
+    suspend fun deleteWord(name: String): Boolean = withContext(Dispatchers.IO) {
+        val server = server() ?: return@withContext false
+        runCatching {
+            val path = "/v1/devices/" + URLEncoder.encode(name, "UTF-8").replace("+", "%20") + "/key"
+            val connection = URL(server.url.trimEnd('/') + path).openConnection() as HttpURLConnection
+            try {
+                connection.connectTimeout = 3_000
+                connection.readTimeout = 10_000
+                connection.requestMethod = "POST"
+                connection.doOutput = true
+                connection.setRequestProperty("Authorization", "Bearer ${server.key.trim()}")
+                connection.setRequestProperty("Content-Type", "application/json")
+                val body = JSONObject().put("key", "delete_word").toString().toByteArray()
+                connection.setFixedLengthStreamingMode(body.size)
+                connection.outputStream.use { it.write(body) }
+                connection.responseCode == 200
+            } finally {
+                connection.disconnect()
+            }
+        }.getOrDefault(false)
+    }
+
+    /** Why typing on a computer failed, for the toast. */
+    enum class Failure { UNREACHABLE, OFFLINE, TYPING_OFF, REFUSED }
+
+    /** Asks the hub to have [name] type [text], then press Enter when [enter]. Null when it typed, else why not. */
+    suspend fun type(name: String, text: String, enter: Boolean): Failure? = withContext(Dispatchers.IO) {
+        val server = server() ?: return@withContext Failure.UNREACHABLE
+        runCatching {
+            val path = "/v1/devices/" + URLEncoder.encode(name, "UTF-8").replace("+", "%20") + "/type"
+            val connection = URL(server.url.trimEnd('/') + path).openConnection() as HttpURLConnection
+            try {
+                connection.connectTimeout = 3_000
+                connection.readTimeout = 20_000
+                connection.requestMethod = "POST"
+                connection.doOutput = true
+                connection.setRequestProperty("Authorization", "Bearer ${server.key.trim()}")
+                connection.setRequestProperty("Content-Type", "application/json")
+                val body = JSONObject().put("text", text).put("enter", enter).toString().toByteArray()
+                connection.setFixedLengthStreamingMode(body.size)
+                connection.outputStream.use { it.write(body) }
+                when (connection.responseCode) {
+                    200 -> null
+                    404 -> Failure.OFFLINE
+                    409 -> {
+                        val reply = connection.errorStream?.use { it.readBytes().toString(Charsets.UTF_8) }.orEmpty()
+                        if ("off on this computer" in reply) Failure.TYPING_OFF else Failure.REFUSED
+                    }
+                    else -> Failure.REFUSED
+                }
+            } finally {
+                connection.disconnect()
+            }
+        }.getOrElse { Failure.UNREACHABLE }
+    }
+}
