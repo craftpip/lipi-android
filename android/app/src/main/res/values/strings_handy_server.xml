@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="handy_server_title">Handy server</string>
+    <string name="handy_server_note">Send takes to your own Handy server on your network. When it can\'t be reached, the phone transcribes them itself. Leave the address empty to always use the phone.</string>
+    <string name="handy_server_address">Server address</string>
+    <string name="handy_server_key">Device key</string>
+    <string name="handy_server_save">Save</string>
+    <string name="handy_server_test">Test</string>
+    <string name="handy_server_saved">Saved</string>
+    <string name="handy_server_ok">Connected. The server uses %1$s</string>
+    <string name="handy_server_failed">Can\'t reach the server, or the key is wrong</string>
+</resources>

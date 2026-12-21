@@ -155,6 +155,18 @@ class Settings(private val prefs: SharedPreferences) {
         get() = PreviewPlace.entries.firstOrNull { it.name == prefs.getString("live_preview_place", null) } ?: PreviewPlace.BUBBLE
         set(value) = prefs.edit().putString("live_preview_place", value.name).apply()
 
+    /**
+     * Keys "handy_server_url" and "handy_server_key": the owner's own Handy server and this phone's device key. Empty
+     * address (the default): every take runs on the phone. Set: takes go to the server first (engine.ServerEngine).
+     */
+    var serverUrl: String
+        get() = prefs.getString("handy_server_url", null).orEmpty()
+        set(value) = prefs.edit().putString("handy_server_url", value).apply()
+
+    var serverKey: String
+        get() = prefs.getString("handy_server_key", null).orEmpty()
+        set(value) = prefs.edit().putString("handy_server_key", value).apply()
+
     companion object {
         /**
          * Off: an experimental feature (since 2026-09-27). The code and its tests stay; the app doesn't offer it, since

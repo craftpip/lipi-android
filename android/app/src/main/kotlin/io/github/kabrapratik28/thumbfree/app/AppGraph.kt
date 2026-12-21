@@ -18,6 +18,8 @@ import io.github.kabrapratik28.thumbfree.data.Recovery
 import io.github.kabrapratik28.thumbfree.data.Settings
 import io.github.kabrapratik28.thumbfree.engine.Engine
 import io.github.kabrapratik28.thumbfree.engine.RemoteEngine
+import io.github.kabrapratik28.thumbfree.engine.ServerConfig
+import io.github.kabrapratik28.thumbfree.engine.ServerEngine
 import io.github.kabrapratik28.thumbfree.engine.TranscriptionQueue
 import io.github.kabrapratik28.thumbfree.models.ModelDownloads
 import java.io.File
@@ -80,7 +82,8 @@ object AppGraph {
         // With the sounds on, their two files load once init is done, so the first take's sounds don't wait for a
         // decode. Posted, so its read of the settings comes after their load has had a head start.
         Handler(Looper.getMainLooper()).post { sounds.prepare(settings.soundCues) }
-        engine = RemoteEngine(app)
+        // The owner's Handy server first, when set; the phone's own engine otherwise and as the fallback.
+        engine = ServerEngine(RemoteEngine(app)) { ServerConfig(settings.serverUrl.trim(), settings.serverKey) }
         ports = AndroidPorts(app)
         controller = DictationController(ports, SystemClock::elapsedRealtime, customWords = { settings.customWords })
         val worker = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))

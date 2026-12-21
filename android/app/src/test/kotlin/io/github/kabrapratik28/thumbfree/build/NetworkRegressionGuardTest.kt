@@ -5,7 +5,8 @@ import java.io.File
 import org.junit.Test
 
 /**
- * INTERNET is for model downloads only: audio and text never leave the phone. A build-time regression guard, not a
+ * INTERNET is for model downloads and, when the owner sets one, their own Handy server (engine/ServerEngine.kt):
+ * otherwise audio and text never leave the phone. A build-time regression guard, not a
  * sandbox: Android grants INTERNET to the whole app, so nothing enforces this at run time. It catches a second way out
  * added to our own sources or to the engine's build; ManifestContractTest pins the merged permissions.
  */
@@ -22,7 +23,10 @@ class NetworkRegressionGuardTest {
         val using = sources.filter { network.containsMatchIn(it.readText()) }.map { it.relativeTo(main).invariantSeparatorsPath }
 
         assertThat(sources.size).isAtLeast(10)
-        assertThat(using).containsExactly("kotlin/io/github/kabrapratik28/thumbfree/core/models/Downloader.kt")
+        assertThat(using).containsExactly(
+            "kotlin/io/github/kabrapratik28/thumbfree/core/models/Downloader.kt",
+            "kotlin/io/github/kabrapratik28/thumbfree/engine/ServerEngine.kt",
+        )
     }
 
     // Our native sources (the JNI bridge and the VAD) include no socket or resolver header and no HTTP library.

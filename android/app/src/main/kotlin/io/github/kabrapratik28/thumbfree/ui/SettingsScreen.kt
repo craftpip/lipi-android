@@ -146,6 +146,8 @@ fun SettingsScreen(
             LinkRow(AppIcons.Download, R.string.ui_manage_models, AppIcons.ChevronRight, onManageModels)
         }
 
+        HandyServerSection()
+
         SectionLabel(R.string.ui_settings_dictionary, note = stringResource(R.string.ui_dictionary_note, app))
         SettingsCard {
             val detail = if (wordCount > 0) pluralStringResource(R.plurals.ui_words_count, wordCount, wordCount) else stringResource(R.string.ui_dictionary_none)
