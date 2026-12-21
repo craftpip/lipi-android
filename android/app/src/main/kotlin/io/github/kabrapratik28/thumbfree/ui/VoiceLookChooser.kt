@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -92,7 +93,7 @@ private fun Tile(look: VoiceLook, selected: Boolean, t: Float, modifier: Modifie
                     VoiceLook.RING -> R.string.ui_voice_ring
                     VoiceLook.BARS -> R.string.ui_voice_bars
                     VoiceLook.WAVE -> R.string.ui_voice_wave
-                    VoiceLook.RIPPLES -> R.string.ui_voice_ripples
+                    VoiceLook.LETTERS -> R.string.ui_voice_letters
                     VoiceLook.PULSE -> R.string.ui_voice_pulse
                     VoiceLook.NONE -> R.string.ui_voice_none
                 },
@@ -140,17 +141,25 @@ private fun DrawScope.drawLook(look: VoiceLook, level: Float, now: Float) {
             }
             drawPath(path, Lime, style = Stroke(r * 0.11f, cap = StrokeCap.Round))
         }
-        VoiceLook.RIPPLES -> {
-            // As the bubble: a drop each 360 ms of the made-up voice, as big and bright as it was loud.
-            val step = 360f
-            for (k in 0 until 4) {
+        VoiceLook.LETTERS -> {
+            // As the bubble: a letter each 260 ms of the made-up voice, floating up from the pencil.
+            val step = 260f
+            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                textAlign = android.graphics.Paint.Align.CENTER; isFakeBoldText = true; color = android.graphics.Color.rgb(0xD3, 0xF3, 0x6B)
+            }
+            for (k in 0 until 6) {
                 val born = (now - now % step) - k * step
-                val age = (now - born) / io.github.kabrapratik28.thumbfree.a11y.Ripples.LIFE_MS
+                val age = (now - born) / io.github.kabrapratik28.thumbfree.a11y.Letters.LIFE_MS
                 if (age !in 0f..1f) continue
-                val strength = 0.35f + 0.65f * (0.5f + 0.5f * sin(born / 900f))
-                val rr = r * (0.2f + (0.45f + 0.4f * strength) * age)
-                drawCircle(Lime.copy(alpha = 0.43f * strength * (1f - age)), rr, c)
-                drawCircle(Lime.copy(alpha = strength * (1f - age)), rr, c, style = Stroke(r * 0.05f))
+                val n = ((born / step).toInt() * 5).mod(io.github.kabrapratik28.thumbfree.a11y.Letters.GLYPHS.size)
+                val drift = (((born / step).toInt() * 3).mod(7) - 3) / 3f
+                val strength = 0.4f + 0.6f * (0.5f + 0.5f * sin(born / 700f))
+                paint.textSize = r * (0.22f + 0.2f * strength) * (0.7f + 0.3f * (1f - age))
+                paint.alpha = (255 * (if (age < 0.15f) age / 0.15f else 1f - (age - 0.15f) / 0.85f)).toInt()
+                drawContext.canvas.nativeCanvas.drawText(
+                    io.github.kabrapratik28.thumbfree.a11y.Letters.GLYPHS[n],
+                    c.x - r * 0.2f + drift * r * 0.45f * age, c.y + r * 0.1f - r * 0.85f * age, paint,
+                )
             }
         }
         VoiceLook.PULSE -> {

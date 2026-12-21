@@ -8,7 +8,7 @@ enum class VoiceLook {
     RING,    // a lime arc round the inside of the disc, as long as the voice is loud
     BARS,    // four lime bars that jump with the voice, in the pencil's place
     WAVE,    // a lime wave across the disc, taller as the voice gets louder
-    RIPPLES, // lime circles spreading out from the middle, quicker and brighter when loud
+    LETTERS, // lime letters float up out of the pencil and fade, more and bigger when loud
     PULSE,   // the disc swells and a lime glow fills it with the voice
     NONE,    // only the pencil and the red ring
     ;
@@ -20,7 +20,7 @@ enum class VoiceLook {
     val showsStop: Boolean get() = this == RING || this == NONE
 
     /** Whether the pencil gives way to the look while the bubble listens. */
-    val hidesPencil: Boolean get() = !showsStop
+    val hidesPencil: Boolean get() = this == BARS || this == WAVE || this == PULSE
 
     companion object {
         val DEFAULT = RING

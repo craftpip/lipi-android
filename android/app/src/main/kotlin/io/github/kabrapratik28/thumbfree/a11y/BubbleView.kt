@@ -640,29 +640,12 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
     private val voiceStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
     private val voicePath = android.graphics.Path()
     private val voiceBox = RectF()
-    private val drops = ArrayList<Ripples.Drop>()
+    private val letters = ArrayList<Letters.Letter>()
+    private val letterPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; isFakeBoldText = true }
 
     /** The looks drawn under the pencil: ripples spreading out, and the pulse's glow. */
     private fun drawVoiceBehind(look: io.github.kabrapratik28.thumbfree.core.session.VoiceLook, level: Float, shown: Float, now: Long, canvas: Canvas) {
         when (look) {
-            io.github.kabrapratik28.thumbfree.core.session.VoiceLook.RIPPLES -> {
-                // Drops in water: each rise of the voice sends a soft lime disc out from the middle, as big and as
-                // bright as it was loud; silence sends none.
-                Ripples.emit(drops, level, now)
-                for (d in drops) {
-                    val age = (now - d.born) / Ripples.LIFE_MS.toFloat()
-                    if (age !in 0f..1f) continue
-                    val r = radius * (0.2f + (0.45f + 0.4f * d.strength) * age)
-                    voicePaint.color = LIME
-                    voicePaint.alpha = (110 * shown * d.strength * (1f - age)).toInt()
-                    canvas.drawCircle(center, center, r, voicePaint)
-                    voiceStroke.color = LIME
-                    voiceStroke.strokeWidth = radius * 0.05f
-                    voiceStroke.alpha = (255 * shown * d.strength * (1f - age)).toInt()
-                    canvas.drawCircle(center, center, r, voiceStroke)
-                }
-                if (motion) postInvalidateOnAnimation()
-            }
             io.github.kabrapratik28.thumbfree.core.session.VoiceLook.PULSE -> {
                 // A soft lime glow that fills the disc with the voice.
                 voicePaint.shader = android.graphics.RadialGradient(
@@ -728,8 +711,22 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
                 canvas.drawPath(voicePath, voiceStroke)
                 if (motion) postInvalidateOnAnimation()
             }
+            io.github.kabrapratik28.thumbfree.core.session.VoiceLook.LETTERS -> {
+                // From the pencil's tip (lower left of the middle) up toward the rim, drifting aside and fading.
+                Letters.emit(letters, level, now)
+                letterPaint.color = LIME
+                for (l in letters) {
+                    val age = (now - l.born) / Letters.LIFE_MS.toFloat()
+                    if (age !in 0f..1f) continue
+                    val x = center - radius * 0.2f + l.drift * radius * 0.45f * age
+                    val y = center + radius * 0.1f - radius * 0.85f * age
+                    letterPaint.textSize = radius * (0.22f + 0.2f * l.strength) * (0.7f + 0.3f * (1f - age))
+                    letterPaint.alpha = (255 * shown * (if (age < 0.15f) age / 0.15f else 1f - (age - 0.15f) / 0.85f)).toInt()
+                    canvas.drawText(l.glyph, x, y, letterPaint)
+                }
+                if (motion) postInvalidateOnAnimation()
+            }
             io.github.kabrapratik28.thumbfree.core.session.VoiceLook.PULSE,
-            io.github.kabrapratik28.thumbfree.core.session.VoiceLook.RIPPLES,
             io.github.kabrapratik28.thumbfree.core.session.VoiceLook.NONE -> Unit
         }
     }
