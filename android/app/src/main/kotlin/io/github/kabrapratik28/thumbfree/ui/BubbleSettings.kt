@@ -53,6 +53,8 @@ import kotlin.math.roundToInt
 fun BubbleSection(
     style: BubbleStyle, onStyle: (BubbleStyle) -> Unit,
     placed: Boolean, snap: Boolean, onSnap: (Boolean) -> Unit, onResetPosition: () -> Unit,
+    voiceLook: io.github.kabrapratik28.thumbfree.core.session.VoiceLook = io.github.kabrapratik28.thumbfree.core.session.VoiceLook.DEFAULT,
+    onVoiceLook: (io.github.kabrapratik28.thumbfree.core.session.VoiceLook) -> Unit = {},
 ) {
     BubblePreview(style)
     Row(Modifier.padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -98,6 +100,9 @@ fun BubbleSection(
     }
 
     HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
+    VoiceLookChooser(voiceLook, onVoiceLook)
+
+    HorizontalDivider(Modifier.padding(vertical = 8.dp).padding(top = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
     Text(stringResource(R.string.ui_bubble_position), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleMedium)
     Text(
         stringResource(if (placed) R.string.ui_bubble_position_placed else R.string.ui_bubble_position_auto),

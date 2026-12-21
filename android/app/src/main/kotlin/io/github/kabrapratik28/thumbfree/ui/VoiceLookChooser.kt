@@ -1,0 +1,157 @@
+package io.github.kabrapratik28.thumbfree.ui
+
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import io.github.kabrapratik28.thumbfree.R
+import io.github.kabrapratik28.thumbfree.core.session.VoiceLook
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.sin
+
+/**
+ * Settings > Bubble > While you talk: one tile per [VoiceLook], each a small listening bubble moving with a made-up
+ * voice, the chosen one outlined. A tap chooses; the bubble on screen takes it at once.
+ */
+@Composable
+fun VoiceLookChooser(chosen: VoiceLook, onChoose: (VoiceLook) -> Unit) {
+    Text(stringResource(R.string.ui_voice_look), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleMedium)
+    Text(
+        stringResource(R.string.ui_voice_look_note), style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    val still = animationsOff()
+    val loop = rememberInfiniteTransition(label = "voice")
+    val moving by loop.animateFloat(0f, 1f, infiniteRepeatable(tween(6000, easing = LinearEasing), RepeatMode.Restart), label = "t")
+    val t = if (still) 0.3f else moving
+    VoiceLook.entries.chunked(3).forEach { row ->
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            row.forEach { look -> Tile(look, look == chosen, t, Modifier.weight(1f)) { onChoose(look) } }
+            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+        }
+    }
+}
+
+@Composable
+private fun Tile(look: VoiceLook, selected: Boolean, t: Float, modifier: Modifier, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(18.dp)
+    Column(
+        modifier.clip(shape)
+            .border(if (selected) 2.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, shape)
+            .selectable(selected, role = Role.RadioButton, onClick = onClick)
+            .padding(vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
+            // A made-up voice: words with pauses, so each look shows both loud and quiet.
+            val level = (0.5f + 0.5f * sin(t * 2 * PI.toFloat() * 7)) * (0.35f + 0.65f * abs(sin(t * 2 * PI.toFloat() * 2)))
+            val now = t * 6000f
+            Canvas(Modifier.size(64.dp)) { drawLook(look, level, now) }
+            if (!look.hidesPencil) Icon(painterResource(R.drawable.ic_bubble_pen), null, Modifier.size(18.dp), tint = Lime)
+        }
+        Text(
+            stringResource(
+                when (look) {
+                    VoiceLook.RING -> R.string.ui_voice_ring
+                    VoiceLook.BARS -> R.string.ui_voice_bars
+                    VoiceLook.WAVE -> R.string.ui_voice_wave
+                    VoiceLook.RIPPLES -> R.string.ui_voice_ripples
+                    VoiceLook.PULSE -> R.string.ui_voice_pulse
+                    VoiceLook.NONE -> R.string.ui_voice_none
+                },
+            ),
+            Modifier.padding(top = 6.dp), style = MaterialTheme.typography.labelLarge,
+        )
+    }
+}
+
+/** The listening bubble in [look], as BubbleView draws it: the red ring, the green disc and the voice. */
+private fun DrawScope.drawLook(look: VoiceLook, level: Float, now: Float) {
+    val c = Offset(size.width / 2, size.height / 2)
+    val r = size.minDimension / 2 / 1.25f // room for the red ring outside the disc
+    drawCircle(RecordingRed, r * 78f / 68, c, style = Stroke(r * 8f / 68))
+    val swell = if (look == VoiceLook.PULSE) 1f + 0.06f * level else 1f
+    drawCircle(Leaf, r * swell, c)
+    when (look) {
+        VoiceLook.RING -> {
+            val rr = r * 16f / 18.75f
+            drawArc(
+                Lime, -90f, 360 * level, false, Offset(c.x - rr, c.y - rr), Size(2 * rr, 2 * rr),
+                style = Stroke(r * 3f / 18.75f, cap = StrokeCap.Round),
+            )
+        }
+        VoiceLook.BARS -> {
+            val u = 2 * r / 68
+            val rest = floatArrayOf(14f, 29f, 20f, 11f)
+            val x0 = c.x - (4 * 6 + 3 * 5) * u / 2
+            for (i in rest.indices) {
+                val beat = 0.5f + 0.5f * sin(now / 120f + i * 1.9f)
+                val h = rest[i] * u * (0.35f + 0.65f * level * (0.55f + 0.45f * beat)) + 4 * u
+                drawRoundRect(Lime, Offset(x0 + i * 11 * u, c.y - h / 2), Size(6 * u, h), CornerRadius(3 * u))
+            }
+        }
+        VoiceLook.WAVE -> {
+            val span = r * 0.72f
+            val amp = r * (0.06f + 0.34f * level)
+            val path = Path()
+            var x = -span
+            while (x <= span) {
+                val fade = 1f - (x / span) * (x / span)
+                val y = c.y + amp * fade * sin(x / span * 3.2f * PI.toFloat() + now / 160f)
+                if (x == -span) path.moveTo(c.x + x, y) else path.lineTo(c.x + x, y)
+                x += span / 24
+            }
+            drawPath(path, Lime, style = Stroke(r * 0.11f, cap = StrokeCap.Round))
+        }
+        VoiceLook.RIPPLES -> {
+            val period = 1400f - 700f * level
+            for (i in 0 until 3) {
+                val phase = ((now % period) / period + i / 3f) % 1f
+                drawCircle(
+                    Lime.copy(alpha = (1f - phase) * (0.35f + 0.65f * level)), r * (0.25f + 0.7f * phase), c,
+                    style = Stroke(r * 0.06f),
+                )
+            }
+        }
+        VoiceLook.PULSE -> drawCircle(
+            Brush.radialGradient(listOf(Lime.copy(alpha = 0.6f * level), Color.Transparent), c, r), r * (0.6f + 0.4f * level), c,
+        )
+        VoiceLook.NONE -> Unit
+    }
+}

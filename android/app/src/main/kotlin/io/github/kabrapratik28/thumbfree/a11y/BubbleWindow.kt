@@ -176,8 +176,9 @@ class BubbleWindow(
     val style: BubbleStyle get() = view.style
 
     /** Draws the bubble at [style]'s size and idle opacity. The caller places it again: its spot depends on the size. */
-    fun restyle(style: BubbleStyle) {
+    fun restyle(style: BubbleStyle, look: io.github.kabrapratik28.thumbfree.core.session.VoiceLook) {
         view.style = style
+        view.voiceLook = look
     }
 
     /**

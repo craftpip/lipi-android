@@ -181,6 +181,11 @@ class Settings(private val prefs: SharedPreferences) {
         get() = prefs.getBoolean("handy_live_words", true)
         set(value) = prefs.edit().putBoolean("handy_live_words", value).apply()
 
+    /** Key "voice_look": how the bubble shows the voice while it listens (VoiceLook). Ring by default. */
+    var voiceLook: io.github.kabrapratik28.thumbfree.core.session.VoiceLook
+        get() = io.github.kabrapratik28.thumbfree.core.session.VoiceLook.named(prefs.getString("voice_look", null))
+        set(value) = prefs.edit().putString("voice_look", value.name).apply()
+
     /** Key "button_vibration": the bubble and its buttons buzz under the finger. On by default. */
     var buttonVibration: Boolean
         get() = prefs.getBoolean("button_vibration", true)

@@ -42,6 +42,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -310,20 +311,31 @@ private fun Bubble(f: Frame) {
 private val Pressed = Color(0xFF1E4A37)
 
 /**
- * A pointing hand whose fingertip rests on ([x], [y]). Pressing, it sinks a little and a ripple rings the fingertip.
- * Drawn white under ink, so it shows on the light card and on the dark buttons alike.
+ * A thumb, coming in from the lower right, its tip on ([x], [y]). Pressing, it sinks a little and a ripple rings the
+ * tip. Ink with a white edge and a pale nail, so it shows on the light card and on the dark buttons alike.
  */
 @Composable
 private fun Finger(x: Float, y: Float, down: Boolean) {
     if (down) Spot(x, y, 30f) {
         Box(Modifier.size(30.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.35f)).border(2.dp, Color.White, CircleShape))
     }
-    val size = 48f
-    val tipX = size * 11.5f / 24 // the icon's fingertip
-    val tipY = size * 6f / 24
-    val sink = if (down) 2f else 0f
-    Box(Modifier.offset((x - tipX).dp, (y - tipY + sink).dp).size(size.dp)) {
-        Icon(AppIcons.Finger, null, Modifier.size(size.dp).scale(1.14f), tint = Color.White) // the outline
-        Icon(AppIcons.Finger, null, Modifier.size(size.dp), tint = Ink)
+    val sink = if (down) 2.5f else 0f
+    // The canvas is 60 by 60 with the tip at its top left quarter; the thumb runs down and right from it.
+    androidx.compose.foundation.Canvas(Modifier.offset((x - 14).dp, (y - 12 + sink).dp).size(60.dp)) {
+        val u = size.width / 60f
+        rotate(-35f, pivot = androidx.compose.ui.geometry.Offset(14 * u, 12 * u)) {
+            val left = 14 * u - 11 * u
+            val top = 12 * u - 4 * u
+            val body = androidx.compose.ui.geometry.Size(22 * u, 64 * u)
+            val round = androidx.compose.ui.geometry.CornerRadius(11 * u)
+            drawRoundRect(Color.White, androidx.compose.ui.geometry.Offset(left - 2 * u, top - 2 * u),
+                androidx.compose.ui.geometry.Size(body.width + 4 * u, body.height + 4 * u), androidx.compose.ui.geometry.CornerRadius(13 * u))
+            drawRoundRect(Ink, androidx.compose.ui.geometry.Offset(left, top), body, round)
+            // The nail, near the tip.
+            drawRoundRect(
+                Color.White.copy(alpha = 0.55f), androidx.compose.ui.geometry.Offset(left + 5 * u, top + 4 * u),
+                androidx.compose.ui.geometry.Size(12 * u, 14 * u), androidx.compose.ui.geometry.CornerRadius(6 * u),
+            )
+        }
     }
 }

@@ -251,6 +251,7 @@ class MainActivity : ComponentActivity() {
                                     }
                                     Tab.SETTINGS -> SettingsScreen(
                                         setup, ::fix, onWelcome = ::revisitWelcome, onTutorial = { showTutorial = true },
+                                        voiceLook = voiceLook, onVoiceLook = ::changeVoiceLook,
                                         onChoose = ::choose, onManageModels = { showModels = true }, downloads = downloads,
                                         bubbleStyle = bubbleStyle, onBubbleStyle = ::changeBubble,
                                         bubblePlaced = bubblePlaced, bubbleSnap = bubbleSnap, onBubbleSnap = ::snapBubble,
@@ -625,6 +626,15 @@ class MainActivity : ComponentActivity() {
     }
 
     // Saved, and a bubble on screen takes it at once: its window is sized and placed again, no restart.
+    private var voiceLook by mutableStateOf(AppGraph.settings.voiceLook)
+
+    /** While you talk: stored, and the bubble on screen takes it at once. */
+    private fun changeVoiceLook(look: io.github.kabrapratik28.thumbfree.core.session.VoiceLook) {
+        AppGraph.settings.voiceLook = look
+        voiceLook = look
+        AppGraph.ports.bubbleSettingsChanged()
+    }
+
     private fun changeBubble(style: BubbleStyle) {
         AppGraph.settings.bubbleStyle = style
         bubbleStyle = style
