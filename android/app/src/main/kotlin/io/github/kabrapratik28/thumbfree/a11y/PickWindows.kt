@@ -23,19 +23,44 @@ class PickWindows(private val context: Context, private val windowManager: Windo
     private var enter: TextView? = null
     private var backspace: TextView? = null
 
+    /** A label: the computers to slide to, and the target tag. Dark, white text; [picked] turns it yellow. */
     private fun pill(text: String, color: Int): TextView = TextView(context).apply {
         this.text = text
-        textSize = 15f
-        setTextColor(Color.BLACK)
+        textSize = 14f
+        setTextColor(if (color == PICKED) Color.BLACK else Color.WHITE)
+        typeface = android.graphics.Typeface.DEFAULT_BOLD
         gravity = Gravity.CENTER
-        setPadding(px(14), px(8), px(14), px(8))
-        minWidth = px(56)
+        setPadding(px(14), px(7), px(14), px(7))
+        minWidth = px(52)
         background = GradientDrawable().apply {
-            cornerRadius = px(24).toFloat()
+            cornerRadius = px(20).toFloat()
             setColor(color)
-            setStroke(px(2), Color.argb(160, 0, 0, 0))
+            setStroke(px(1), Color.argb(90, 255, 255, 255))
         }
-        elevation = px(6).toFloat()
+        elevation = px(4).toFloat()
+    }
+
+    /** A round icon button, [size] dp across. */
+    private fun round(icon: String, description: String, size: Int = 44): TextView = TextView(context).apply {
+        text = icon
+        textSize = 18f
+        setTextColor(Color.WHITE)
+        gravity = Gravity.CENTER
+        contentDescription = description
+        width = px(size)
+        height = px(size)
+        background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(NORMAL)
+            setStroke(px(1), Color.argb(90, 255, 255, 255))
+        }
+        elevation = px(4).toFloat()
+    }
+
+    /** Where a view [w] x [h] goes, centred on [cx] and kept on screen. */
+    private fun clampX(cx: Int, w: Int): Int {
+        val screenW = windowManager.currentWindowMetrics.bounds.width()
+        return (cx - w / 2).coerceIn(px(4), screenW - w - px(4))
     }
 
     private fun params(x: Int, y: Int, touchable: Boolean) = LayoutParams(
@@ -61,8 +86,7 @@ class PickWindows(private val context: Context, private val windowManager: Windo
             view.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
             val w = view.measuredWidth
             val h = view.measuredHeight
-            val screenW = windowManager.currentWindowMetrics.bounds.width()
-            val x = (bubble.centerX() - w / 2).coerceIn(0, screenW - w)
+            val x = clampX(bubble.centerX(), w)
             val y = bubble.top - (i + 1) * step - px(4)
             runCatching { windowManager.addView(view, params(x, y, touchable = false)) }
             labels += view to Rect(x, y, x + w, y + h)
@@ -77,6 +101,7 @@ class PickWindows(private val context: Context, private val windowManager: Windo
         }
         labels.forEachIndexed { i, (view, _) ->
             (view.background as GradientDrawable).setColor(if (i == index) PICKED else NORMAL)
+            view.setTextColor(if (i == index) Color.BLACK else Color.WHITE)
         }
         return index
     }
@@ -89,25 +114,42 @@ class PickWindows(private val context: Context, private val windowManager: Windo
     /** Shows the Enter button under [bubble]; [onTap] when it is tapped. */
     fun showEnter(bubble: Rect, onTap: () -> Unit) {
         if (enter != null) return
-        val view = pill("\u23CE  Enter", NORMAL)
+        val view = round("\u23CE", "Enter")
         view.setOnClickListener { onTap() }
-        view.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
-        val screenW = windowManager.currentWindowMetrics.bounds.width()
-        val x = (bubble.centerX() - view.measuredWidth / 2).coerceIn(0, screenW - view.measuredWidth)
-        val y = bubble.bottom + px(8)
+        val size = px(44)
+        val x = clampX(bubble.centerX(), size)
+        val y = bubble.bottom + px(10)
         if (runCatching { windowManager.addView(view, params(x, y, touchable = true)) }.isSuccess) enter = view
     }
 
-    /** Shows the Backspace button above [bubble]; [onTap] when it is tapped. */
+    /** Shows the Backspace button above [bubble]; [onTap] when it is tapped. It deletes a word. */
     fun showBackspace(bubble: Rect, onTap: () -> Unit) {
         if (backspace != null) return
-        val view = pill("\u232B  Word", NORMAL)
+        val view = round("\u232B", "Delete word")
         view.setOnClickListener { onTap() }
+        val size = px(44)
+        val x = clampX(bubble.centerX(), size)
+        val y = bubble.top - size - px(10)
+        if (runCatching { windowManager.addView(view, params(x, y, touchable = true)) }.isSuccess) backspace = view
+    }
+
+    private var tag: TextView? = null
+
+    /** Shows [name] beside [bubble], on the side toward the middle of the screen: where this take's text goes. */
+    fun showTarget(name: String, bubble: Rect) {
+        hideTarget()
+        val view = pill("\u2192 $name", NORMAL)
         view.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
         val screenW = windowManager.currentWindowMetrics.bounds.width()
-        val x = (bubble.centerX() - view.measuredWidth / 2).coerceIn(0, screenW - view.measuredWidth)
-        val y = bubble.top - view.measuredHeight - px(8)
-        if (runCatching { windowManager.addView(view, params(x, y, touchable = true)) }.isSuccess) backspace = view
+        val left = bubble.centerX() > screenW / 2
+        val x = if (left) bubble.left - view.measuredWidth - px(8) else bubble.right + px(8)
+        val y = bubble.centerY() - view.measuredHeight / 2
+        if (runCatching { windowManager.addView(view, params(x, y, touchable = false)) }.isSuccess) tag = view
+    }
+
+    fun hideTarget() {
+        tag?.let { runCatching { windowManager.removeView(it) } }
+        tag = null
     }
 
     /** Hides the Enter and Backspace buttons. */
@@ -119,7 +161,7 @@ class PickWindows(private val context: Context, private val windowManager: Windo
     }
 
     private companion object {
-        val NORMAL = Color.rgb(255, 214, 79)
-        val PICKED = Color.rgb(255, 255, 255)
+        val NORMAL = Color.argb(230, 32, 33, 36)
+        val PICKED = Color.rgb(255, 214, 79)
     }
 }

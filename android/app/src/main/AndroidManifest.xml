@@ -6,6 +6,8 @@
     <!-- Only for downloading speech models (models.DownloadWorker); audio and text never leave the phone. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Android 17: reaching the owner's Handy server on the home network needs this. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <!-- WorkManager's own manifest already pulls these in; declared here so the source manifest states the
          full permission set instead of only what we ask for directly. -->

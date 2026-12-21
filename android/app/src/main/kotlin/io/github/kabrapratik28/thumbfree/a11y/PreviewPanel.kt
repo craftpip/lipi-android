@@ -122,10 +122,13 @@ class PreviewPanel(private val context: Context, private val windowManager: Wind
         when (ui) {
             PreviewUi.Hidden -> return 0
             is PreviewUi.Live -> {
+                // Through a Handy server the words alone show: the owner knows what they are.
+                label.visibility = if (io.github.kabrapratik28.thumbfree.engine.ServerMode.isSet()) View.GONE else View.VISIBLE
                 label.setText(R.string.live_preview_label)
                 put(colored(ui.committed, ui.tentative))
             }
             is PreviewUi.Finishing -> {
+                label.visibility = View.VISIBLE
                 label.setText(R.string.bubble_transcribing)
                 put(colored("", ui.text))
             }

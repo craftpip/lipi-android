@@ -668,9 +668,10 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
 
     /** Holding the bubble: shows the computers online, to slide to. */
     private fun openPicker() {
-        val down = heldDown ?: return
-        val bounds = bubble?.boundsOnScreen() ?: return
+        val down = heldDown ?: return Unit.also { Log.i("ThumbFree", "picker: no held down") }
+        val bounds = bubble?.boundsOnScreen() ?: return Unit.also { Log.i("ThumbFree", "picker: no bounds") }
         val names = Hub.devices
+        Log.i("ThumbFree", "picker: ${names.size} computers")
         if (names.isEmpty()) return flushDown()
         picking = true
         picked = -1
@@ -764,6 +765,8 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         } else {
             picks?.hideEnter()
         }
+        val computer = (controller.state as? State.Recording)?.id?.let { toComputer[it] }
+        if (computer != null && bounds != null) picks?.showTarget(computer, bounds) else picks?.hideTarget()
         // A take can end away from an eligible field, and a chip stays until it goes: going idle places the bubble again,
         // which hides it then. Posted, so the placement sees the controller after this effect batch and never calls it
         // back from inside a port call.
@@ -1079,7 +1082,10 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         val metrics = windowManager?.currentWindowMetrics
         val geometry = geometry
         if (previewUi == PreviewUi.Hidden || metrics == null || geometry == null) return bubble.hidePreview()
-        bubble.showPreview(previewUi, area(metrics), geometry.imeTop, geometry.line, AppGraph.settings.livePreviewPlace)
+        // Through a Handy server the bubble has buttons above and below it: the words go across the top of the screen.
+        val where = if (ServerMode.isSet()) io.github.kabrapratik28.thumbfree.core.session.PreviewPlace.TOP
+        else AppGraph.settings.livePreviewPlace
+        bubble.showPreview(previewUi, area(metrics), geometry.imeTop, geometry.line, where)
     }
 
     /** The circle's side in pixels: its touch target, at the size the owner picked (48 dp before the service connects). */
@@ -1095,6 +1101,7 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         // With a computer chosen the bubble shows everywhere: no text box means the take is typed on the computer.
         if (!focus.visible(SystemClock.uptimeMillis(), controller.state != State.Idle)) {
             picks?.hideEnter()
+            picks?.hideTarget()
             touching = false
             relay?.hide() // the classifier will never see the UP of a finger on a removed window
             hidePanel() // so the next field's bubble doesn't come back with it
@@ -1181,6 +1188,7 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
                 dragX = dragOrigin?.left ?: 0
                 dragY = dragOrigin?.top ?: 0
                 picking = false
+                Log.i("ThumbFree", "down: state=${controller.state::class.simpleName} server=${ServerMode.isSet()}")
                 if (controller.state == State.Idle && ServerMode.isSet()) {
                     scope.launch { Hub.refresh(everyMs = 2_000) } // fresh by the time the hold opens the list
                     // Kept back: a tap, a drag or a hold (the computers) is known only later.
