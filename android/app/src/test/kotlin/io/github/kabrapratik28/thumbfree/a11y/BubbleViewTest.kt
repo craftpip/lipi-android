@@ -107,10 +107,10 @@ class BubbleViewTest {
         view.grey = Grey(Grey.Badge.DOWNLOAD, 0.42f)
         val grey = snapshot().getPixel(c, disc)
         assertThat(Color.blue(yellow)).isLessThan(100)
-        // No colour left: a light grey with a touch of the ink's violet.
+        // Muted: a sage with little colour left, neither the live green nor a white flash.
         val channels = listOf(Color.red(grey), Color.green(grey), Color.blue(grey))
-        assertThat(channels.max() - channels.min()).isAtMost(24)
-        assertThat(channels.min()).isAtLeast(160)
+        assertThat(channels.max() - channels.min()).isAtMost(30)
+        assertThat(channels.max()).isAtMost(200)
         assertThat(view.contentDescription.toString()).isEqualTo("Speech is downloading, 40 percent")
 
         val label = view.contentDescription

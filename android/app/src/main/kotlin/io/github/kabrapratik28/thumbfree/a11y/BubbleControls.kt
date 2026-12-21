@@ -160,9 +160,9 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
             typeface = runCatching { context.resources.getFont(R.font.figtree) }.getOrNull()?.let { Typeface.create(it, 600, false) }
                 ?: Typeface.create("sans-serif-medium", Typeface.NORMAL)
             // Palm leaf's pill: lime on the deep green; an offline device's name in a quiet grey on white.
-            setTextColor(if (online) LIME else DIM)
+            setTextColor(if (online) LIME else DIM_OFF)
             setPadding(px(14f), px(8f), px(14f), px(8f))
-            background = GradientDrawable().apply { cornerRadius = px(18f).toFloat(); setColor(if (online) ACCENT else SURFACE) }
+            background = GradientDrawable().apply { cornerRadius = px(18f).toFloat(); setColor(ACCENT) }
         }
         label.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
         val screenW = windowManager.currentWindowMetrics.bounds.width()
@@ -320,12 +320,12 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
         const val SHADOW = 10f // room for the capsule's shadow
         const val ICON = 22f // every control's glyph, the device's 2 dp less as its glyphs fill their box
         const val GAP = 8f
-        // Quiet beside the bubble: a green a shade deeper than its disc, mint glyphs, a lighter green under the finger.
-        val SURFACE = Color.rgb(0x12, 0x40, 0x2E)
-        val PRESSED = Color.rgb(0x22, 0x6B, 0x4C)
-        val INK = Color.rgb(0xDD, 0xEB, 0xDD)
-        val DIM = Color.rgb(0x9C, 0xB8, 0xA6)
-        val DIM_OFF = Color.argb(110, 0xDD, 0xEB, 0xDD)
+        // One piece with the bubble: its green, its lime for the glyphs, a lighter green under the finger.
+        val SURFACE = Color.rgb(0x17, 0x57, 0x3D)
+        val PRESSED = Color.rgb(0x24, 0x72, 0x51)
+        val INK = Color.rgb(0xD3, 0xF3, 0x6B)
+        val DIM = Color.argb(170, 0xD3, 0xF3, 0x6B)
+        val DIM_OFF = Color.argb(100, 0xD3, 0xF3, 0x6B)
         val ACCENT = Color.rgb(0x17, 0x57, 0x3D) // the bubble's green
     }
 }

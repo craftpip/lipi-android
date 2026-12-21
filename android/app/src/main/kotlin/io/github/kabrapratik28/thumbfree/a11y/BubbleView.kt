@@ -502,10 +502,9 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
         if (pressScale != 1f) canvas.scale(pressScale, pressScale, center, center)
         val grey = grey.takeIf { greyShown(ui) }
         when {
-            ui == BubbleUi.Arming -> {
-                fill.color = GREY
-                canvas.drawCircle(center, center, radius, fill)
-                canvas.drawCircle(center, center, radius, outline)
+            ui == BubbleUi.Arming -> { // the moment before listening: the bubble's own green, never a flash of grey
+                leafFill.color = LEAF
+                canvas.drawCircle(center, center, radius, leafFill)
             }
             ui == BubbleUi.Hidden -> Unit
             grey != null -> drawGrey(grey, canvas, now)
@@ -554,14 +553,16 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
     private fun drawGrey(grey: Grey, canvas: Canvas, now: Long) {
         val night = night()
         val moving = motion && greyMotion
-        // Not ready: a white disc with the lines in grey.
-        leafFill.color = Color.WHITE
+        // Not ready: the bubble's shape in a muted sage, the pencil pale, so it reads as waiting, not as a white flash.
+        leafFill.color = SAGE
         canvas.drawCircle(center, center, radius, leafFill)
-        leafRing.color = MUTED
-        leafRing.alpha = 255
-        leafRing.strokeWidth = radius * 4f / 68
-        canvas.drawCircle(center, center, radius - leafRing.strokeWidth / 2, leafRing)
-        drawLines(MUTED, 1f, canvas)
+        iconArt?.let { pen ->
+            val half = radius * 0.5f
+            pen.setTint(SAGE_INK)
+            pen.setBounds((center - half).toInt(), (center - half).toInt(), (center + half).toInt(), (center + half).toInt())
+            pen.alpha = 255
+            pen.draw(canvas)
+        } ?: drawLines(SAGE_INK, 1f, canvas)
         greyRing.color = if (night) TRACK_DARK else TRACK
         canvas.drawArc(greyRingBox, 0f, 360f, false, greyRing)
         grey.progress?.let { progress ->
@@ -720,7 +721,8 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
         private val LEAF = Color.parseColor("#17573D")
         private val LIME = Color.parseColor("#D3F36B")
         private val RED = Color.parseColor("#E4453A")
-        private val MUTED = Color.parseColor("#4B6458")
+        private val SAGE = Color.parseColor("#5B7266")
+        private val SAGE_INK = Color.parseColor("#C9D6CE")
         const val GREY = 0xFF9AA0A6.toInt()
         const val LINE = 0xFFDADCE0.toInt()
         // The panel's 2 dp line: ink at 20% on light; on dark, the app's dark surface, text, line and button colours.
