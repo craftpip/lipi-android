@@ -188,12 +188,7 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
             cornerRadius = radius
             setColor(SURFACE)
         }, sh)
-        elevation = px(5f).toFloat()
-        outlineProvider = object : android.view.ViewOutlineProvider() {
-            override fun getOutline(view: View, outline: android.graphics.Outline) {
-                outline.setRoundRect(sh, sh, view.width - sh, view.height - sh, radius)
-            }
-        }
+        // No elevation: a shadow fades apart from its capsule, so hiding the buttons blinked.
     }
 
     /** A flat icon button: white line icon; under the finger a soft highlight, a small shrink and a key buzz. */
@@ -287,7 +282,7 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
         view.alpha = 0f
         view.scaleX = 0.9f
         view.scaleY = 0.9f
-        view.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(180)
+        view.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(180).withLayer()
             .setInterpolator(DecelerateInterpolator()).start()
     }
 
@@ -309,7 +304,7 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
     }
 
     private fun vanish(view: View) {
-        view.animate().alpha(0f).scaleX(0.9f).scaleY(0.9f).setDuration(120)
+        view.animate().alpha(0f).scaleX(0.9f).scaleY(0.9f).setDuration(120).withLayer()
             .withEndAction { runCatching { windowManager.removeView(view) } }.start()
     }
 
@@ -320,9 +315,9 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
         const val SHADOW = 10f // room for the capsule's shadow
         const val ICON = 22f // every control's glyph, the device's 2 dp less as its glyphs fill their box
         const val GAP = 8f
-        // One piece with the bubble: its green, its lime for the glyphs, a lighter green under the finger.
-        val SURFACE = Color.rgb(0x17, 0x57, 0x3D)
-        val PRESSED = Color.rgb(0x24, 0x72, 0x51)
+        // Set apart from the bubble: the theme's dark ink, the bubble's lime for the glyphs, a green under the finger.
+        val SURFACE = Color.rgb(0x10, 0x29, 0x1F)
+        val PRESSED = Color.rgb(0x1E, 0x4A, 0x37)
         val INK = Color.rgb(0xD3, 0xF3, 0x6B)
         val DIM = Color.argb(170, 0xD3, 0xF3, 0x6B)
         val DIM_OFF = Color.argb(100, 0xD3, 0xF3, 0x6B)
