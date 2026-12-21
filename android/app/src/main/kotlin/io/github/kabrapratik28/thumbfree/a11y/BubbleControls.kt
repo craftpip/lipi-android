@@ -55,7 +55,7 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
         bubble: Rect, disc: Int, opacity: Float, targets: List<Target>, current: String, withWrite: Boolean,
         onTarget: (String) -> Unit, onBackspace: () -> Unit, onWrite: () -> Unit, onEnter: () -> Unit,
     ) {
-        val fit = disc // each button a circle as big as the bubble's visible disc
+        val fit = disc - 2 * px(PAD) // the capsules as wide as the bubble's visible disc, each button as tall
         if (fit > 0 && fit != cell) {
             // A new bubble size: build the capsules again at its width.
             listOfNotNull(top, bottom, flash).forEach { runCatching { windowManager.removeView(it) } }
@@ -66,7 +66,7 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
         val upper = top ?: capsule().also { capsule ->
             // A button cell like the others: the same size, so both capsules space alike.
             switch = FrameLayout(context)
-            capsule.addView(switch, circleParams())
+            capsule.addView(switch, LinearLayout.LayoutParams(cell, cell))
             capsule.addView(icon(R.drawable.ic_ctl_backspace, "Delete word", onBackspace))
             add(capsule)
             top = capsule
@@ -127,7 +127,7 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
         mark.visibility = if (target.online) View.GONE else View.VISIBLE
         if (row.tag == null) {
             row.tag = true
-            val glow = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(SURFACE) }
+            val glow = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.TRANSPARENT) }
             row.background = glow // the whole button lights, edge to edge
             dragOrPress(row, glow)
         }
@@ -169,31 +169,32 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
         val sh = px(SHADOW)
         val onLeft = at.x + capsule.width / 2 > screenW / 2
         val x = if (onLeft) at.x + sh - px(8f) - label.measuredWidth else at.x + capsule.width - sh + px(8f)
-        val y = at.y + sh + px(SPACE) + cell / 2 - label.measuredHeight / 2 // level with the icon
+        val y = at.y + sh + px(PAD) + cell / 2 - label.measuredHeight / 2 // level with the icon
         add(label, x, y, touchable = false)
         flash = label
         capsule.postDelayed(hideFlash, 1_300)
     }
 
-    /** A column of round buttons, each its own circle; no background of its own. */
+    /** A dark, slightly clear vertical capsule. */
     private fun capsule() = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER_HORIZONTAL
-        val sh = px(SHADOW) // room kept round the circles, so the window's edges never clip them as they scale
-        setPadding(sh, sh, sh, sh)
-        minimumWidth = cell + 2 * sh
-    }
-
-    /** One button's circle: as big as the bubble, a small gap above and below. */
-    private fun circleParams() = LinearLayout.LayoutParams(cell, cell).apply {
-        topMargin = px(SPACE)
-        bottomMargin = px(SPACE)
+        // A margin of SHADOW round the white capsule, inside the window, so its soft shadow isn't cut off.
+        val sh = px(SHADOW)
+        setPadding(px(PAD) + sh, px(PAD) + sh, px(PAD) + sh, px(PAD) + sh)
+        minimumWidth = cell + 2 * px(PAD) + 2 * sh
+        val radius = (cell / 2 + px(PAD)).toFloat()
+        background = android.graphics.drawable.InsetDrawable(GradientDrawable().apply {
+            cornerRadius = radius
+            setColor(SURFACE)
+        }, sh)
+        // No elevation: a shadow fades apart from its capsule, so hiding the buttons blinked.
     }
 
     /** A flat icon button: white line icon; under the finger a soft highlight, a small shrink and a key buzz. */
     private fun icon(drawable: Int, description: String, action: () -> Unit): View {
         // The press highlight: a 40 dp circle in the middle, clear of the capsule's edges.
-        val glow = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(SURFACE) }
+        val glow = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.TRANSPARENT) }
         val frame = FrameLayout(context).apply {
             contentDescription = description
             background = glow // the whole button lights, edge to edge
@@ -207,7 +208,7 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
             Buzz.tick(context)
             action()
         }
-        frame.layoutParams = circleParams()
+        frame.layoutParams = LinearLayout.LayoutParams(cell, cell)
         return frame
     }
 
@@ -225,7 +226,7 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
         var downY = 0f
         var dragging = false
         fun release(v: View) {
-            glow?.setColor(SURFACE)
+            glow?.setColor(Color.TRANSPARENT)
             v.animate().scaleX(1f).scaleY(1f).setDuration(160).setInterpolator(OvershootInterpolator(2f)).start()
         }
         view.setOnTouchListener { v, event ->
@@ -310,7 +311,6 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
     private companion object {
         const val BUTTON = 48f
         const val PAD = 4f
-        const val SPACE = 3f // half the gap between two circles
         val LIME = Color.rgb(0xD3, 0xF3, 0x6B)
         const val SHADOW = 10f // room for the capsule's shadow
         const val ICON = 22f // every control's glyph, the device's 2 dp less as its glyphs fill their box
