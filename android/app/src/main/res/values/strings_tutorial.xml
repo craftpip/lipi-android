@@ -16,7 +16,7 @@
     <string name="tutorial_hold_body">Press and hold the bubble, and talk while you hold it. Let go, and your words are typed where the cursor is.</string>
 
     <string name="tutorial_hold_cancel_title">Cancel while holding</string>
-    <string name="tutorial_hold_cancel_body">Changed your mind? Keep holding and slide your finger to the left. Nothing is typed.</string>
+    <string name="tutorial_hold_cancel_body">Changed your mind? Keep holding and slide your finger off the bubble, any way. Nothing is typed.</string>
 
     <string name="tutorial_tap_title">Long: tap to start, tap to stop</string>
     <string name="tutorial_tap_body">Tap the bubble once and talk for as long as you like. It shows a square while it listens. Tap it again to stop, and your words are typed.</string>

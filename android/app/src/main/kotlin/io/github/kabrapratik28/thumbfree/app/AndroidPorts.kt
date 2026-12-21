@@ -1336,10 +1336,13 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
                     }
                 }
                 else -> {
-                    // Instant mode (a hold that records): a swipe left of 72 dp cancels the take there and then.
+                    // Instant mode (a hold that records): the finger slid off the bubble, any way, cancels the take there
+                    // and then. Off means past the disc's edge and 12 dp more, so a thumb that rolls a little keeps it.
                     val held = (controller.state as? State.Recording)?.mode == Mode.HOLD
                     val origin = dragOrigin
-                    if (held && origin != null && origin.centerX() - event.rawX > px(72)) {
+                    val off = origin != null && kotlin.math.hypot(event.rawX - origin.centerX(), event.rawY - origin.centerY()) >
+                        (bubble?.discPx ?: px(56).toInt()) / 2f + px(12)
+                    if (held && off) {
                         relay.hide() // the rest of this touch is no tap, hold or drag
                         swallowing = true
                         bubble?.haptic(android.view.HapticFeedbackConstants.CONFIRM)

@@ -156,8 +156,9 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
 
     private val cancel = ImageButton(context).apply {
         setImageResource(android.R.drawable.ic_menu_close_clear_cancel)
-        imageTintList = android.content.res.ColorStateList.valueOf(ink) // the dark ink: the system's X is near white
-        background = InsetDrawable(rounded(GradientDrawable.OVAL), (8 * dp).toInt())
+        // An ink disc with a lime X, as the bubble's buttons: it never melts into the white words beside it.
+        imageTintList = android.content.res.ColorStateList.valueOf(LIME)
+        background = InsetDrawable(GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(ink) }, (6 * dp).toInt())
         scaleType = ImageView.ScaleType.FIT_CENTER
         (14 * dp).toInt().let { setPadding(it, it, it, it) }
         contentDescription = context.getString(R.string.bubble_cancel)
@@ -202,7 +203,8 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
     private val extras = LinearLayout(context).apply {
         gravity = Gravity.CENTER_VERTICAL
         addView(cancel)
-        addView(chip)
+        // Long words wrap in the chip and the chip gives way first, so the X keeps its 48 dp beside them.
+        addView(chip, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
     }
 
     /** The circle sits at the right end with the X button and chip to its left, for a bubble in the right half. */
@@ -838,7 +840,7 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
         private val SAGE = Color.parseColor("#5B7266")
         private val SAGE_INK = Color.parseColor("#C9D6CE")
         const val GREY = 0xFF9AA0A6.toInt()
-        const val LINE = 0xFFDADCE0.toInt()
+        const val LINE = 0xFFD2E0D3.toInt() // Palm leaf's pale green line
         // The panel's 2 dp line: ink at 20% on light; on dark, the app's dark surface, text, line and button colours.
         const val PANEL_LINE = 0x331F1B3A
         const val PANEL_DARK = 0xFF1C1935.toInt()
