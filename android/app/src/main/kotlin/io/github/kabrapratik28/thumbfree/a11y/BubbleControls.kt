@@ -320,11 +320,12 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
         const val SHADOW = 10f // room for the capsule's shadow
         const val ICON = 22f // every control's glyph, the device's 2 dp less as its glyphs fill their box
         const val GAP = 8f
-        val SURFACE = Color.WHITE
-        val PRESSED = Color.rgb(0xDD, 0xEB, 0xDD)
-        val INK = Color.rgb(0x10, 0x29, 0x1F)
-        val DIM = Color.rgb(0x4B, 0x64, 0x58)
-        val DIM_OFF = Color.argb(120, 0x4B, 0x64, 0x58)
+        // Quiet beside the bubble: a green a shade deeper than its disc, mint glyphs, a lighter green under the finger.
+        val SURFACE = Color.rgb(0x12, 0x40, 0x2E)
+        val PRESSED = Color.rgb(0x22, 0x6B, 0x4C)
+        val INK = Color.rgb(0xDD, 0xEB, 0xDD)
+        val DIM = Color.rgb(0x9C, 0xB8, 0xA6)
+        val DIM_OFF = Color.argb(110, 0xDD, 0xEB, 0xDD)
         val ACCENT = Color.rgb(0x17, 0x57, 0x3D) // the bubble's green
     }
 }
