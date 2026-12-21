@@ -155,6 +155,7 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
 
     private val cancel = ImageButton(context).apply {
         setImageResource(android.R.drawable.ic_menu_close_clear_cancel)
+        imageTintList = android.content.res.ColorStateList.valueOf(ink) // the dark ink: the system's X is near white
         background = InsetDrawable(rounded(GradientDrawable.OVAL), (8 * dp).toInt())
         scaleType = ImageView.ScaleType.FIT_CENTER
         (14 * dp).toInt().let { setPadding(it, it, it, it) }
