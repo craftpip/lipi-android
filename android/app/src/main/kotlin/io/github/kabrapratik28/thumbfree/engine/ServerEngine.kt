@@ -29,6 +29,7 @@ data class ServerConfig(val url: String, val key: String) {
  */
 class ServerEngine(
     private val local: Engine,
+    private val onlyServer: () -> Boolean = { false },
     private val config: () -> ServerConfig?,
 ) : Engine {
     private val lock = Any()
@@ -65,7 +66,8 @@ class ServerEngine(
         token: Long,
     ): EngineResult {
         val server = server()
-        if (server != null && SystemClock.elapsedRealtime() >= synchronized(lock) { serverDownUntil }) {
+        val only = server != null && onlyServer()
+        if (server != null && (only || SystemClock.elapsedRealtime() >= synchronized(lock) { serverDownUntil })) {
             val text = runCatching { postChunk(server, File(wavPath), fromSample, toSample) }
                 .onFailure { Log.w(TAG, "server_failed ${it.javaClass.simpleName}") }
                 .getOrNull()
@@ -73,6 +75,8 @@ class ServerEngine(
                 return EngineResult(0, text, text, false, false, false, 0f, 0L)
             }
             synchronized(lock) { serverDownUntil = SystemClock.elapsedRealtime() + RETRY_AFTER_MS }
+            // Server only: no fallback to the phone. Status 3, as with no model, so the take keeps its audio to retry.
+            if (only) return EngineResult(3, "", "", false, false, false, 0f, 0L)
         }
         // On the phone: load the take's model first if the server path deferred it.
         val (model, threads) = synchronized(lock) {
@@ -159,6 +163,51 @@ class ServerEngine(
                     connection.disconnect()
                 }
             }.getOrNull()
+        }
+
+        /** One model the server has downloaded: [selected] is the one it runs now. */
+        data class ServerModel(val id: String, val name: String, val selected: Boolean, val streaming: Boolean)
+
+        /** The models the server has downloaded, the one in use first; null when it can't be reached or refuses. */
+        suspend fun models(config: ServerConfig): List<ServerModel>? = withContext(Dispatchers.IO) {
+            if (!config.usable) return@withContext null
+            runCatching {
+                val connection = URL(config.url.trimEnd('/') + "/v1/models").openConnection() as HttpURLConnection
+                try {
+                    connection.connectTimeout = CONNECT_TIMEOUT_MS
+                    connection.readTimeout = CONNECT_TIMEOUT_MS
+                    connection.setRequestProperty("Authorization", "Bearer ${config.key.trim()}")
+                    if (connection.responseCode != 200) return@runCatching null
+                    val data = JSONObject(connection.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }).getJSONArray("data")
+                    (0 until data.length()).map { i ->
+                        val m = data.getJSONObject(i)
+                        val id = m.getString("id")
+                        ServerModel(id, m.optString("name", id), m.optBoolean("selected", i == 0), m.optBoolean("streaming", false))
+                    }
+                } finally {
+                    connection.disconnect()
+                }
+            }.getOrNull()
+        }
+
+        /** Asks the server to run model [id] from now on, for every device. True when it did; loading takes seconds. */
+        suspend fun selectModel(config: ServerConfig, id: String): Boolean = withContext(Dispatchers.IO) {
+            if (!config.usable) return@withContext false
+            runCatching {
+                val connection = URL(config.url.trimEnd('/') + "/v1/models/select").openConnection() as HttpURLConnection
+                try {
+                    connection.connectTimeout = CONNECT_TIMEOUT_MS
+                    connection.readTimeout = READ_TIMEOUT_MS
+                    connection.requestMethod = "POST"
+                    connection.doOutput = true
+                    connection.setRequestProperty("Authorization", "Bearer ${config.key.trim()}")
+                    connection.setRequestProperty("Content-Type", "application/json")
+                    connection.outputStream.use { it.write(JSONObject().put("id", id).toString().toByteArray()) }
+                    connection.responseCode == 200
+                } finally {
+                    connection.disconnect()
+                }
+            }.getOrDefault(false)
         }
 
         /** A standalone WAV of samples [from, to) of [wav], a 16 kHz mono PCM16 file with a 44-byte header. */

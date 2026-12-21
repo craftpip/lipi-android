@@ -265,7 +265,7 @@ internal enum class ReadyPhase { CHOOSE, DOWNLOADING, WIFI, RETRYING, STOPPED, F
 internal fun readyPhase(chosen: ModelFile?, download: DownloadState?, verified: Boolean, loaded: Boolean, loadFailed: Boolean = false): ReadyPhase = when {
     chosen == null -> ReadyPhase.CHOOSE
     // With a Handy server set, takes go there: nothing to download or load before the try.
-    ServerMode.isSet() -> ReadyPhase.LOADED
+    ServerMode.transcribes() -> ReadyPhase.LOADED
     // Loaded counts only while the file is here and checked: a model deleted since must download again.
     loaded && (verified || download == DownloadState.Ready) -> ReadyPhase.LOADED
     verified || download == DownloadState.Ready || download == DownloadState.Verifying -> if (loadFailed) ReadyPhase.LOAD_FAILED else ReadyPhase.ALMOST
@@ -317,7 +317,7 @@ fun WelcomeScreen(
     val density = LocalDensity.current
     val large = density.fontScale >= LARGE_FONT
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val server = ServerMode.isSet()
+    val server = ServerMode.transcribes()
     val usable = setup?.ok(SetupItem.MODEL) == true || inUseDownload == DownloadState.Ready || server
     // What the last step asks for, one thing at a time; nothing before the first read of the grants, so nothing is
     // claimed ready, or missing, early. Ready needs the model loaded as well: until then it is almost ready.

@@ -45,8 +45,8 @@
     <string name="ui_sounds_tick">ThumbFree</string>
     <string name="ui_sounds_play">Play the sounds</string>
 
-    <string name="ui_settings_model">Speech model</string>
-    <string name="ui_settings_model_body">Turns your voice into text on this phone. A new choice applies from your next take.</string>
+    <string name="ui_settings_model">Phone model</string>
+    <string name="ui_settings_model_body">The model that runs on this phone: for Phone only, and when the server can\'t be reached. A new choice applies from your next take.</string>
     <string name="ui_model_english_detail">Most accurate for English</string>
     <string name="ui_model_multilingual_detail">Supports %1$d languages</string>
     <string name="ui_model_languages">See supported languages</string>

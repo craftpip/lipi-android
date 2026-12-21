@@ -33,7 +33,7 @@ sealed interface Readiness {
          * microphone itself. A state not known yet reads as being prepared.
          */
         fun speech(verified: Boolean, download: DownloadState?): Speech? =
-            if (verified || download == DownloadState.Ready || ServerMode.isSet()) null else Speech(waitOf(download), percentOf(download))
+            if (verified || download == DownloadState.Ready || ServerMode.transcribes()) null else Speech(waitOf(download), percentOf(download))
 
         private fun waitOf(download: DownloadState?): SpeechWait = when (download) {
             is DownloadState.Downloading -> SpeechWait.DOWNLOADING

@@ -299,7 +299,7 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         // queue's existing NO_MODEL, before any engine work.
         if (leases[id]?.second == 0L) return null
         return AppGraph.modelStore.verifiedPath(models[id] ?: AppGraph.settings.model)?.path
-            ?: ServerMode.NO_LOCAL_MODEL.takeIf { ServerMode.isSet() } // the server does the take
+            ?: ServerMode.NO_LOCAL_MODEL.takeIf { ServerMode.transcribes() } // the server does the take
     }
 
     /**
@@ -514,7 +514,7 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         // With the live preview on and a model that can show it, the Recorder puts the take's audio in a ring the feed
         // streams to :engine. Off, or on a model without it, nothing of the preview runs.
         // With a Handy server set, the preview always runs, on the server's live decode.
-        val viaServer = ServerMode.isSet() && id !in trialTakes
+        val viaServer = ServerMode.transcribes() && ServerMode.liveWords() && id !in trialTakes
         val model = models[id]?.takeIf { AppGraph.settings.livePreview && it.livePreview && id !in trialTakes }
         val ring = if (viaServer || model != null) PcmRing(PreviewFeed.RING_SAMPLES) else null
         recorder = Recorder(source, open, listener, SystemClock::elapsedRealtime, preview = ring)

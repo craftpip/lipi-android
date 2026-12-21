@@ -139,6 +139,8 @@ fun SettingsScreen(
         SectionLabel(R.string.ui_settings_sounds, note = stringResource(R.string.ui_sounds_note))
         SettingsCard { SoundSection(soundCues, onSoundCues, onPlaySounds) }
 
+        HandyServerSection()
+
         SectionLabel(R.string.ui_settings_model, note = stringResource(R.string.ui_settings_model_body))
         SettingsCard {
             ModelChoice(setup, downloads, onChoose)
@@ -146,7 +148,7 @@ fun SettingsScreen(
             LinkRow(AppIcons.Download, R.string.ui_manage_models, AppIcons.ChevronRight, onManageModels)
         }
 
-        HandyServerSection()
+        ComputersSection()
 
         SectionLabel(R.string.ui_settings_dictionary, note = stringResource(R.string.ui_dictionary_note, app))
         SettingsCard {

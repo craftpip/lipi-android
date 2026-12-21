@@ -39,23 +39,69 @@ import io.github.kabrapratik28.thumbfree.R
 import io.github.kabrapratik28.thumbfree.app.AppGraph
 import io.github.kabrapratik28.thumbfree.engine.ServerConfig
 import io.github.kabrapratik28.thumbfree.engine.ServerEngine
+import io.github.kabrapratik28.thumbfree.engine.SpeechSource
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material3.RadioButton
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
 import kotlinx.coroutines.launch
 
 /**
- * Settings for the owner's Handy server: its address and this phone's device key. Empty address: every take runs on
- * the phone, as before. Reads and writes [AppGraph.settings] directly, so the settings screen needs one line for it.
+ * Settings > Speech: where takes are transcribed (the server with the phone as backup, the server alone, or the phone
+ * alone), the server's address and this phone's device key with a test, the model the server runs (picked here, it
+ * changes the server for every device), and the live words. Reads and writes [AppGraph.settings] directly.
  */
 @Composable
 fun HandyServerSection() {
     if (!AppGraph.initialized) return // host tests draw the screen without the app graph
     val settings = AppGraph.settings
+    var source by remember { mutableStateOf(settings.speechSource) }
     var url by remember { mutableStateOf(settings.serverUrl) }
     var key by remember { mutableStateOf(settings.serverKey) }
+    var live by remember { mutableStateOf(settings.serverLiveWords) }
     var result by remember { mutableStateOf<String?>(null) }
+    var models by remember { mutableStateOf<List<ServerEngine.Companion.ServerModel>?>(null) }
+    var switching by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-    val savedText = stringResource(R.string.handy_server_saved)
     val okText = stringResource(R.string.handy_server_ok)
     val failText = stringResource(R.string.handy_server_failed)
+    val switchFailText = stringResource(R.string.handy_server_model_failed)
+
+    fun saved() = ServerConfig(settings.serverUrl.trim(), settings.serverKey.trim())
+    suspend fun refresh() {
+        models = ServerEngine.models(saved())
+        result = models?.firstOrNull { it.selected }?.let { okText.format(it.name) } ?: failText
+    }
+    LaunchedEffect(Unit) { if (saved().usable) refresh() }
+
+    SectionLabel(R.string.handy_speech_title, note = stringResource(R.string.handy_speech_note))
+    Card(
+        Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(R.string.handy_source_title), style = MaterialTheme.typography.titleMedium)
+            for (option in SpeechSource.entries) {
+                Row(
+                    Modifier.fillMaxWidth().selectable(selected = option == source, role = Role.RadioButton, onClick = {
+                        source = option
+                        settings.speechSource = option
+                    }),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(selected = option == source, onClick = null)
+                    Column(Modifier.padding(start = 12.dp).weight(1f)) {
+                        Text(stringResource(sourceName(option)), style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            stringResource(sourceNote(option)), style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+    }
 
     SectionLabel(R.string.handy_server_title, note = stringResource(R.string.handy_server_note))
     Card(
@@ -67,7 +113,7 @@ fun HandyServerSection() {
                 value = url,
                 onValueChange = { url = it; result = null },
                 label = { Text(stringResource(R.string.handy_server_address)) },
-                placeholder = { Text("http://10.69.1.164:8350") },
+                placeholder = { Text("http://192.168.1.10:8350") },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                 modifier = Modifier.fillMaxWidth(),
@@ -76,32 +122,97 @@ fun HandyServerSection() {
                 value = key,
                 onValueChange = { key = it; result = null },
                 label = { Text(stringResource(R.string.handy_server_key)) },
+                supportingText = { Text(stringResource(R.string.handy_server_key_note)) },
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 modifier = Modifier.fillMaxWidth(),
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(onClick = {
-                    settings.serverUrl = url.trim()
-                    settings.serverKey = key.trim()
-                    result = savedText
-                }) { Text(stringResource(R.string.handy_server_save)) }
-                OutlinedButton(onClick = {
-                    val config = ServerConfig(url.trim(), key.trim())
-                    scope.launch {
-                        val model = ServerEngine.check(config)
-                        result = if (model != null) okText.format(model) else failText
-                    }
-                }) { Text(stringResource(R.string.handy_server_test)) }
-            }
+            Button(onClick = {
+                // One step: save, then check it, which also fetches the server's models.
+                settings.serverUrl = url.trim()
+                settings.serverKey = key.trim()
+                result = null
+                scope.launch { refresh() }
+            }) { Text(stringResource(R.string.handy_server_connect)) }
             result?.let {
                 Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
+
+    val list = models
+    if (list != null && list.isNotEmpty()) {
+        SectionLabel(R.string.handy_server_model_title, note = stringResource(R.string.handy_server_model_note))
+        Card(
+            Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        ) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                for (model in list) {
+                    Row(
+                        Modifier.fillMaxWidth().selectable(
+                            selected = model.selected, enabled = switching == null, role = Role.RadioButton,
+                            onClick = {
+                                if (model.selected) return@selectable
+                                switching = model.id
+                                scope.launch {
+                                    val ok = ServerEngine.selectModel(saved(), model.id)
+                                    switching = null
+                                    if (ok) refresh() else result = switchFailText
+                                }
+                            },
+                        ).padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (switching == model.id) androidx.compose.material3.CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                        else RadioButton(selected = model.selected, onClick = null)
+                        Column(Modifier.padding(start = 12.dp).weight(1f)) {
+                            Text(model.name, style = MaterialTheme.typography.bodyLarge)
+                            if (model.streaming) Text(
+                                stringResource(R.string.handy_server_model_live), style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+                androidx.compose.material3.HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.handy_live_words), style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            stringResource(R.string.handy_live_words_note), style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    androidx.compose.material3.Switch(checked = live, onCheckedChange = {
+                        live = it
+                        settings.serverLiveWords = it
+                    })
+                }
+            }
+        }
+    }
+}
+
+/** The computers the bubble types on, and the bubble's permission; after the phone's model in Settings. */
+@Composable
+fun ComputersSection() {
+    if (!AppGraph.initialized) return
     DevicesSection()
     AccessibilityShortcut()
+}
+
+private fun sourceName(source: SpeechSource) = when (source) {
+    SpeechSource.SERVER_FIRST -> R.string.handy_source_server_first
+    SpeechSource.SERVER_ONLY -> R.string.handy_source_server_only
+    SpeechSource.PHONE -> R.string.handy_source_phone
+}
+
+private fun sourceNote(source: SpeechSource) = when (source) {
+    SpeechSource.SERVER_FIRST -> R.string.handy_source_server_first_note
+    SpeechSource.SERVER_ONLY -> R.string.handy_source_server_only_note
+    SpeechSource.PHONE -> R.string.handy_source_phone_note
 }
 
 /**

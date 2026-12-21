@@ -1,7 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="handy_speech_title">Speech</string>
+    <string name="handy_speech_note">Where your words are turned into text. A change applies from your next take.</string>
+    <string name="handy_source_title">Transcribe on</string>
+    <string name="handy_source_server_first">Server, phone as backup</string>
+    <string name="handy_source_server_first_note">Your Handy server. When it can\'t be reached, this phone\'s model takes over.</string>
+    <string name="handy_source_server_only">Server only</string>
+    <string name="handy_source_server_only_note">Nothing runs on the phone. While the server is away, takes keep their audio to retry.</string>
+    <string name="handy_source_phone">Phone only</string>
+    <string name="handy_source_phone_note">This phone\'s model, offline. The server still lets you type on your computers.</string>
     <string name="handy_server_title">Handy server</string>
-    <string name="handy_server_note">Send takes to your own Handy server on your network. When it can\'t be reached, the phone transcribes them itself. Leave the address empty to always use the phone.</string>
+    <string name="handy_server_note">Your own Handy server on your network. It transcribes for you and links this phone to your computers. Leave it empty to use only the phone.</string>
+    <string name="handy_server_key_note">Make one in Handy: Settings, Server, Devices.</string>
+    <string name="handy_server_connect">Save and connect</string>
+    <string name="handy_server_model_title">Server model</string>
+    <string name="handy_server_model_note">The model your server runs. It changes for every device that uses the server. Download more in Handy on the server.</string>
+    <string name="handy_server_model_live">Shows your words live</string>
+    <string name="handy_server_model_failed">The server couldn\'t switch to that model</string>
+    <string name="handy_live_words">Live words</string>
+    <string name="handy_live_words_note">Show your words beside the bubble while you speak.</string>
     <string name="handy_server_address">Server address</string>
     <string name="handy_server_key">Device key</string>
     <string name="handy_server_save">Save</string>

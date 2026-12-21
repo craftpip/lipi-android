@@ -170,6 +170,17 @@ class Settings(private val prefs: SharedPreferences) {
         get() = prefs.getString("handy_server_key", null).orEmpty()
         set(value) = prefs.edit().putString("handy_server_key", value).apply()
 
+    /** Key "speech_source": where takes are transcribed (SpeechSource's name); a server first until the owner picks. */
+    var speechSource: io.github.kabrapratik28.thumbfree.engine.SpeechSource
+        get() = io.github.kabrapratik28.thumbfree.engine.SpeechSource.entries.firstOrNull { it.name == prefs.getString("speech_source", null) }
+            ?: io.github.kabrapratik28.thumbfree.engine.SpeechSource.SERVER_FIRST
+        set(value) = prefs.edit().putString("speech_source", value.name).apply()
+
+    /** Key "handy_live_words": the words show beside the bubble while a server take runs. On by default. */
+    var serverLiveWords: Boolean
+        get() = prefs.getBoolean("handy_live_words", true)
+        set(value) = prefs.edit().putBoolean("handy_live_words", value).apply()
+
     /** Key "handy_device_looks": each target's icon and label, as JSON (DeviceLooks). */
     var deviceLooksJson: String
         get() = prefs.getString("handy_device_looks", null) ?: "{}"

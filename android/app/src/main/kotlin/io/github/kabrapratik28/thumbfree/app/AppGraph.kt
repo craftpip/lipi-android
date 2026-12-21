@@ -85,7 +85,11 @@ object AppGraph {
         Handler(Looper.getMainLooper()).post { sounds.prepare(settings.soundCues) }
         // The owner's Handy server first, when set; the phone's own engine otherwise and as the fallback.
         ServerMode.isSet = { ServerConfig(settings.serverUrl.trim(), settings.serverKey).usable }
-        engine = ServerEngine(RemoteEngine(app)) { ServerConfig(settings.serverUrl.trim(), settings.serverKey) }
+        ServerMode.source = { settings.speechSource }
+        ServerMode.liveWords = { settings.serverLiveWords }
+        engine = ServerEngine(RemoteEngine(app), onlyServer = { settings.speechSource == io.github.kabrapratik28.thumbfree.engine.SpeechSource.SERVER_ONLY }) {
+            ServerConfig(settings.serverUrl.trim(), settings.serverKey).takeIf { ServerMode.transcribes() }
+        }
         ports = AndroidPorts(app)
         controller = DictationController(ports, SystemClock::elapsedRealtime, customWords = { settings.customWords })
         val worker = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))

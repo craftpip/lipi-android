@@ -392,7 +392,7 @@ class MainActivity : ComponentActivity() {
             // The try needs a model that makes words: without one (a bookmark from an older order, a model deleted
             // since), the first step waits for it.
             // With a Handy server set, takes need no model on the phone, so the try never waits for one.
-            if (welcome == WelcomeStep.TRY && !ServerMode.isSet() && !checked.ok(SetupItem.MODEL) && downloads[checked.chosen] != DownloadState.Ready) {
+            if (welcome == WelcomeStep.TRY && !ServerMode.transcribes() && !checked.ok(SetupItem.MODEL) && downloads[checked.chosen] != DownloadState.Ready) {
                 goTo(WelcomeStep.WELCOME)
             }
         }
@@ -445,7 +445,7 @@ class MainActivity : ComponentActivity() {
         picked = true
         forgetLoads()
         // With a Handy server set, the phone model is optional: record the choice, download nothing.
-        if (ServerMode.isSet()) models.enqueue { choose(model) } else useModel(model)
+        if (ServerMode.transcribes()) models.enqueue { choose(model) } else useModel(model)
     }
 
     /** Settings > Show the welcome screens: the first step asks the language again, and asks the engine afresh. */
