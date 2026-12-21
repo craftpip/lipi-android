@@ -929,14 +929,26 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         windowManager = windows
         relay = TouchRelay(Gesture(ViewConfiguration.get(service).scaledTouchSlop.toFloat()), ::onTouchOutput)
         picks = PickWindows(service, windows)
-        // The lock screen hides the bubble (place); the screen going off or the phone unlocked places it again.
+        // Started with the screen already off (the service came back while the phone slept): hidden until it is on.
+        screenOff = service.getSystemService(android.os.PowerManager::class.java)?.isInteractive == false
+        // The lock screen hides the bubble (place). The screen going off hides it at once: after a timeout the phone
+        // may lock only seconds later, and the bubble would wait on the lock screen. Unlocked, or back on before it
+        // locked, it shows again.
         service.registerReceiver(object : android.content.BroadcastReceiver() {
             override fun onReceive(context: android.content.Context?, intent: android.content.Intent?) {
+                when (intent?.action) {
+                    android.content.Intent.ACTION_SCREEN_OFF -> screenOff = true
+                    android.content.Intent.ACTION_USER_PRESENT -> screenOff = false
+                    android.content.Intent.ACTION_SCREEN_ON -> if (
+                        service?.getSystemService(android.app.KeyguardManager::class.java)?.isKeyguardLocked != true
+                    ) screenOff = false
+                }
                 shownAt = null
                 place()
             }
         }, android.content.IntentFilter().apply {
             addAction(android.content.Intent.ACTION_SCREEN_OFF)
+            addAction(android.content.Intent.ACTION_SCREEN_ON)
             addAction(android.content.Intent.ACTION_USER_PRESENT)
         }, android.content.Context.RECEIVER_NOT_EXPORTED)
         controls = BubbleControls(service, windows).also {
@@ -1158,12 +1170,15 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
      * moves and a keyboard coming or going included, with no new field: so the spot is computed on every report, and
      * only an unchanged spot is a no-op.
      */
+    /** The screen went off and the phone has not been unlocked since: the bubble stays hidden. */
+    private var screenOff = false
+
     private fun place() {
         val bubble = bubble ?: return
         // With a computer chosen the bubble shows everywhere: no text box means the take is typed on the computer.
         val always = AppGraph.settings.bubbleAlways || stickyComputer != null
         // Never on the lock screen, unless a take is running.
-        val locked = service?.getSystemService(android.app.KeyguardManager::class.java)?.isKeyguardLocked == true &&
+        val locked = (screenOff || service?.getSystemService(android.app.KeyguardManager::class.java)?.isKeyguardLocked == true) &&
             controller.state == State.Idle
         if (locked || (!always && !focus.visible(SystemClock.uptimeMillis(), controller.state != State.Idle))) {
             controls?.hide()
@@ -1374,6 +1389,7 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
     private fun replayTap() {
         val (down, upAt) = pendingTap ?: return
         pendingTap = null
+        if (screenOff) return // the screen went off between the taps: no take starts in the dark
         relay?.down(down.first, down.second, down.third)
         relay?.up(upAt)
         place()
