@@ -172,6 +172,11 @@ class Settings(private val prefs: SharedPreferences) {
         get() = prefs.getString("handy_device_looks", null) ?: "{}"
         set(value) = prefs.edit().putString("handy_device_looks", value).apply()
 
+    /** Key "bubble_always": the bubble shows all the time, not only on a text box. On unless the owner turns it off. */
+    var bubbleAlways: Boolean
+        get() = prefs.getBoolean("bubble_always", true)
+        set(value) = prefs.edit().putBoolean("bubble_always", value).apply()
+
     /** Key "handy_target": the computer takes go to, by its name on the Handy server; empty for the phone. */
     var handyTarget: String
         get() = prefs.getString("handy_target", null).orEmpty()

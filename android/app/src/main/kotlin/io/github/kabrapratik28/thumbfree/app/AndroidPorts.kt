@@ -1123,7 +1123,8 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
     private fun place() {
         val bubble = bubble ?: return
         // With a computer chosen the bubble shows everywhere: no text box means the take is typed on the computer.
-        if (!focus.visible(SystemClock.uptimeMillis(), controller.state != State.Idle) && stickyComputer == null) {
+        val always = AppGraph.settings.bubbleAlways || stickyComputer != null
+        if (!always && !focus.visible(SystemClock.uptimeMillis(), controller.state != State.Idle)) {
             picks?.hideButtons()
             touching = false
             relay?.hide() // the classifier will never see the UP of a finger on a removed window

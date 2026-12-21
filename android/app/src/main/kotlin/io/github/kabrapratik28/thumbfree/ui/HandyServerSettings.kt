@@ -166,7 +166,15 @@ private fun AccessibilityShortcut() {
         Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
-        Column(Modifier.padding(16.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            var always by remember { mutableStateOf(AppGraph.settings.bubbleAlways) }
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text(stringResource(R.string.handy_bubble_always), Modifier.weight(1f))
+                androidx.compose.material3.Switch(checked = always, onCheckedChange = {
+                    always = it
+                    AppGraph.settings.bubbleAlways = it
+                })
+            }
             OutlinedButton(onClick = {
                 val service = ComponentName(context, DictationAccessibilityService::class.java)
                 openAccessibilitySettings(service) { intent ->

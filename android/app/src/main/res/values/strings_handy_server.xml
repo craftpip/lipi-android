@@ -21,4 +21,5 @@
     <string name="handy_devices_title">Your devices</string>
     <string name="handy_devices_note">The bubble shows the icon of the device your words go to. Hold the bubble to pick one. Computers show here while they are connected to your Handy server.</string>
     <string name="handy_devices_phone">This phone</string>
+    <string name="handy_bubble_always">Always show the bubble, not only on a text box</string>
 </resources>
