@@ -9,4 +9,7 @@
     <string name="handy_server_saved">Saved</string>
     <string name="handy_server_ok">Connected. The server uses %1$s</string>
     <string name="handy_server_failed">Can\'t reach the server, or the key is wrong</string>
+    <string name="handy_server_bubble_title">Bubble permission</string>
+    <string name="handy_server_bubble_note">The bubble shows over other apps and types your words through the Accessibility setting.</string>
+    <string name="handy_server_bubble_open">Open Accessibility settings</string>
 </resources>

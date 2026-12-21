@@ -20,7 +20,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import android.content.ComponentName
+import io.github.kabrapratik28.thumbfree.a11y.DictationAccessibilityService
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -87,6 +90,27 @@ fun HandyServerSection() {
             result?.let {
                 Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+        }
+    }
+    AccessibilityShortcut()
+}
+
+/** A shortcut to Android's Accessibility settings, where the bubble's switch lives, at any time and not only on first run. */
+@Composable
+private fun AccessibilityShortcut() {
+    val context = LocalContext.current
+    SectionLabel(R.string.handy_server_bubble_title, note = stringResource(R.string.handy_server_bubble_note))
+    Card(
+        Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            OutlinedButton(onClick = {
+                val service = ComponentName(context, DictationAccessibilityService::class.java)
+                openAccessibilitySettings(service) { intent ->
+                    runCatching { context.startActivity(intent) }.isSuccess
+                }
+            }) { Text(stringResource(R.string.handy_server_bubble_open)) }
         }
     }
 }
