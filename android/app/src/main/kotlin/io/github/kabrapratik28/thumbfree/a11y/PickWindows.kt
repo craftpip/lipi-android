@@ -57,6 +57,22 @@ class PickWindows(private val context: Context, private val windowManager: Windo
         elevation = px(4).toFloat()
     }
 
+    /** Pops [view] in: from small and clear to full size. */
+    private fun appear(view: View) {
+        view.alpha = 0f
+        view.scaleX = 0.5f
+        view.scaleY = 0.5f
+        view.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(160)
+            .setInterpolator(android.view.animation.OvershootInterpolator(1.6f)).start()
+    }
+
+    /** Shrinks [view] away, then removes its window. */
+    private fun vanish(view: View) {
+        view.isClickable = false
+        view.animate().alpha(0f).scaleX(0.5f).scaleY(0.5f).setDuration(120)
+            .withEndAction { runCatching { windowManager.removeView(view) } }.start()
+    }
+
     /** Where a view [w] x [h] goes, centred on [cx] and kept on screen. */
     private fun clampX(cx: Int, w: Int): Int {
         val screenW = windowManager.currentWindowMetrics.bounds.width()
@@ -88,7 +104,7 @@ class PickWindows(private val context: Context, private val windowManager: Windo
             val h = view.measuredHeight
             val x = clampX(bubble.centerX(), w)
             val y = bubble.top - (i + 1) * step - px(4)
-            runCatching { windowManager.addView(view, params(x, y, touchable = false)) }
+            if (runCatching { windowManager.addView(view, params(x, y, touchable = false)) }.isSuccess) appear(view)
             labels += view to Rect(x, y, x + w, y + h)
         }
     }
@@ -107,56 +123,85 @@ class PickWindows(private val context: Context, private val windowManager: Windo
     }
 
     fun hideChoices() {
-        labels.forEach { (view, _) -> runCatching { windowManager.removeView(view) } }
+        labels.forEach { (view, _) -> vanish(view) }
         labels.clear()
     }
 
-    /** Shows the Enter button under [bubble]; [onTap] when it is tapped. */
-    fun showEnter(bubble: Rect, onTap: () -> Unit) {
-        if (enter != null) return
-        val view = round("\u23CE", "Enter")
-        view.setOnClickListener { onTap() }
+    /**
+     * Shows Backspace above and Enter below the circle [bubble] (screen pixels), centred on it, or moves them there when
+     * they show already: they follow the bubble wherever it is placed.
+     */
+    fun showButtons(bubble: Rect, onEnter: () -> Unit, onBackspace: () -> Unit) {
         val size = px(44)
+        val gap = px(10)
         val x = clampX(bubble.centerX(), size)
-        val y = bubble.bottom + px(10)
-        if (runCatching { windowManager.addView(view, params(x, y, touchable = true)) }.isSuccess) enter = view
+        backspace = put(backspace, x, bubble.top - size - gap) {
+            round("\u232B", "Delete word").apply { setOnClickListener { onBackspace() } }
+        }
+        enter = put(enter, x, bubble.bottom + gap) {
+            round("\u23CE", "Enter").apply { setOnClickListener { onEnter() } }
+        }
     }
 
-    /** Shows the Backspace button above [bubble]; [onTap] when it is tapped. It deletes a word. */
-    fun showBackspace(bubble: Rect, onTap: () -> Unit) {
-        if (backspace != null) return
-        val view = round("\u232B", "Delete word")
-        view.setOnClickListener { onTap() }
-        val size = px(44)
-        val x = clampX(bubble.centerX(), size)
-        val y = bubble.top - size - px(10)
-        if (runCatching { windowManager.addView(view, params(x, y, touchable = true)) }.isSuccess) backspace = view
+    /** Adds the view [make] gives at [x], [y], or moves [view] there when it shows already. */
+    private fun put(view: TextView?, x: Int, y: Int, make: () -> TextView): TextView? {
+        if (view != null) {
+            val p = view.layoutParams as LayoutParams
+            if (p.x != x || p.y != y) {
+                p.x = x
+                p.y = y
+                runCatching { windowManager.updateViewLayout(view, p) }
+            }
+            return view
+        }
+        val fresh = make()
+        return if (runCatching { windowManager.addView(fresh, params(x, y, touchable = true)) }.isSuccess) fresh.also(::appear)
+        else null
     }
 
     private var tag: TextView? = null
 
     /** Shows [name] beside [bubble], on the side toward the middle of the screen: where this take's text goes. */
+    private var tagName: String? = null
+
     fun showTarget(name: String, bubble: Rect) {
+        if (tagName == name && tag != null) {
+            val view = tag!!
+            val p = view.layoutParams as LayoutParams
+            val screenW = windowManager.currentWindowMetrics.bounds.width()
+            val left = bubble.centerX() > screenW / 2
+            p.x = if (left) bubble.left - view.width - px(8) else bubble.right + px(8)
+            p.y = bubble.centerY() - view.height / 2
+            runCatching { windowManager.updateViewLayout(view, p) }
+            return
+        }
         hideTarget()
+        tagName = name
         val view = pill("\u2192 $name", NORMAL)
         view.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
         val screenW = windowManager.currentWindowMetrics.bounds.width()
         val left = bubble.centerX() > screenW / 2
         val x = if (left) bubble.left - view.measuredWidth - px(8) else bubble.right + px(8)
         val y = bubble.centerY() - view.measuredHeight / 2
-        if (runCatching { windowManager.addView(view, params(x, y, touchable = false)) }.isSuccess) tag = view
+        if (runCatching { windowManager.addView(view, params(x, y, touchable = false)) }.isSuccess) {
+            tag = view
+            appear(view)
+        }
     }
 
     fun hideTarget() {
-        tag?.let { runCatching { windowManager.removeView(it) } }
+        tag?.let(::vanish)
         tag = null
+        tagName = null
     }
 
     /** Hides the Enter and Backspace buttons. */
+    fun hideButtons() = hideEnter()
+
     fun hideEnter() {
-        enter?.let { runCatching { windowManager.removeView(it) } }
+        enter?.let(::vanish)
         enter = null
-        backspace?.let { runCatching { windowManager.removeView(it) } }
+        backspace?.let(::vanish)
         backspace = null
     }
 

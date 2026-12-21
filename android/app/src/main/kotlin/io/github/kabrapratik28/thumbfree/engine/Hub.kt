@@ -35,7 +35,6 @@ object Hub {
                     connection.connectTimeout = 3_000
                     connection.readTimeout = 5_000
                     connection.setRequestProperty("Authorization", "Bearer ${server.key.trim()}")
-                    android.util.Log.i("ThumbFree", "hub devices: ${connection.responseCode}")
                     if (connection.responseCode != 200) return@runCatching emptyList()
                     val array = JSONObject(connection.inputStream.use { it.readBytes().toString(Charsets.UTF_8) })
                         .getJSONArray("devices")
@@ -43,7 +42,7 @@ object Hub {
                 } finally {
                     connection.disconnect()
                 }
-            }.onFailure { android.util.Log.i("ThumbFree", "hub devices failed: ${it.javaClass.simpleName}") }
+            }.onFailure { android.util.Log.w("ThumbFree", "hub devices failed: ${it.javaClass.simpleName}") }
                 .getOrDefault(emptyList())
         }
     }

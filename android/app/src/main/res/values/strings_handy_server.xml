@@ -17,4 +17,5 @@
     <string name="handy_type_off">%1$s doesn\'t allow typing. Turn on Let devices type here in Handy.</string>
     <string name="handy_type_refused">%1$s couldn\'t type it. The text is kept on the bubble.</string>
     <string name="handy_type_offline">%1$s is not connected to your Handy server.</string>
+    <string name="handy_target_phone">Phone</string>
 </resources>

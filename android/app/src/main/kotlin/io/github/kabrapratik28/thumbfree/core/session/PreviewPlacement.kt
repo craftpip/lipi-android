@@ -3,7 +3,7 @@ package io.github.kabrapratik28.thumbfree.core.session
 import io.github.kabrapratik28.thumbfree.core.session.BubblePlacement.Box
 
 /** Where the live preview shows (Settings > Bubble > Where to show). */
-enum class PreviewPlace { BUBBLE, TOP }
+enum class PreviewPlace { BUBBLE, TOP, SIDE }
 
 /** Where the live preview panel goes, in screen pixels; null where no spot is safe, and then the panel hides. */
 object PreviewPlacement {

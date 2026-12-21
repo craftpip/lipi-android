@@ -184,6 +184,19 @@ class BubbleWindow(
         if (ui == PreviewUi.Hidden || !shown || spot == null) return hidePreview()
         val margin = (8 * context.resources.displayMetrics.density).toInt()
         val circle = BubblePlacement.Box(spot.first, spot.second, spot.first + sizePx, spot.second + sizePx)
+        if (where == PreviewPlace.SIDE) {
+            // Level with the circle, on its side toward the middle of the screen: above and below it are buttons.
+            val left = circle.left + sizePx / 2 > (area.left + area.right) / 2
+            val room = if (left) circle.left - area.left - 2 * margin else area.right - circle.right - 2 * margin
+            val width = minOf(preview.widthFor(style, area.right - area.left), room)
+            if (width > 0) {
+                val height = preview.render(ui, style, width)
+                val x = if (left) circle.left - margin - width else circle.right + margin
+                val bottom = minOf(area.bottom, imeTop ?: area.bottom)
+                val y = (circle.top + sizePx / 2 - height / 2).coerceIn(area.top, maxOf(area.top, bottom - height))
+                return preview.show(x, y, width)
+            }
+        }
         if (where == PreviewPlace.TOP && !topUnsafe) {
             val width = area.right - area.left - 2 * margin
             val height = preview.render(ui, style, width)

@@ -330,6 +330,14 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
     private var picked = -1
     private val openPicker = Runnable { openPicker() }
     private var nextComputer: String? = null      // the computer the next take is typed on; null for the phone
+    // Where takes go until another is picked: a computer, or null for the phone. With a computer the bubble shows
+    // everywhere, not only on text boxes.
+    private var stickyComputer: String? = null
+    // Active (a double tap switches): Backspace and Enter show around the bubble all the time.
+    private var active = false
+    private var pendingTap: Pair<Triple<Float, Float, Long>, Long>? = null // a tap held back to tell it from a double tap
+    private var swallowing = false // the second tap of a double tap: its moves and UP are not the bubble's
+    private val replayTap = Runnable { replayTap() }
     private val toComputer = HashMap<String, String>()
     private val enterAfter = HashSet<String>()    // takes whose text gets an Enter after it, and a new take after that
     private var downAtMs = 0L
@@ -552,7 +560,7 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         pins[id] = downPin
         downAt[id] = downAtMs
         toComputer.remove(id)
-        nextComputer?.let { toComputer[id] = it }
+        (nextComputer ?: stickyComputer)?.let { toComputer[id] = it }
         nextComputer = null
     }
 
@@ -651,15 +659,23 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
 
     /** The Enter button: stops the take, types it with an Enter after it, and listens again. */
     private fun onEnterTap() {
-        val id = (controller.state as? State.Recording)?.id ?: return
-        enterAfter += id
-        controller.onTouch(TouchOutput.Press) // a tap stops a take that listens until the next tap
+        val recording = controller.state as? State.Recording
+        if (recording != null) {
+            enterAfter += recording.id
+            controller.onTouch(TouchOutput.Press) // a tap stops a take that listens until the next tap
+            return
+        }
+        // Nothing said: only the key, where takes go now.
+        val computer = stickyComputer
+        scope.launch {
+            if (computer != null) Hub.type(computer, "", enter = true)
+            else editorPort.cachedPin()?.let { pin -> withContext(Dispatchers.IO) { editorPort.pressEnter(pin) } }
+        }
     }
 
-    /** The Backspace button: deletes the last word where this take types, the phone's field or the computer's. */
+    /** The Backspace button: deletes the last word where takes go, the phone's field or the computer's. */
     private fun onBackspaceTap() {
-        val id = (controller.state as? State.Recording)?.id ?: return
-        val computer = toComputer[id]
+        val computer = (controller.state as? State.Recording)?.id?.let { toComputer[it] } ?: stickyComputer
         scope.launch {
             if (computer != null) Hub.deleteWord(computer)
             else editorPort.cachedPin()?.let { pin -> withContext(Dispatchers.IO) { editorPort.deleteWord(pin) } }
@@ -668,16 +684,16 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
 
     /** Holding the bubble: shows the computers online, to slide to. */
     private fun openPicker() {
-        val down = heldDown ?: return Unit.also { Log.i("ThumbFree", "picker: no held down") }
-        val bounds = bubble?.boundsOnScreen() ?: return Unit.also { Log.i("ThumbFree", "picker: no bounds") }
-        val names = Hub.devices
-        Log.i("ThumbFree", "picker: ${names.size} computers")
-        if (names.isEmpty()) return flushDown()
+        val down = heldDown ?: return
+        val bounds = bubble?.boundsOnScreen() ?: return flushDown()
+        if (!ServerMode.isSet() || Hub.devices.isEmpty()) return flushDown()
+        val names = choices()
         picking = true
         picked = -1
         picks?.showChoices(names, bounds)
-        bubble?.haptic(android.view.HapticFeedbackConstants.LONG_PRESS)
-        heldDown = down
+        // A hold still talks: the bubble gets the touch now and records until the finger lifts; the choices only
+        // change where the text goes.
+        flushDown()
     }
 
     /** A held-back touch-down turned out to be a drag or a hold with nothing to pick: the bubble gets it after all. */
@@ -757,16 +773,7 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         bubble.render(ui)
         // Keyed on the take, not on the drawing: a warning chip while it records must not let the screen dim.
         bubble.keepScreenOn(controller.state.let { it is State.Arming || it is State.Recording })
-        val listening = (controller.state as? State.Recording)?.takeIf { it.mode == Mode.LOCKED }
-        val bounds = bubble.boundsOnScreen()
-        if (listening != null && bounds != null) {
-            picks?.showEnter(bounds, ::onEnterTap)
-            picks?.showBackspace(bounds, ::onBackspaceTap)
-        } else {
-            picks?.hideEnter()
-        }
-        val computer = (controller.state as? State.Recording)?.id?.let { toComputer[it] }
-        if (computer != null && bounds != null) picks?.showTarget(computer, bounds) else picks?.hideTarget()
+        updateButtons()
         // A take can end away from an eligible field, and a chip stays until it goes: going idle places the bubble again,
         // which hides it then. Posted, so the placement sees the controller after this effect batch and never calls it
         // back from inside a port call.
@@ -1068,6 +1075,7 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
             }
             is Preview.Effect.Show -> {
                 previewUi = effect.ui
+                updateButtons()
                 showPreview()
             }
         }
@@ -1083,7 +1091,7 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         val geometry = geometry
         if (previewUi == PreviewUi.Hidden || metrics == null || geometry == null) return bubble.hidePreview()
         // Through a Handy server the bubble has buttons above and below it: the words go across the top of the screen.
-        val where = if (ServerMode.isSet()) io.github.kabrapratik28.thumbfree.core.session.PreviewPlace.TOP
+        val where = if (ServerMode.isSet()) io.github.kabrapratik28.thumbfree.core.session.PreviewPlace.SIDE
         else AppGraph.settings.livePreviewPlace
         bubble.showPreview(previewUi, area(metrics), geometry.imeTop, geometry.line, where)
     }
@@ -1099,8 +1107,8 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
     private fun place() {
         val bubble = bubble ?: return
         // With a computer chosen the bubble shows everywhere: no text box means the take is typed on the computer.
-        if (!focus.visible(SystemClock.uptimeMillis(), controller.state != State.Idle)) {
-            picks?.hideEnter()
+        if (!focus.visible(SystemClock.uptimeMillis(), controller.state != State.Idle) && stickyComputer == null) {
+            picks?.hideButtons()
             picks?.hideTarget()
             touching = false
             relay?.hide() // the classifier will never see the UP of a finger on a removed window
@@ -1122,6 +1130,7 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         if (!bubble.show(spot.first, spot.second)) return // tried again at the next focus report
         shownAt = spot
         logShown(spot)
+        updateButtons()
         if (previewUi != PreviewUi.Hidden) showPreview() // the panel follows the bubble
     }
 
@@ -1178,9 +1187,24 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
 
     private fun onBubbleTouch(event: MotionEvent): Boolean {
         val relay = relay ?: return true
+        if (swallowing) { // the rest of a double tap's second touch
+            if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) {
+                swallowing = false
+                touching = false
+                place()
+            }
+            return true
+        }
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 touching = true
+                if (pendingTap != null) { // a second tap soon after the first: a double tap
+                    main.removeCallbacks(replayTap)
+                    pendingTap = null
+                    swallowing = true
+                    toggleActive()
+                    return true
+                }
                 // cachedPin() makes no IPC, and a focus change right after touch-down cannot move the target.
                 downPin = editorPort.cachedPin()
                 downAtMs = event.eventTime
@@ -1188,12 +1212,15 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
                 dragX = dragOrigin?.left ?: 0
                 dragY = dragOrigin?.top ?: 0
                 picking = false
-                Log.i("ThumbFree", "down: state=${controller.state::class.simpleName} server=${ServerMode.isSet()}")
-                if (controller.state == State.Idle && ServerMode.isSet()) {
-                    scope.launch { Hub.refresh(everyMs = 2_000) } // fresh by the time the hold opens the list
-                    // Kept back: a tap, a drag or a hold (the computers) is known only later.
+                if (controller.state == State.Idle) {
+                    // Kept back: a tap, a double tap, a drag or a hold (the computers) is known only later.
                     heldDown = Triple(event.rawX, event.rawY, event.eventTime)
-                    main.postDelayed(openPicker, HOLD_TO_PICK_MS)
+                    if (ServerMode.isSet()) {
+                        scope.launch { Hub.refresh(everyMs = 2_000) } // fresh by the time the hold opens the list
+                        main.postDelayed(openPicker, HOLD_TO_PICK_MS)
+                    } else {
+                        main.postDelayed(openPicker, HOLD_TO_PICK_MS) // no computers: hands the hold to the bubble
+                    }
                 } else {
                     relay.down(event.rawX, event.rawY, event.eventTime)
                 }
@@ -1214,17 +1241,35 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
                 main.removeCallbacks(openPicker)
                 if (picking) {
                     picking = false
-                    heldDown = null
                     picks?.hideChoices()
-                    val names = Hub.devices
+                    val names = choices()
                     if (event.actionMasked == MotionEvent.ACTION_UP && picked in names.indices) {
-                        nextComputer = names[picked]
-                        startTake()
+                        // The last choice is the phone; any other a computer. It stays the target until another pick,
+                        // and the take this hold recorded goes there too.
+                        stickyComputer = if (picked == names.lastIndex) null else names[picked]
+                        takeId()?.let { id ->
+                            stickyComputer?.let { toComputer[id] = it } ?: toComputer.remove(id)
+                        }
+                        relay.up(event.eventTime) // the finger lifts where it picked, not on the bubble: no move first
+                    } else if (event.actionMasked == MotionEvent.ACTION_UP) {
+                        relay.up(event.eventTime) // the moves went to the choices, so the bubble never saw a drag
+                    } else {
+                        relay.hide()
                     }
+                    place()
+                    updateButtons()
+                    return true
+                }
+                val down = heldDown
+                if (down != null && event.actionMasked == MotionEvent.ACTION_UP) {
+                    // A quick tap: held back a moment, so a second tap can make it a double tap.
+                    heldDown = null
+                    pendingTap = down to event.eventTime
+                    main.postDelayed(replayTap, DOUBLE_TAP_MS)
                     place()
                     return true
                 }
-                if (heldDown != null) flushDown() // a quick tap: the bubble gets its down now, and its up below
+                if (down != null) flushDown()
                 if (event.actionMasked == MotionEvent.ACTION_UP) {
                     // A drag ends where the finger lifts: the input system can resample the last MOVE tens of pixels off.
                     relay.move(event.rawX, event.rawY, event.eventTime)
@@ -1236,6 +1281,45 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
             }
         }
         return true
+    }
+
+    /** The take in progress, arming or recording; null when idle. */
+    private fun takeId(): String? = when (val state = controller.state) {
+        is State.Arming -> state.id
+        is State.Recording -> state.id
+        else -> null
+    }
+
+    /** No second tap came: the held-back tap reaches the bubble, which starts or stops a take as a tap does. */
+    private fun replayTap() {
+        val (down, upAt) = pendingTap ?: return
+        pendingTap = null
+        relay?.down(down.first, down.second, down.third)
+        relay?.up(upAt)
+        place()
+    }
+
+    /** A double tap: shows or hides the buttons around the bubble. */
+    private fun toggleActive() {
+        active = !active
+        bubble?.haptic(android.view.HapticFeedbackConstants.CONFIRM)
+        updateButtons()
+    }
+
+    /** What a hold can slide to: the computers online, then the phone. */
+    private fun choices(): List<String> = Hub.devices + app.getString(io.github.kabrapratik28.thumbfree.R.string.handy_target_phone)
+
+    /** Backspace and Enter while active, and the tag that says where takes go, placed on the bubble as it is now. */
+    private fun updateButtons() {
+        val bubble = bubble
+        val circle = bubble?.circle()?.takeIf { bubble.shown }
+        val bounds = circle?.let { android.graphics.Rect(it[0], it[1], it[2], it[3]) }
+        if (active && bounds != null) picks?.showButtons(bounds, ::onEnterTap, ::onBackspaceTap) else picks?.hideButtons()
+        val takeComputer = (controller.state as? State.Recording)?.id?.let { toComputer[it] }
+        val computer = takeComputer ?: stickyComputer
+        // The live words take the tag's place beside the bubble while they show.
+        if (computer != null && bounds != null && previewUi == PreviewUi.Hidden) picks?.showTarget(computer, bounds)
+        else picks?.hideTarget()
     }
 
     private fun onTouchOutput(output: TouchOutput) {
@@ -1282,3 +1366,6 @@ interface TrialHost {
 
 /** How long a finger rests on the bubble before the owner's computers show. */
 private const val HOLD_TO_PICK_MS = 350L
+
+/** How long after a tap a second one makes a double tap; a single tap waits this long before it acts. */
+private const val DOUBLE_TAP_MS = 250L
