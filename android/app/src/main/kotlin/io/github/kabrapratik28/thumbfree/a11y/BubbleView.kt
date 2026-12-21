@@ -510,19 +510,27 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
             ui == BubbleUi.Hidden -> Unit
             grey != null -> drawGrey(grey, canvas, now)
             else -> {
-                idleArt.draw(canvas)
-                if (listening > 0f) drawWith(recordingArt, listening, canvas)
-                iconArt?.let { drawTargetIcon(it, canvas, 1f - stop) } // gives way to the stop mark
-                if (ui is BubbleUi.Recording) {
-                    ring.color = ink // on the yellow disc, between the key and the rim
-                    ring.alpha = (255 * listening).toInt()
-                    canvas.drawArc(ringBox, -90f, 360 * ui.level.coerceIn(0f, 1f), false, ring)
-                    ring.alpha = 255
+                // Palm leaf: a green disc; idle, three lime lines of writing; listening, lime bars that follow the
+                // voice, and a red ring outside a thin gap; working, a lime arc turning.
+                // Listening, the disc draws in by the rim's width and a thin gap: the red ring takes the bubble's edge,
+                // so the bubble keeps its size.
+                val u = 2 * radius / 68
+                leafFill.color = LEAF
+                canvas.drawCircle(center, center, radius - RIM_UNITS * u * listening, leafFill)
+                val recording = ui as? BubbleUi.Recording
+                if (listening < 1f) drawLines(LIME, 1f - listening, canvas)
+                if (listening > 0f) {
+                    // The stop mark (the next tap stops) takes the bars' place.
+                    drawBars(recording?.level ?: 0f, now, listening * (1f - stop), canvas)
+                    leafRing.color = RED
+                    leafRing.alpha = (255 * listening).toInt()
+                    leafRing.strokeWidth = RING_UNITS * u
+                    canvas.drawCircle(center, center, radius - RING_UNITS * u / 2, leafRing)
+                    leafRing.alpha = 255
                 }
-                // The stop mark: the next tap stops. On the pen's disc, a square of its own in the very centre.
-                if (stop > 0f) if (iconArt != null) drawStop(stop, canvas) else drawWith(stopArt, stop, canvas)
+                if (stop > 0f) drawStop(stop, canvas)
                 if (ui is BubbleUi.Processing) {
-                    ring.color = ink
+                    ring.color = LIME
                     canvas.drawArc(ringBox, now % 1_000 * 0.36f, 90f, false, ring)
                 }
             }
@@ -544,7 +552,14 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
     private fun drawGrey(grey: Grey, canvas: Canvas, now: Long) {
         val night = night()
         val moving = motion && greyMotion
-        greyArt.draw(canvas)
+        // Not ready: a white disc with the lines in grey.
+        leafFill.color = Color.WHITE
+        canvas.drawCircle(center, center, radius, leafFill)
+        leafRing.color = MUTED
+        leafRing.alpha = 255
+        leafRing.strokeWidth = radius * 4f / 68
+        canvas.drawCircle(center, center, radius - leafRing.strokeWidth / 2, leafRing)
+        drawLines(MUTED, 1f, canvas)
         greyRing.color = if (night) TRACK_DARK else TRACK
         canvas.drawArc(greyRingBox, 0f, 360f, false, greyRing)
         grey.progress?.let { progress ->
@@ -570,7 +585,7 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
     }
 
     /** The target's [icon] on the art's yellow, covering the art's mark. */
-    private val stopPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = ICON_INK }
+    private val stopPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = LIME }
     private val stopBox = android.graphics.RectF()
 
     private fun drawStop(alpha: Float, canvas: Canvas) {
@@ -578,6 +593,44 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
         stopBox.set(center - half, center - half, center + half, center + half)
         stopPaint.alpha = (255 * alpha.coerceIn(0f, 1f)).toInt()
         canvas.drawRoundRect(stopBox, half * 0.3f, half * 0.3f, stopPaint)
+    }
+
+    private val leafFill = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val leafRing = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val bar = android.graphics.RectF()
+
+    /** The idle mark: three rounded lines, the last one short, like a line of writing (68 units across the disc). */
+    private fun drawLines(color: Int, alpha: Float, canvas: Canvas) {
+        val u = 2 * radius / 68
+        leafFill.color = color
+        leafFill.alpha = (255 * alpha.coerceIn(0f, 1f)).toInt()
+        val left = center - 17 * u
+        var top = center - (3 * 7 + 2 * 5) * u / 2
+        for (w in floatArrayOf(34f, 34f, 20f)) {
+            bar.set(left, top, left + w * u, top + 7 * u)
+            canvas.drawRoundRect(bar, 3.5f * u, 3.5f * u, leafFill)
+            top += 12 * u
+        }
+        leafFill.alpha = 255
+    }
+
+    /** Listening: four lime bars, each moving with the voice's [level] on a beat of its own. */
+    private fun drawBars(level: Float, now: Long, alpha: Float, canvas: Canvas) {
+        val u = 2 * radius / 68
+        leafFill.color = LIME
+        leafFill.alpha = (255 * alpha.coerceIn(0f, 1f)).toInt()
+        val rest = floatArrayOf(14f, 29f, 20f, 11f)
+        val lift = level.coerceIn(0f, 1f)
+        val x0 = center - (4 * 6 + 3 * 5) * u / 2
+        for (i in rest.indices) {
+            val wave = if (motion) 0.5f + 0.5f * sin((now / 140f) + i * 1.7f) else 0.5f
+            val h = rest[i] * u * (0.55f + 0.45f * lift * (0.6f + 0.4f * wave)) + 4 * u * lift
+            val x = x0 + i * 11 * u
+            bar.set(x, center - h / 2, x + 6 * u, center + h / 2)
+            canvas.drawRoundRect(bar, 3 * u, 3 * u, leafFill)
+        }
+        leafFill.alpha = 255
+        if (alpha > 0f && motion) postInvalidateOnAnimation()
     }
 
     /** 1 at rest, a little less under the finger: the circle presses down. */
@@ -596,7 +649,7 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
     }
 
     /** The visible disc's diameter, in pixels: the controls' capsules are made as wide. */
-    val discPx: Int get() = (2 * radius).toInt() // the art's yellow disc, 200 of its 256 units
+    val discPx: Int get() = (2 * radius).toInt() // the visible disc, 200 of the art's 256 units
 
     private fun drawTargetIcon(icon: android.graphics.drawable.Drawable, canvas: Canvas, alpha: Float) {
         iconDisc.shader = android.graphics.LinearGradient(
@@ -681,6 +734,12 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
         private val DISC_TOP = Color.parseColor("#FFD35A") // drawable/bubble_idle.xml
         private val DISC_BOTTOM = Color.parseColor("#FFB61E")
         private val ICON_INK = Color.parseColor("#1F1B3A") // the art's mark
+        private val LEAF = Color.parseColor("#17573D")
+        private val LIME = Color.parseColor("#D3F36B")
+        private val RED = Color.parseColor("#E4453A")
+        private val MUTED = Color.parseColor("#4B6458")
+        private const val RING_UNITS = 5f // the red rim, of the disc's 68 units across
+        private const val RIM_UNITS = 8f // the rim and the gap inside it
         const val GREY = 0xFF9AA0A6.toInt()
         const val LINE = 0xFFDADCE0.toInt()
         // The panel's 2 dp line: ink at 20% on light; on dark, the app's dark surface, text, line and button colours.

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
@@ -62,7 +63,7 @@ fun HomeTab(
 ) {
     val still = animationsOff()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-        ScreenTitle(R.string.app_name)
+        BrandTitle()
         if (dictionaryHint) DictionaryHint(onDictionary, onHintDone)
         if (setup != null) {
             val state = when {
@@ -122,9 +123,19 @@ private fun TryBox() {
         singleLine = true,
         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Send),
         keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSend = { send() }, onDone = { send() }),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp),
+        colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = androidx.compose.ui.graphics.Color.White,
+            unfocusedContainerColor = androidx.compose.ui.graphics.Color.White,
+            unfocusedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
+            cursorColor = RecordingRed,
+        ),
     )
     for (line in sent) {
-        Card(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        Card(
+            Modifier.fillMaxWidth().padding(top = 8.dp, end = 72.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp),
+            colors = CardDefaults.cardColors(containerColor = androidx.compose.ui.graphics.Color.White),
+        ) {
             Text(line, Modifier.padding(horizontal = 16.dp, vertical = 12.dp), style = MaterialTheme.typography.bodyLarge)
         }
     }
@@ -140,13 +151,43 @@ private enum class HomeState { SETUP, CHECKING, READY }
 @Composable
 private fun ReadyCard(announce: Boolean) = Column {
     StatusLine(R.string.ui_ready, done = true, read = if (announce) stringResource(R.string.ui_ready_read) else null)
-    SectionLabel(R.string.ui_home_how)
-    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
+    // Palm leaf's hero: the green card with the one sentence on how, in lime.
+    Surface(
+        Modifier.fillMaxWidth().padding(top = 12.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+        color = MaterialTheme.colorScheme.primary,
+    ) {
         Text(
-            stringResource(R.string.ui_home_how_body), Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
-            style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface,
+            stringResource(R.string.ui_home_how_body), Modifier.padding(horizontal = 24.dp, vertical = 22.dp),
+            style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onPrimary,
         )
     }
+}
+
+/** The app's name beside its mark: a green pill holding a lime line, dot and line. */
+@Composable
+private fun BrandTitle() = androidx.compose.foundation.layout.Row(
+    Modifier.padding(start = 4.dp, top = 24.dp, bottom = 16.dp).semantics(mergeDescendants = true) { heading() },
+    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+) {
+    val lime = MaterialTheme.colorScheme.onPrimary
+    androidx.compose.foundation.layout.Box(
+        Modifier.size(width = 51.dp, height = 24.dp)
+            .background(MaterialTheme.colorScheme.primary, androidx.compose.foundation.shape.RoundedCornerShape(12.dp)),
+        contentAlignment = androidx.compose.ui.Alignment.Center,
+    ) {
+        androidx.compose.foundation.layout.Row(
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(3.dp),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        ) {
+            androidx.compose.foundation.layout.Box(Modifier.size(12.dp, 3.dp).background(lime, androidx.compose.foundation.shape.RoundedCornerShape(2.dp)))
+            androidx.compose.foundation.layout.Box(Modifier.size(6.dp).background(lime, androidx.compose.foundation.shape.CircleShape))
+            androidx.compose.foundation.layout.Box(Modifier.size(12.dp, 3.dp).background(lime, androidx.compose.foundation.shape.RoundedCornerShape(2.dp)))
+        }
+    }
+    Text(
+        stringResource(R.string.app_name), Modifier.padding(start = 10.dp),
+        style = MaterialTheme.typography.displaySmall.copy(fontSize = 34.sp, lineHeight = 38.sp),
+    )
 }
 
 /**

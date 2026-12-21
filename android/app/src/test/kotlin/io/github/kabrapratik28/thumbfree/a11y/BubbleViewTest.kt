@@ -62,11 +62,11 @@ class BubbleViewTest {
         view.render(BubbleUi.NotReady(SpeechWait.DOWNLOADING, 42))
 
         val panel = message(DOWNLOADING_42)
-        assertThat(panel.contentDescription.toString()).isEqualTo("ThumbFree. Your speech model is still downloading, 42 percent.")
+        assertThat(panel.contentDescription.toString()).isEqualTo("Lipi. Your speech model is still downloading, 42 percent.")
         assertThat(panel.accessibilityLiveRegion).isEqualTo(View.ACCESSIBILITY_LIVE_REGION_POLITE)
         // A tap can't start one now: the bubble says why, in the grey look's words, even before it is grey.
         assertThat(view.contentDescription.toString()).isEqualTo("Speech is downloading, 40 percent")
-        val open = buttons().single { it.text.toString() == "Open ThumbFree" }
+        val open = buttons().single { it.text.toString() == "Open Lipi" }
         // A small filled button in the app's ink, its words white: the thing to tap.
         assertThat((open.background as android.graphics.drawable.GradientDrawable).color!!.defaultColor).isEqualTo(INK_FACE)
         assertThat(open.currentTextColor).isEqualTo(Color.WHITE)
@@ -82,7 +82,7 @@ class BubbleViewTest {
         )
         for ((wait, text) in says) {
             view.render(BubbleUi.NotReady(wait, 0))
-            assertThat(message(text).contentDescription.toString()).isEqualTo("ThumbFree. $text")
+            assertThat(message(text).contentDescription.toString()).isEqualTo("Lipi. $text")
         }
         // The bubble says what its panel says: paused for a retry's pause, and stopped, as step 1 does, for a stop that
         // Try again picks up from.
@@ -386,25 +386,23 @@ class BubbleViewTest {
         view.style = BubbleStyle(BubbleStyle.Size.MEDIUM, 85)
         val c = view.sizePx / 2
         val dp = context.resources.displayMetrics.density
-        val ring = view.sizePx * 111 / 256 // the listening ring's radius in drawable/bubble_recording.xml
-        val key = c - (4 * dp).toInt() // on the key's face, just above the bubble's center
+        val ring = ringRadius() // the red ring, outside a thin gap round the green disc
         val locked = BubbleUi.Recording(0f, locked = true, 0)
 
-        val idle = draw(BubbleUi.Idle).getPixel(c, c + (17 * dp).toInt()) // the yellow disc below the key
+        val idle = draw(BubbleUi.Idle).getPixel(c, c + (17 * dp).toInt()) // the green disc below the lines
         assertThat(Color.alpha(idle)).isAtLeast(215)
         assertThat(Color.alpha(idle)).isAtMost(219)
         assertThat(Color.blue(idle)).isLessThan(100)
         val lockedArt = draw(locked)
-        assertThat(lockedArt.getPixel(c, key)).isEqualTo(Color.WHITE)
-        assertThat(lockedArt.getPixel(c, c + (6 * dp).toInt())).isNotEqualTo(Color.WHITE) // the mark stays on the key
+        assertThat(lockedArt.getPixel(c, c)).isEqualTo(LIME) // the stop mark, in the very centre
+        assertThat(lockedArt.getPixel(c, c + view.discPx / 4)).isEqualTo(LEAF) // and only there
         val unlocked = draw(BubbleUi.Recording(1f, locked = false, 0))
-        assertThat(unlocked.getPixel(c, key)).isNotEqualTo(Color.WHITE)
+        assertThat(unlocked.getPixel(c, c)).isEqualTo(LEAF) // between the middle bars: no stop mark
         assertThat(unlocked.getPixel(c + ring, c)).isEqualTo(RING)
-        assertThat(unlocked.getPixel(c + (16 * dp).toInt(), c)).isEqualTo(INK) // the level ring, full at level 1
 
         view.mirrored = true
         val mirrored = draw(locked)
-        assertThat(mirrored.getPixel(mirrored.width - c, key)).isEqualTo(Color.WHITE)
+        assertThat(mirrored.getPixel(mirrored.width - c, c)).isEqualTo(LIME)
         assertThat(mirrored.getPixel(mirrored.width - c + ring, c)).isEqualTo(RING)
     }
 
@@ -440,19 +438,19 @@ class BubbleViewTest {
         view.style = BubbleStyle(BubbleStyle.Size.MEDIUM, 85)
         val c = view.sizePx / 2
         val dp = context.resources.displayMetrics.density
-        val ring = view.sizePx * 111 / 256
-        val key = c - (4 * dp).toInt()
+        val ring = ringRadius()
+        val key = c
         val locked = BubbleUi.Recording(0f, locked = true, 0)
 
         val starting = draw(locked, settle = false)
         assertThat(starting.getPixel(c + ring, c)).isNotEqualTo(RING)
-        assertThat(starting.getPixel(c, key)).isNotEqualTo(Color.WHITE)
+        assertThat(starting.getPixel(c, key)).isNotEqualTo(LIME)
         ShadowSystemClock.advanceBy(Duration.ofMillis(110))
         val halfway = snapshot()
         assertThat(Color.red(halfway.getPixel(c + ring, c))).isGreaterThan(Color.red(starting.getPixel(c + ring, c)))
         val listening = draw(locked)
         assertThat(listening.getPixel(c + ring, c)).isEqualTo(RING)
-        assertThat(listening.getPixel(c, key)).isEqualTo(Color.WHITE)
+        assertThat(listening.getPixel(c, key)).isEqualTo(LIME)
 
         val stopping = draw(BubbleUi.Idle, settle = false)
         assertThat(stopping.getPixel(c + ring, c)).isEqualTo(RING) // still all there as it starts to go
@@ -492,6 +490,9 @@ class BubbleViewTest {
     }
 
     /** The view drawn in [ui]; [settle] lets its fades finish first, as they do within 220 ms. */
+    /** The listening ring's radius: the red rim on the disc's edge, 2.5 of its 68 units in (BubbleView). */
+    private fun ringRadius() = (view.discPx / 2f * (1f - 2.5f / 34f)).toInt()
+
     private fun draw(ui: BubbleUi, settle: Boolean = true): Bitmap {
         view.render(ui)
         if (settle) ShadowSystemClock.advanceBy(Duration.ofMillis(300))
@@ -523,8 +524,10 @@ class BubbleViewTest {
 
     private companion object {
         const val DOWNLOADING_42 = "Your speech model is still downloading (42%)."
-        const val RING = 0xFFFF3B30.toInt()
-        const val INK = 0xFF1F1B3A.toInt() // @color/brand_mark
+        const val RING = 0xFFE4453A.toInt()
+        const val LIME = 0xFFD3F36B.toInt()
+        const val LEAF = 0xFF17573D.toInt()
+        const val INK = 0xFF10291F.toInt() // @color/brand_mark
         const val INK_FACE = 0xFF39335F.toInt() // the buttons' ink (ui/Theme.kt)
     }
 }

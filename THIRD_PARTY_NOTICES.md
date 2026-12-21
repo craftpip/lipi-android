@@ -22,6 +22,7 @@ credits for what it ships in Settings > About > Open-source licenses and credits
 | AndroidX, Jetpack Compose, Material 3, WorkManager, Kotlin and kotlinx.coroutines | Gradle dependencies (`android/gradle/libs.versions.toml`) | Apache 2.0 |
 | LLVM libc++ from the Android NDK | `libc++_shared.so` in the APK | Apache 2.0 with LLVM Exceptions |
 | Start and stop sounds `marimba_start.wav` and `marimba_stop.wav` from [Handy](https://github.com/cjpais/Handy), made mono at 48 kHz | `android/app/src/main/res/raw/sound_marimba_*.wav` | MIT |
+| Fonts [Gabarito](https://github.com/naipefoundry/gabarito) (titles) and [Figtree](https://github.com/erikdkennedy/figtree) (text), variable TTFs from Google Fonts | `android/app/src/main/res/font/` | SIL OFL 1.1 |
 | Material icons, as path data | `android/app/src/main/kotlin/io/github/kabrapratik28/thumbfree/ui/Icons.kt` | Apache 2.0 |
 
 ### iOS

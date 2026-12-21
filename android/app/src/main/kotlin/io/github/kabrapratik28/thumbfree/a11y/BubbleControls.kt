@@ -55,7 +55,7 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
         bubble: Rect, disc: Int, opacity: Float, targets: List<Target>, current: String, withWrite: Boolean,
         onTarget: (String) -> Unit, onBackspace: () -> Unit, onWrite: () -> Unit, onEnter: () -> Unit,
     ) {
-        val fit = disc - 2 * px(PAD) // the capsules as wide as the bubble's visible disc
+        val fit = disc - 2 * px(PAD) // the capsules as wide as the bubble's visible disc, each button as tall
         if (fit > 0 && fit != cell) {
             // A new bubble size: build the capsules again at its width.
             listOfNotNull(top, bottom, flash).forEach { runCatching { windowManager.removeView(it) } }
@@ -157,17 +157,19 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
         val label = TextView(context).apply {
             this.text = text
             setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14f)
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(if (online) INK else DIM_OFF)
-            setPadding(px(12f), px(7f), px(12f), px(7f))
-            background = GradientDrawable().apply { cornerRadius = px(16f).toFloat(); setColor(SURFACE) }
-            elevation = px(6f).toFloat()
+            typeface = runCatching { context.resources.getFont(R.font.figtree) }.getOrNull()?.let { Typeface.create(it, 600, false) }
+                ?: Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            // Palm leaf's pill: lime on the deep green; an offline device's name in a quiet grey on white.
+            setTextColor(if (online) LIME else DIM)
+            setPadding(px(14f), px(8f), px(14f), px(8f))
+            background = GradientDrawable().apply { cornerRadius = px(18f).toFloat(); setColor(if (online) ACCENT else SURFACE) }
         }
         label.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
         val screenW = windowManager.currentWindowMetrics.bounds.width()
+        val sh = px(SHADOW)
         val onLeft = at.x + capsule.width / 2 > screenW / 2
-        val x = if (onLeft) at.x - px(8f) - label.measuredWidth else at.x + capsule.width + px(8f)
-        val y = at.y + px(PAD) + cell / 2 - label.measuredHeight / 2 // level with the icon
+        val x = if (onLeft) at.x + sh - px(8f) - label.measuredWidth else at.x + capsule.width - sh + px(8f)
+        val y = at.y + sh + px(PAD) + cell / 2 - label.measuredHeight / 2 // level with the icon
         add(label, x, y, touchable = false)
         flash = label
         capsule.postDelayed(hideFlash, 1_300)
@@ -177,13 +179,21 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
     private fun capsule() = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER_HORIZONTAL
-        setPadding(px(PAD), px(PAD), px(PAD), px(PAD))
-        minimumWidth = cell + 2 * px(PAD)
-        background = GradientDrawable().apply {
-            cornerRadius = (cell / 2 + px(PAD)).toFloat()
+        // A margin of SHADOW round the white capsule, inside the window, so its soft shadow isn't cut off.
+        val sh = px(SHADOW)
+        setPadding(px(PAD) + sh, px(PAD) + sh, px(PAD) + sh, px(PAD) + sh)
+        minimumWidth = cell + 2 * px(PAD) + 2 * sh
+        val radius = (cell / 2 + px(PAD)).toFloat()
+        background = android.graphics.drawable.InsetDrawable(GradientDrawable().apply {
+            cornerRadius = radius
             setColor(SURFACE)
+        }, sh)
+        elevation = px(5f).toFloat()
+        outlineProvider = object : android.view.ViewOutlineProvider() {
+            override fun getOutline(view: View, outline: android.graphics.Outline) {
+                outline.setRoundRect(sh, sh, view.width - sh, view.height - sh, radius)
+            }
         }
-        elevation = px(6f).toFloat()
     }
 
     /** A flat icon button: white line icon; under the finger a soft highlight, a small shrink and a key buzz. */
@@ -287,8 +297,9 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
         val w = capsule.measuredWidth
         val h = capsule.measuredHeight
         val screenW = windowManager.currentWindowMetrics.bounds.width()
-        val x = (bubble.centerX() - w / 2).coerceIn(px(4f), screenW - w - px(4f))
-        val y = if (above) bubble.top - px(GAP) - h else bubble.bottom + px(GAP)
+        val sh = px(SHADOW)
+        val x = (bubble.centerX() - w / 2).coerceIn(px(4f) - sh, screenW - w - px(4f) + sh)
+        val y = if (above) bubble.top - px(GAP) - h + sh else bubble.bottom + px(GAP) - sh
         val p = capsule.layoutParams as? LayoutParams ?: return
         if (p.x == x && p.y == y && p.alpha == opacity) return
         p.x = x
@@ -305,13 +316,15 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
     private companion object {
         const val BUTTON = 48f
         const val PAD = 4f
+        val LIME = Color.rgb(0xD3, 0xF3, 0x6B)
+        const val SHADOW = 10f // room for the capsule's shadow
         const val ICON = 22f // every control's glyph, the device's 2 dp less as its glyphs fill their box
         const val GAP = 8f
-        val SURFACE = Color.argb(214, 24, 25, 30)
-        val PRESSED = Color.argb(46, 255, 255, 255)
-        val INK = Color.argb(235, 255, 255, 255)
-        val DIM = Color.argb(170, 255, 255, 255)
-        val DIM_OFF = Color.argb(110, 255, 255, 255)
-        val ACCENT = Color.rgb(255, 200, 61) // the bubble's yellow
+        val SURFACE = Color.WHITE
+        val PRESSED = Color.rgb(0xDD, 0xEB, 0xDD)
+        val INK = Color.rgb(0x10, 0x29, 0x1F)
+        val DIM = Color.rgb(0x4B, 0x64, 0x58)
+        val DIM_OFF = Color.argb(120, 0x4B, 0x64, 0x58)
+        val ACCENT = Color.rgb(0x17, 0x57, 0x3D) // the bubble's green
     }
 }

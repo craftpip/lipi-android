@@ -134,11 +134,17 @@ data class SetupState(
 fun HomeScreen(tab: Tab, onTab: (Tab) -> Unit, snackbar: SnackbarHostState, content: @Composable (Tab) -> Unit) {
     Scaffold(
         bottomBar = {
-            NavigationBar {
+            NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest) {
                 for (each in Tab.entries) {
                     NavigationBarItem(
                         selected = each == tab,
                         onClick = { onTab(each) },
+                        // Palm leaf: the chosen tab is a green pill with a lime icon.
+                        colors = androidx.compose.material3.NavigationBarItemDefaults.colors(
+                            selectedIconColor = MaterialTheme.colorScheme.onPrimary,
+                            indicatorColor = MaterialTheme.colorScheme.primary,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                        ),
                         icon = { Icon(each.icon, contentDescription = null) }, // the label says it
                         // A whole word at any font size: the longest label (Dictionary) shrinks to fit a quarter of the
                         // bar at 200% instead of breaking in the middle.

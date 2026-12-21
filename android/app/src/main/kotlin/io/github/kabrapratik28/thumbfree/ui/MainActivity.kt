@@ -145,7 +145,11 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // targetSdk 35+ draws edge to edge; this also picks dark or light status bar icons to match the theme. Every
         // screen pads itself: under the status bar, accessibility marks text invisible and UiAutomator can't find it.
-        enableEdgeToEdge()
+        // Light bars always: the Palm leaf theme is light whatever the system says.
+        enableEdgeToEdge(
+            statusBarStyle = androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
+        )
         // A rotation keeps what was on screen; a first launch opens the welcome screens where they were left.
         val shown = savedInstanceState?.getInt(SHOWN_STEP, -1) ?: -1
         revisit = savedInstanceState?.getBoolean(REVISIT) ?: false

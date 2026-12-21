@@ -17,36 +17,39 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// The brand palette (docs/brand/common/README.md): sunflower yellows, the key's ink, recording red.
-internal val SunflowerLight = Color(0xFFFFD35A)
-internal val Sunflower = Color(0xFFFFC83D)
-internal val Ink = Color(0xFF1F1B3A)
-private val InkFace = Color(0xFF39335F)
-val RecordingRed = Color(0xFFFF3B30)
+// The Palm leaf palette (light): a pale leaf ground, white surfaces, deep green accent with lime on it, leaf ink.
+internal val Lime = Color(0xFFD3F36B)
+internal val Leaf = Color(0xFF17573D)
+internal val SunflowerLight = Lime // older names, kept for the art that uses them
+internal val Sunflower = Lime
+internal val Ink = Color(0xFF10291F)
+private val Muted = Color(0xFF4B6458)
+private val Ground = Color(0xFFEDF4EC)
+val RecordingRed = Color(0xFFE4453A)
+private val InkFace = Color(0xFF39335F) // the dark scheme's
 
-// Light: warm paper, ink text and buttons, sunflower accents (the selected tab, cards that ask for attention).
+// Light: leaf ground, white cards, the green accent for buttons and the chosen tab, lime text on green.
 private val LightColors = lightColorScheme(
-    primary = InkFace, onPrimary = Color.White,
-    primaryContainer = SunflowerLight, onPrimaryContainer = Ink,
-    inversePrimary = Sunflower,
-    secondary = Color(0xFF7A5A00), onSecondary = Color.White,
-    secondaryContainer = SunflowerLight, onSecondaryContainer = Ink,
-    tertiary = Color(0xFF7A5A00), onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFFFE9B0), onTertiaryContainer = Ink,
-    background = Color(0xFFFFFBF5), onBackground = Ink,
-    surface = Color(0xFFFFFBF5), onSurface = Ink,
-    surfaceVariant = Color(0xFFF3E9D7), onSurfaceVariant = Color(0xFF4E4966),
-    surfaceTint = InkFace,
-    surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFFFF6E8),
-    surfaceContainer = Color(0xFFFCF1DE), surfaceContainerHigh = Color(0xFFF7EBD6),
-    surfaceContainerHighest = Color(0xFFF1E5CF),
-    inverseSurface = Color(0xFF2F2B4A), inverseOnSurface = Color(0xFFF5F1FF),
-    outline = Color(0xFF7C7791), outlineVariant = Color(0xFFDDD3C1),
-    error = Color(0xFFBA1A1A), onError = Color.White,
+    primary = Leaf, onPrimary = Lime,
+    primaryContainer = Leaf, onPrimaryContainer = Lime,
+    inversePrimary = Lime,
+    secondary = Color(0xFF17704A), onSecondary = Color.White,
+    secondaryContainer = Color(0xFFA9CBB1), onSecondaryContainer = Ink,
+    tertiary = Color(0xFF17704A), onTertiary = Color.White,
+    tertiaryContainer = Color(0xFFDDEBDD), onTertiaryContainer = Ink,
+    background = Ground, onBackground = Ink,
+    surface = Ground, onSurface = Ink,
+    surfaceVariant = Color(0xFFDDEBDD), onSurfaceVariant = Muted,
+    surfaceTint = Color.Transparent,
+    surfaceContainerLowest = Color.White, surfaceContainerLow = Color.White,
+    surfaceContainer = Color(0xFFF6FAF5), surfaceContainerHigh = Color(0xFFE6EFE5),
+    surfaceContainerHighest = Color(0xFFD2E0D3),
+    inverseSurface = Ink, inverseOnSurface = Ground,
+    outline = Color(0xFF6E8579), outlineVariant = Color(0xFFD2E0D3),
+    error = Color(0xFFB3261E), onError = Color.White,
     errorContainer = Color(0xFFFFDAD6), onErrorContainer = Color(0xFF410002),
 )
 
-// Dark: the key's ink as the surfaces, sunflower buttons with ink text, the key's top face for containers.
 private val DarkColors = darkColorScheme(
     primary = Sunflower, onPrimary = Ink,
     primaryContainer = InkFace, onPrimaryContainer = SunflowerLight,
@@ -68,27 +71,55 @@ private val DarkColors = darkColorScheme(
     errorContainer = Color(0xFF93000A), onErrorContainer = Color(0xFFFFDAD6),
 )
 
+// Gabarito for titles, Figtree for everything you read (both SIL OFL, res/font).
+private fun variable(res: Int, weight: Int) = androidx.compose.ui.text.font.Font(
+    res, FontWeight(weight), variationSettings = androidx.compose.ui.text.font.FontVariation.Settings(
+        androidx.compose.ui.text.font.FontVariation.weight(weight),
+    ),
+)
+private val Gabarito = androidx.compose.ui.text.font.FontFamily(
+    variable(io.github.kabrapratik28.thumbfree.R.font.gabarito, 500),
+    variable(io.github.kabrapratik28.thumbfree.R.font.gabarito, 600),
+    variable(io.github.kabrapratik28.thumbfree.R.font.gabarito, 700),
+)
+private val Figtree = androidx.compose.ui.text.font.FontFamily(
+    variable(io.github.kabrapratik28.thumbfree.R.font.figtree, 400),
+    variable(io.github.kabrapratik28.thumbfree.R.font.figtree, 500),
+    variable(io.github.kabrapratik28.thumbfree.R.font.figtree, 600),
+    variable(io.github.kabrapratik28.thumbfree.R.font.figtree, 700),
+)
+
 private val TypeScale = Typography().run {
     copy(
-        headlineMedium = headlineMedium.copy(fontWeight = FontWeight.SemiBold, lineHeight = 34.sp), // 28/34: titles and headings
-        headlineSmall = headlineSmall.copy(fontWeight = FontWeight.SemiBold),
-        titleLarge = titleLarge.copy(fontWeight = FontWeight.SemiBold),
-        titleMedium = titleMedium.copy(fontWeight = FontWeight.SemiBold),
-        labelLarge = labelLarge.copy(fontWeight = FontWeight.SemiBold),
+        displayLarge = displayLarge.copy(fontFamily = Gabarito, fontWeight = FontWeight.SemiBold),
+        displayMedium = displayMedium.copy(fontFamily = Gabarito, fontWeight = FontWeight.SemiBold),
+        displaySmall = displaySmall.copy(fontFamily = Gabarito, fontWeight = FontWeight.SemiBold),
+        headlineLarge = headlineLarge.copy(fontFamily = Gabarito, fontWeight = FontWeight.SemiBold),
+        headlineMedium = headlineMedium.copy(fontFamily = Gabarito, fontWeight = FontWeight.SemiBold, lineHeight = 34.sp), // 28/34: titles and headings
+        headlineSmall = headlineSmall.copy(fontFamily = Gabarito, fontWeight = FontWeight.SemiBold),
+        titleLarge = titleLarge.copy(fontFamily = Gabarito, fontWeight = FontWeight.SemiBold),
+        titleMedium = titleMedium.copy(fontFamily = Gabarito, fontWeight = FontWeight.SemiBold),
+        titleSmall = titleSmall.copy(fontFamily = Figtree, fontWeight = FontWeight.SemiBold),
+        bodyLarge = bodyLarge.copy(fontFamily = Figtree),
+        bodyMedium = bodyMedium.copy(fontFamily = Figtree),
+        bodySmall = bodySmall.copy(fontFamily = Figtree),
+        labelLarge = labelLarge.copy(fontFamily = Figtree, fontWeight = FontWeight.SemiBold),
+        labelMedium = labelMedium.copy(fontFamily = Figtree, fontWeight = FontWeight.SemiBold),
+        labelSmall = labelSmall.copy(fontFamily = Figtree, fontWeight = FontWeight.SemiBold),
     )
 }
 
 // Rounded like the key in the icon: cards 20 dp, small parts 12 dp.
 private val ShapeScale = Shapes(
     small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(20.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(22.dp),
     extraLarge = RoundedCornerShape(28.dp),
 )
 
-/** Follows the system's dark theme setting, and its animator scale for every animation below (LocalMotionPolicy). */
+/** The light Palm leaf theme (the dark scheme stays for later), and the system's animator scale for every animation below (LocalMotionPolicy). */
 @Composable
-fun AppTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) =
+fun AppTheme(dark: Boolean = false, content: @Composable () -> Unit) =
     MaterialTheme(if (dark) DarkColors else LightColors, ShapeScale, TypeScale) { ProvideMotion(content) }
 
 private val ColorScheme.dark get() = background.luminance() < 0.5f

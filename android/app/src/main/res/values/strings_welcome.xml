@@ -64,7 +64,7 @@
     <string name="welcome_listening">Listening</string>
     <!-- Step 2: the try. The label over the bubble until its first tap, then what to do, and how it went. -->
     <string name="welcome_tap_label">Tap</string>
-    <string name="welcome_try_tap">Tap the yellow bubble.</string>
+    <string name="welcome_try_tap">Tap the green bubble.</string>
     <string name="welcome_try_speak">Speak now.</string>
     <!-- While it listens, a line to say (English until the translation round), in a card TalkBack hears as one label, and
          how to finish. %1$s is the line. -->
@@ -114,7 +114,7 @@
 
     <!-- Step 4: all set once everything works; else what a take still needs, one thing at a time. -->
     <string name="welcome_all_set">You\'re all set.</string>
-    <string name="welcome_all_set_body">In any app, tap where you type. Tap the yellow bubble, speak, then tap it again.</string>
+    <string name="welcome_all_set_body">In any app, tap where you type. Tap the green bubble, speak, then tap it again.</string>
     <string name="welcome_turn_on_bubble">Turn on the bubble</string>
     <!-- While the speech model isn't usable (the model was changed or deleted since step 1): the heading, a line under it
          and the remedy; %1$d in the picture's description is a percentage. -->

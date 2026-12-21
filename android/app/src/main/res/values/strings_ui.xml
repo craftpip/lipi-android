@@ -41,7 +41,7 @@
     <string name="ui_ready">Ready · works offline</string>
     <string name="ui_home_how">How to use it</string>
     <!-- Home's one sentence on how to use it, once ready, and what TalkBack hears when Home turns ready while it shows. -->
-    <string name="ui_home_how_body">Tap where you type in any app. Tap the yellow bubble, speak, then tap it again.</string>
+    <string name="ui_home_how_body">Tap where you type in any app. Tap the green bubble, speak, then tap it again.</string>
     <string name="ui_ready_read">Ready. Works offline.</string>
     <string name="ui_try_title">Try it here</string>
     <string name="ui_try_hint">Tap the bubble and speak, then press Enter</string>
