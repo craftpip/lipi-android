@@ -332,7 +332,9 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
     private var nextComputer: String? = null      // the computer the next take is typed on; null for the phone
     // Where takes go until another is picked: a computer, or null for the phone. With a computer the bubble shows
     // everywhere, not only on text boxes.
-    private var stickyComputer: String? = null
+    private var stickyComputer: String?
+        get() = AppGraph.settings.handyTarget.ifEmpty { null }
+        set(value) { AppGraph.settings.handyTarget = value.orEmpty() }
     // Active (a double tap switches): Backspace and Enter show around the bubble all the time.
     private var active = false
     private var pendingTap: Pair<Triple<Float, Float, Long>, Long>? = null // a tap held back to tell it from a double tap
@@ -661,6 +663,7 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
 
     /** The Enter button: stops the take, types it with an Enter after it, and listens again. */
     private fun onEnterTap() {
+        Log.i("ThumbFree", "button: enter, state=${controller.state::class.simpleName}, target=${if (stickyComputer != null) "computer" else "phone"}")
         val recording = controller.state as? State.Recording
         if (recording != null) {
             enterAfter += recording.id
@@ -677,6 +680,7 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
 
     /** The Write button: types what was said so far and listens again. Nothing while not listening. */
     private fun onWriteTap() {
+        Log.i("ThumbFree", "button: write, state=${controller.state::class.simpleName}, target=${if (stickyComputer != null) "computer" else "phone"}")
         val recording = controller.state as? State.Recording ?: return
         writeAfter += recording.id
         controller.onTouch(TouchOutput.Press) // a tap stops a take that listens until the next tap
@@ -684,6 +688,7 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
 
     /** The Backspace button: deletes the last word where takes go, the phone's field or the computer's. */
     private fun onBackspaceTap() {
+        Log.i("ThumbFree", "button: backspace, state=${controller.state::class.simpleName}, target=${if (stickyComputer != null) "computer" else "phone"}")
         val computer = (controller.state as? State.Recording)?.id?.let { toComputer[it] } ?: stickyComputer
         scope.launch {
             if (computer != null) Hub.deleteWord(computer)
@@ -1340,6 +1345,7 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
                 dragY = origin.top + output.dy.roundToInt()
                 bubble?.move(dragX, dragY)
                 shownAt = null
+                updateButtons() // the controls ride along with the circle
             }
             // It stays where it is let go, kept on screen and above the keyboard, and at the nearer edge with Snap to
             // screen edge; the UP's placement puts it there. Settings > Bubble hears of it for its Reset position.

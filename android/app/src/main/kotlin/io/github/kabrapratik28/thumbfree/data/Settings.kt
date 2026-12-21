@@ -167,6 +167,11 @@ class Settings(private val prefs: SharedPreferences) {
         get() = prefs.getString("handy_server_key", null).orEmpty()
         set(value) = prefs.edit().putString("handy_server_key", value).apply()
 
+    /** Key "handy_target": the computer takes go to, by its name on the Handy server; empty for the phone. */
+    var handyTarget: String
+        get() = prefs.getString("handy_target", null).orEmpty()
+        set(value) = prefs.edit().putString("handy_target", value).apply()
+
     companion object {
         /**
          * Off: an experimental feature (since 2026-09-27). The code and its tests stay; the app doesn't offer it, since
