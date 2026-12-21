@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The bubble at rest, Palm leaf: a deep green disc with three lime lines of writing (Settings' preview, About). -->
+<!-- The bubble at rest, Palm leaf: a deep green disc with the lime pencil (Settings' preview, About). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="48dp" android:height="48dp" android:viewportWidth="256" android:viewportHeight="256">
     <path android:fillColor="#17573D" android:pathData="M28,128a100,100 0 1,0 200,0a100,100 0 1,0 -200,0z"/>
-    <path android:fillColor="#D3F36B" android:pathData="M88.29,82.41h79.41a10.29,10.29 0 0 1 0,20.59h-79.41a10.29,10.29 0 0 1 0,-20.59zM88.29,117.71h79.41a10.29,10.29 0 0 1 0,20.59h-79.41a10.29,10.29 0 0 1 0,-20.59zM88.29,153.00h38.24a10.29,10.29 0 0 1 0,20.59h-38.24a10.29,10.29 0 0 1 0,-20.59z"/>
+    <group android:translateX="78" android:translateY="78" android:scaleX="4.1667" android:scaleY="4.1667">
+        <path android:fillColor="#D3F36B" android:pathData="M3,17.25V21h3.75L17.81,9.94l-3.75,-3.75L3,17.25zM20.71,7.04c0.39,-0.39 0.39,-1.02 0,-1.41l-2.34,-2.34c-0.39,-0.39 -1.02,-0.39 -1.41,0l-1.83,1.83 3.75,3.75 1.83,-1.83z"/>
+    </group>
 </vector>

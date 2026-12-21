@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The bubble while listening, Palm leaf, drawn as BubbleView draws it: the idle green disc at full size with four lime
-     bars, and a red ring outside it past a thin gap. -->
+<!-- The bubble while listening, Palm leaf, drawn as BubbleView draws it: the idle green disc at full size with the lime
+     pencil, and a red ring outside it past a thin gap. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="48dp" android:height="48dp" android:viewportWidth="256" android:viewportHeight="256">
     <path android:fillColor="#00000000" android:strokeColor="#E4453A" android:strokeWidth="11.76" android:pathData="M13.29,128a114.71,114.71 0 1,0 229.41,0a114.71,114.71 0 1,0 -229.41,0z"/>
     <path android:fillColor="#17573D" android:pathData="M28.00,128a100.00,100.00 0 1,0 200.00,0a100.00,100.00 0 1,0 -200.00,0z"/>
-    <path android:fillColor="#D3F36B" android:pathData="M79.47,107.41h0.00a8.82,8.82 0 0 1 8.82,8.82v23.53a8.82,8.82 0 0 1 -8.82,8.82h-0.00a8.82,8.82 0 0 1 -8.82,-8.82v-23.53a8.82,8.82 0 0 1 8.82,-8.82zM111.82,85.35h0.00a8.82,8.82 0 0 1 8.82,8.82v67.65a8.82,8.82 0 0 1 -8.82,8.82h-0.00a8.82,8.82 0 0 1 -8.82,-8.82v-67.65a8.82,8.82 0 0 1 8.82,-8.82zM144.18,98.59h0.00a8.82,8.82 0 0 1 8.82,8.82v41.18a8.82,8.82 0 0 1 -8.82,8.82h-0.00a8.82,8.82 0 0 1 -8.82,-8.82v-41.18a8.82,8.82 0 0 1 8.82,-8.82zM176.53,111.82h0.00a8.82,8.82 0 0 1 8.82,8.82v14.71a8.82,8.82 0 0 1 -8.82,8.82h-0.00a8.82,8.82 0 0 1 -8.82,-8.82v-14.71a8.82,8.82 0 0 1 8.82,-8.82z"/>
+    <group android:translateX="78" android:translateY="78" android:scaleX="4.1667" android:scaleY="4.1667">
+        <path android:fillColor="#D3F36B" android:pathData="M3,17.25V21h3.75L17.81,9.94l-3.75,-3.75L3,17.25zM20.71,7.04c0.39,-0.39 0.39,-1.02 0,-1.41l-2.34,-2.34c-0.39,-0.39 -1.02,-0.39 -1.41,0l-1.83,1.83 3.75,3.75 1.83,-1.83z"/>
+    </group>
 </vector>

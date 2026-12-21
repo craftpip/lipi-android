@@ -514,11 +514,15 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
                 // voice, and a red ring outside a thin gap; working, a lime arc turning.
                 leafFill.color = LEAF
                 canvas.drawCircle(center, center, radius, leafFill)
-                val recording = ui as? BubbleUi.Recording
-                if (listening < 1f) drawLines(LIME, 1f - listening, canvas)
+                // The pencil alone, in lime; the stop mark (the next tap stops) takes its place.
+                iconArt?.let { pen ->
+                    val half = radius * 0.5f
+                    pen.setTint(LIME)
+                    pen.setBounds((center - half).toInt(), (center - half).toInt(), (center + half).toInt(), (center + half).toInt())
+                    pen.alpha = (255 * (1f - stop).coerceIn(0f, 1f)).toInt()
+                    if (stop < 1f) pen.draw(canvas)
+                }
                 if (listening > 0f) {
-                    // The stop mark (the next tap stops) takes the bars' place.
-                    drawBars(recording?.level ?: 0f, now, listening * (1f - stop), canvas)
                     leafRing.color = RED
                     leafRing.alpha = (255 * listening).toInt()
                     // Outside the disc, past a thin gap (drawable/bubble_recording.xml draws the same for Settings).
@@ -610,25 +614,6 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
             top += 12 * u
         }
         leafFill.alpha = 255
-    }
-
-    /** Listening: four lime bars, each moving with the voice's [level] on a beat of its own. */
-    private fun drawBars(level: Float, now: Long, alpha: Float, canvas: Canvas) {
-        val u = 2 * radius / 68
-        leafFill.color = LIME
-        leafFill.alpha = (255 * alpha.coerceIn(0f, 1f)).toInt()
-        val rest = floatArrayOf(14f, 29f, 20f, 11f)
-        val lift = level.coerceIn(0f, 1f)
-        val x0 = center - (4 * 6 + 3 * 5) * u / 2
-        for (i in rest.indices) {
-            val wave = if (motion) 0.5f + 0.5f * sin((now / 140f) + i * 1.7f) else 0.5f
-            val h = rest[i] * u * (0.55f + 0.45f * lift * (0.6f + 0.4f * wave)) + 4 * u * lift
-            val x = x0 + i * 11 * u
-            bar.set(x, center - h / 2, x + 6 * u, center + h / 2)
-            canvas.drawRoundRect(bar, 3 * u, 3 * u, leafFill)
-        }
-        leafFill.alpha = 255
-        if (alpha > 0f && motion) postInvalidateOnAnimation()
     }
 
     /** 1 at rest, a little less under the finger: the circle presses down. */
