@@ -490,8 +490,8 @@ class BubbleViewTest {
     }
 
     /** The view drawn in [ui]; [settle] lets its fades finish first, as they do within 220 ms. */
-    /** The listening ring's radius: the red rim on the disc's edge, 2.5 of its 68 units in (BubbleView). */
-    private fun ringRadius() = (view.discPx / 2f * (1f - 2.5f / 34f)).toInt()
+    /** The listening ring's radius: outside the disc, 10 of its 34-unit radius past the edge (BubbleView). */
+    private fun ringRadius() = (view.discPx / 2f * (1f + 10f / 68f)).toInt()
 
     private fun draw(ui: BubbleUi, settle: Boolean = true): Bitmap {
         view.render(ui)

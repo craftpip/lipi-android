@@ -512,11 +512,8 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
             else -> {
                 // Palm leaf: a green disc; idle, three lime lines of writing; listening, lime bars that follow the
                 // voice, and a red ring outside a thin gap; working, a lime arc turning.
-                // Listening, the disc draws in by the rim's width and a thin gap: the red ring takes the bubble's edge,
-                // so the bubble keeps its size.
-                val u = 2 * radius / 68
                 leafFill.color = LEAF
-                canvas.drawCircle(center, center, radius - RIM_UNITS * u * listening, leafFill)
+                canvas.drawCircle(center, center, radius, leafFill)
                 val recording = ui as? BubbleUi.Recording
                 if (listening < 1f) drawLines(LIME, 1f - listening, canvas)
                 if (listening > 0f) {
@@ -524,8 +521,9 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
                     drawBars(recording?.level ?: 0f, now, listening * (1f - stop), canvas)
                     leafRing.color = RED
                     leafRing.alpha = (255 * listening).toInt()
-                    leafRing.strokeWidth = RING_UNITS * u
-                    canvas.drawCircle(center, center, radius - RING_UNITS * u / 2, leafRing)
+                    // Outside the disc, past a thin gap (drawable/bubble_recording.xml draws the same for Settings).
+                    leafRing.strokeWidth = radius * 8f / 68
+                    canvas.drawCircle(center, center, radius * (1f + 10f / 68), leafRing)
                     leafRing.alpha = 255
                 }
                 if (stop > 0f) drawStop(stop, canvas)
@@ -738,8 +736,6 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
         private val LIME = Color.parseColor("#D3F36B")
         private val RED = Color.parseColor("#E4453A")
         private val MUTED = Color.parseColor("#4B6458")
-        private const val RING_UNITS = 5f // the red rim, of the disc's 68 units across
-        private const val RIM_UNITS = 8f // the rim and the gap inside it
         const val GREY = 0xFF9AA0A6.toInt()
         const val LINE = 0xFFDADCE0.toInt()
         // The panel's 2 dp line: ink at 20% on light; on dark, the app's dark surface, text, line and button colours.
