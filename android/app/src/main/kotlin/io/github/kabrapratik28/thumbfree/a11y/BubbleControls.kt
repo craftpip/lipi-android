@@ -127,7 +127,7 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
         mark.visibility = if (target.online) View.GONE else View.VISIBLE
         if (row.tag == null) {
             row.tag = true
-            val glow = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.TRANSPARENT) }
+            val glow = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(CIRCLE) }
             row.background = glow // the whole button lights, edge to edge
             dragOrPress(row, glow)
         }
@@ -194,7 +194,7 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
     /** A flat icon button: white line icon; under the finger a soft highlight, a small shrink and a key buzz. */
     private fun icon(drawable: Int, description: String, action: () -> Unit): View {
         // The press highlight: a 40 dp circle in the middle, clear of the capsule's edges.
-        val glow = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.TRANSPARENT) }
+        val glow = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(CIRCLE) }
         val frame = FrameLayout(context).apply {
             contentDescription = description
             background = glow // the whole button lights, edge to edge
@@ -226,7 +226,7 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
         var downY = 0f
         var dragging = false
         fun release(v: View) {
-            glow?.setColor(Color.TRANSPARENT)
+            glow?.setColor(CIRCLE)
             v.animate().scaleX(1f).scaleY(1f).setDuration(160).setInterpolator(OvershootInterpolator(2f)).start()
         }
         view.setOnTouchListener { v, event ->
@@ -310,14 +310,15 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
 
     private companion object {
         const val BUTTON = 48f
-        const val PAD = 4f
+        const val PAD = 0f // no ring round the buttons: each one is a full circle, edge to edge in its capsule
         val LIME = Color.rgb(0xD3, 0xF3, 0x6B)
         const val SHADOW = 10f // room for the capsule's shadow
         const val ICON = 22f // every control's glyph, the device's 2 dp less as its glyphs fill their box
         const val GAP = 8f
         // Set apart from the bubble: the theme's dark ink, the bubble's lime for the glyphs, a green under the finger.
         val SURFACE = Color.rgb(0x10, 0x29, 0x1F)
-        val PRESSED = Color.rgb(0x1E, 0x4A, 0x37)
+        val CIRCLE = Color.rgb(0x1B, 0x3D, 0x2F) // each button's own circle in the capsule, a step lighter than it
+        val PRESSED = Color.rgb(0x2A, 0x5E, 0x47)
         val INK = Color.rgb(0xD3, 0xF3, 0x6B)
         val DIM = Color.argb(170, 0xD3, 0xF3, 0x6B)
         val DIM_OFF = Color.argb(100, 0xD3, 0xF3, 0x6B)
