@@ -1,0 +1,215 @@
+package io.github.kabrapratik28.thumbfree.a11y
+
+import android.animation.LayoutTransition
+import android.content.Context
+import android.graphics.Color
+import android.graphics.PixelFormat
+import android.graphics.Rect
+import android.graphics.Typeface
+import android.util.TypedValue
+import android.graphics.drawable.GradientDrawable
+import android.view.Gravity
+import android.view.HapticFeedbackConstants
+import android.view.MotionEvent
+import android.view.View
+import android.view.WindowManager
+import android.view.WindowManager.LayoutParams
+import android.view.animation.DecelerateInterpolator
+import android.view.animation.OvershootInterpolator
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import io.github.kabrapratik28.thumbfree.R
+
+/**
+ * The bubble's controls while it is active, on one rail through the circle's centre: above it a capsule with the
+ * target's label (a tap switches) and Backspace, below it a capsule with Write (infinite mode only) and Enter. Two overlay windows of the
+ * accessibility service, moved as one with the bubble; they never take focus.
+ */
+class BubbleControls(private val context: Context, private val windowManager: WindowManager) {
+    private val density = context.resources.displayMetrics.density
+    private fun px(dp: Float) = (dp * density).toInt()
+
+    /** The targets the switch offers: a key and a short label each, in order. */
+    data class Target(val key: String, val label: String)
+
+    private var top: LinearLayout? = null
+    private var bottom: LinearLayout? = null
+    private var switch: LinearLayout? = null
+    private var write: View? = null
+    private var shownTargets: List<Target> = emptyList()
+    private var shownCurrent: String? = null
+
+    /** How far below the circle the lower capsule reaches, for the bubble to keep clear of the keyboard. */
+    val belowPx: Int get() = px(GAP + 2 * BUTTON + 2 * PAD)
+
+    /**
+     * Shows the controls on [bubble] (the circle, screen pixels), or moves them there. [targets] fill the switch
+     * (none: no switch), [current] lit; Write shows only [withWrite].
+     */
+    fun show(
+        bubble: Rect, targets: List<Target>, current: String, withWrite: Boolean,
+        onTarget: (String) -> Unit, onBackspace: () -> Unit, onWrite: () -> Unit, onEnter: () -> Unit,
+    ) {
+        val upper = top ?: capsule().also { capsule ->
+            switch = LinearLayout(context).apply { gravity = Gravity.CENTER }
+            capsule.addView(switch, LinearLayout.LayoutParams(px(BUTTON), LinearLayout.LayoutParams.WRAP_CONTENT))
+            capsule.addView(icon(R.drawable.ic_ctl_backspace, "Delete word", onBackspace))
+            add(capsule)
+            top = capsule
+        }
+        if (targets != shownTargets || current != shownCurrent) fillSwitch(targets, current, onTarget)
+        switch?.visibility = if (targets.size > 1) View.VISIBLE else View.GONE
+
+        val lower = bottom ?: capsule().also { capsule ->
+            capsule.layoutTransition = LayoutTransition().apply { setDuration(180) }
+            write = icon(R.drawable.ic_ctl_write, "Write", onWrite)
+            capsule.addView(write)
+            capsule.addView(icon(R.drawable.ic_ctl_enter, "Enter", onEnter))
+            add(capsule)
+            bottom = capsule
+        }
+        // Without Write, Enter moves up into its place, and the capsule shrinks with it.
+        write?.visibility = if (withWrite) View.VISIBLE else View.GONE
+
+        place(upper, bubble, above = true)
+        place(lower, bubble, above = false)
+    }
+
+    fun hide() {
+        listOfNotNull(top, bottom).forEach(::vanish)
+        top = null
+        bottom = null
+        switch = null
+        write = null
+        shownTargets = emptyList()
+        shownCurrent = null
+    }
+
+    /** The switch: the current target's label alone; a tap moves to the next target, and the new label fades in. */
+    private fun fillSwitch(targets: List<Target>, current: String, onTarget: (String) -> Unit) {
+        val row = switch ?: return
+        val changed = shownCurrent != null && shownCurrent != current
+        shownTargets = targets
+        shownCurrent = current
+        val label = (row.getChildAt(0) as? TextView) ?: TextView(context).apply {
+            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11f) // fixed: the phone's font scale must not widen the rail
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(ACCENT)
+            gravity = Gravity.CENTER
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            maxWidth = px(BUTTON + 4)
+            setPadding(px(4f), px(6f), px(4f), px(4f))
+            row.addView(this)
+        }
+        label.text = targets.firstOrNull { it.key == current }?.label ?: current
+        label.setOnClickListener {
+            it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            val keys = shownTargets.map(Target::key)
+            onTarget(keys[(keys.indexOf(shownCurrent) + 1).mod(keys.size)])
+        }
+        if (changed) {
+            label.alpha = 0f
+            label.translationY = px(4f).toFloat()
+            label.animate().alpha(1f).translationY(0f).setDuration(160).start()
+        }
+    }
+
+    /** A dark, slightly clear vertical capsule. */
+    private fun capsule() = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER_HORIZONTAL
+        setPadding(px(PAD), px(PAD), px(PAD), px(PAD))
+        background = GradientDrawable().apply {
+            cornerRadius = px(24f).toFloat()
+            setColor(SURFACE)
+            setStroke(px(0.75f), EDGE)
+        }
+        elevation = px(6f).toFloat()
+    }
+
+    /** A flat icon button: white line icon; under the finger a soft highlight, a small shrink and a key buzz. */
+    private fun icon(drawable: Int, description: String, action: () -> Unit): View {
+        // The press highlight: a 36 dp circle in the middle, clear of the capsule's edges.
+        val glow = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.TRANSPARENT) }
+        val frame = FrameLayout(context).apply {
+            contentDescription = description
+            background = android.graphics.drawable.InsetDrawable(glow, px((BUTTON - 36f) / 2))
+            isHapticFeedbackEnabled = true
+            addView(ImageView(context).apply {
+                setImageDrawable(context.getDrawable(drawable)!!.mutate().apply { setTint(INK) })
+            }, FrameLayout.LayoutParams(px(22f), px(22f), Gravity.CENTER))
+        }
+        frame.setOnTouchListener { v, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    glow.setColor(PRESSED)
+                    v.animate().scaleX(0.88f).scaleY(0.88f).setDuration(70).start()
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    glow.setColor(Color.TRANSPARENT)
+                    v.animate().scaleX(1f).scaleY(1f).setDuration(160).setInterpolator(OvershootInterpolator(2f)).start()
+                }
+            }
+            false // the click still happens
+        }
+        frame.setOnClickListener {
+            it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            action()
+        }
+        frame.layoutParams = LinearLayout.LayoutParams(px(BUTTON), px(BUTTON))
+        return frame
+    }
+
+    private fun add(view: View) {
+        val params = LayoutParams(
+            LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            LayoutParams.FLAG_NOT_FOCUSABLE or LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSLUCENT,
+        ).apply {
+            gravity = Gravity.TOP or Gravity.START
+            fitInsetsTypes = 0 // screen pixels, as the bubble's window
+            layoutInDisplayCutoutMode = LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+            x = -10_000 // off screen until placed
+        }
+        if (runCatching { windowManager.addView(view, params) }.isFailure) return
+        view.alpha = 0f
+        view.scaleX = 0.9f
+        view.scaleY = 0.9f
+        view.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(180)
+            .setInterpolator(DecelerateInterpolator()).start()
+    }
+
+    /** Centres [capsule] on the circle's vertical line, just above or below it, kept on screen. */
+    private fun place(capsule: View, bubble: Rect, above: Boolean) {
+        capsule.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
+        val w = capsule.measuredWidth
+        val h = capsule.measuredHeight
+        val screenW = windowManager.currentWindowMetrics.bounds.width()
+        val x = (bubble.centerX() - w / 2).coerceIn(px(4f), screenW - w - px(4f))
+        val y = if (above) bubble.top - px(GAP) - h else bubble.bottom + px(GAP)
+        val p = capsule.layoutParams as? LayoutParams ?: return
+        if (p.x == x && p.y == y) return
+        p.x = x
+        p.y = y
+        runCatching { windowManager.updateViewLayout(capsule, p) }
+    }
+
+    private fun vanish(view: View) {
+        view.animate().alpha(0f).scaleX(0.9f).scaleY(0.9f).setDuration(120)
+            .withEndAction { runCatching { windowManager.removeView(view) } }.start()
+    }
+
+    private companion object {
+        const val BUTTON = 44f
+        const val PAD = 4f
+        const val GAP = 8f
+        val SURFACE = Color.argb(214, 24, 25, 30)
+        val EDGE = Color.argb(30, 255, 255, 255)
+        val PRESSED = Color.argb(46, 255, 255, 255)
+        val INK = Color.argb(235, 255, 255, 255)
+        val DIM = Color.argb(170, 255, 255, 255)
+        val ACCENT = Color.rgb(255, 200, 61) // the bubble's yellow
+    }
+}

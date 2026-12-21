@@ -3,6 +3,7 @@ package io.github.kabrapratik28.thumbfree.app
 import io.github.kabrapratik28.thumbfree.engine.Hub
 import io.github.kabrapratik28.thumbfree.core.session.Mode
 import io.github.kabrapratik28.thumbfree.a11y.PickWindows
+import io.github.kabrapratik28.thumbfree.a11y.BubbleControls
 import io.github.kabrapratik28.thumbfree.engine.ServerMode
 import android.Manifest
 import android.app.Application
@@ -324,6 +325,7 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
     // Hold and slide: holding the bubble shows the owner's computers (Hub.devices) above it; letting go on one starts a
     // take that is typed there. A take started by the Enter button goes on where the last one went.
     private var picks: PickWindows? = null
+    private var controls: BubbleControls? = null
     private var touchSlop = 24f
     private var heldDown: Triple<Float, Float, Long>? = null // a touch-down kept back until it is a tap, a drag or a hold
     private var picking = false
@@ -699,12 +701,9 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
     /** A finger rests on the bubble: not a tap or a double tap, so it is a hold, and the bubble records while it lasts. */
     private fun openPicker() = flushDown()
 
-    /** The device button: the next target, Phone then each computer online, round again. */
-    private fun cycleTarget() {
-        val all = listOf(io.github.kabrapratik28.thumbfree.data.DeviceLooks.PHONE) + Hub.devices
-        val now = stickyComputer ?: io.github.kabrapratik28.thumbfree.data.DeviceLooks.PHONE
-        val next = all[(all.indexOf(now) + 1).mod(all.size)]
-        stickyComputer = next.takeIf { it != io.github.kabrapratik28.thumbfree.data.DeviceLooks.PHONE }
+    /** The switch: words go to [key] (the phone, or a computer) from now on. */
+    private fun chooseTarget(key: String) {
+        stickyComputer = key.takeIf { it != io.github.kabrapratik28.thumbfree.data.DeviceLooks.PHONE }
         // A take in progress goes to the new target too.
         takeId()?.let { id -> stickyComputer?.let { toComputer[id] = it } ?: toComputer.remove(id) }
         bubble?.haptic(android.view.HapticFeedbackConstants.CLOCK_TICK)
@@ -912,6 +911,7 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         windowManager = windows
         relay = TouchRelay(Gesture(ViewConfiguration.get(service).scaledTouchSlop.toFloat()), ::onTouchOutput)
         picks = PickWindows(service, windows)
+        controls = BubbleControls(service, windows)
         touchSlop = ViewConfiguration.get(service).scaledTouchSlop.toFloat()
         bubble = BubbleWindow(service, windows, ::onBubbleTouch, ::onChipAction).also {
             it.onDropped = ::place // found gone: the touch on it ends at once and the window comes back, with no focus event
@@ -1125,7 +1125,7 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         // With a computer chosen the bubble shows everywhere: no text box means the take is typed on the computer.
         val always = AppGraph.settings.bubbleAlways || stickyComputer != null
         if (!always && !focus.visible(SystemClock.uptimeMillis(), controller.state != State.Idle)) {
-            picks?.hideButtons()
+            controls?.hide()
             touching = false
             relay?.hide() // the classifier will never see the UP of a finger on a removed window
             hidePanel() // so the next field's bubble doesn't come back with it
@@ -1161,8 +1161,10 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
      */
     private fun spot(): Pair<Int, Int>? {
         val metrics = windowManager?.currentWindowMetrics ?: return null
-        val area = area(metrics)
-        val ime = service?.imeBounds()
+        // Active, Write and Enter sit under the bubble: it keeps room for them above the keyboard and the bottom.
+        val reserve = if (active) controls?.belowPx ?: 0 else 0
+        val area = area(metrics).let { it.copy(bottom = it.bottom - reserve) }
+        val ime = service?.imeBounds()?.let { android.graphics.Rect(it.left, it.top - reserve, it.right, it.bottom) }
         val pinned = AppGraph.settings.bubbleSpot ?: return BubblePlacement.place(
             area.copy(bottom = metrics.bounds.bottom), ime?.let { BubblePlacement.Box(it.left, it.top, it.right, it.bottom) },
             metrics.bounds.bottom - area.bottom, bubblePx, px(imeGapDp), px(96), BubblePlacement.Side.RIGHT,
@@ -1319,6 +1321,8 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
     private fun toggleActive() {
         active = !active
         bubble?.haptic(android.view.HapticFeedbackConstants.CONFIRM)
+        shownAt = null // its spot changes: active, it keeps room under it for the buttons
+        place()
         updateButtons()
     }
 
@@ -1339,14 +1343,16 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         val computer = takeComputer ?: stickyComputer
         if (active && bounds != null) {
             val infinite = (controller.state as? State.Recording)?.mode == Mode.LOCKED
-            picks?.showButtons(bounds, infinite, ::onEnterTap, ::onWriteTap, ::onBackspaceTap)
-            // With a Handy server, the device button: where words go now; a tap switches.
-            if (ServerMode.isSet()) {
-                val look = looks.of(computer ?: io.github.kabrapratik28.thumbfree.data.DeviceLooks.PHONE)
-                picks?.showDevice(bounds, look.label, ::cycleTarget)
-            }
+            // With a Handy server, the switch: the phone and each computer online (and the target, if it went offline).
+            val phone = io.github.kabrapratik28.thumbfree.data.DeviceLooks.PHONE
+            val keys = if (ServerMode.isSet()) (listOf(phone) + Hub.devices + listOfNotNull(stickyComputer)).distinct() else emptyList()
+            val targets = keys.map { BubbleControls.Target(it, looks.of(it).label) }
+            controls?.show(
+                bounds, targets, computer ?: phone, infinite,
+                onTarget = ::chooseTarget, onBackspace = ::onBackspaceTap, onWrite = ::onWriteTap, onEnter = ::onEnterTap,
+            )
         } else {
-            picks?.hideButtons()
+            controls?.hide()
         }
         // The bubble's icon says where takes go: the computer's icon, or the usual art for the phone.
         bubble?.targetIcon(computer?.let { io.github.kabrapratik28.thumbfree.data.DeviceLooks.drawable(looks.of(it).icon) })
