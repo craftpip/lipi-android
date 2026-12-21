@@ -622,10 +622,10 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
     private var pressScale = 1f
     private var pressAnim: android.animation.ValueAnimator? = null
 
-    /** Under the finger the circle sinks to 92% and comes back with a small spring on release. */
+    /** Under the finger the circle sinks to 80%, a press you can see, and comes back with a small spring on release. */
     fun press(down: Boolean) {
         pressAnim?.cancel()
-        pressAnim = android.animation.ValueAnimator.ofFloat(pressScale, if (down) 0.92f else 1f).apply {
+        pressAnim = android.animation.ValueAnimator.ofFloat(pressScale, if (down) 0.8f else 1f).apply {
             duration = if (down) 80 else 220
             interpolator = if (down) android.view.animation.DecelerateInterpolator() else android.view.animation.OvershootInterpolator(2.5f)
             addUpdateListener { pressScale = it.animatedValue as Float; invalidate() }

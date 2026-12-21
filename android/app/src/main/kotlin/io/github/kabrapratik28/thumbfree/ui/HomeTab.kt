@@ -60,6 +60,7 @@ import io.github.kabrapratik28.thumbfree.models.Readiness
 fun HomeTab(
     setup: SetupState?, onFix: (SetupItem) -> Unit, modelDownload: DownloadState? = null,
     dictionaryHint: Boolean = false, onDictionary: () -> Unit = {}, onHintDone: () -> Unit = {}, onOpenModels: () -> Unit = {},
+    onTutorial: () -> Unit = {},
 ) {
     val still = animationsOff()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
@@ -87,6 +88,9 @@ fun HomeTab(
                 when (shown) {
                     HomeState.READY -> Column {
                         ReadyCard(announce = missingAtFirst)
+                        androidx.compose.material3.OutlinedButton(onTutorial, Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                            Text(stringResource(R.string.tutorial_open))
+                        }
                         TryBox()
                     }
                     HomeState.CHECKING -> StatusLine(R.string.ui_model_checking, done = false)

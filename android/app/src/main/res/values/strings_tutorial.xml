@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tutorial_title">How to use the bubble</string>
+    <string name="tutorial_open">How to use the bubble</string>
+    <string name="tutorial_step">Step %1$d of %2$d</string>
+    <string name="tutorial_back">Back</string>
+    <string name="tutorial_next">Next</string>
+    <string name="tutorial_done">Done</string>
+    <string name="tutorial_close">Close</string>
+    <string name="tutorial_picture">A picture of the bubble showing this step</string>
+
+    <string name="tutorial_show_title">Show the buttons</string>
+    <string name="tutorial_show_body">Double tap the bubble. The buttons appear around it: where your words go, Delete, Write and Enter. Double tap again to hide them.</string>
+
+    <string name="tutorial_hold_title">Quick: hold and talk</string>
+    <string name="tutorial_hold_body">Press and hold the bubble, and talk while you hold it. Let go, and your words are typed where the cursor is.</string>
+
+    <string name="tutorial_hold_cancel_title">Cancel while holding</string>
+    <string name="tutorial_hold_cancel_body">Changed your mind? Keep holding and slide your finger to the left. Nothing is typed.</string>
+
+    <string name="tutorial_tap_title">Long: tap to start, tap to stop</string>
+    <string name="tutorial_tap_body">Tap the bubble once and talk for as long as you like. It shows a square while it listens. Tap it again to stop, and your words are typed.</string>
+
+    <string name="tutorial_tap_cancel_title">Cancel a long take</string>
+    <string name="tutorial_tap_cancel_body">While it listens, tap the X beside the bubble. It stops, and nothing is typed.</string>
+
+    <string name="tutorial_write_title">Write what you said so far</string>
+    <string name="tutorial_write_body">During a long take, tap Write, the two arrows down. What you said so far is typed into the field, and the bubble keeps listening.</string>
+
+    <string name="tutorial_enter_title">Enter</string>
+    <string name="tutorial_enter_body">During a long take, Enter types your words, presses Enter to send them, and keeps listening. When the bubble isn\'t listening, Enter just presses Enter.</string>
+
+    <string name="tutorial_delete_title">Delete a word</string>
+    <string name="tutorial_delete_body">Tap Delete to remove the last word in the field. Tap again for the word before it.</string>
+
+    <!-- Made-up words for the pictures only. -->
+    <string name="tutorial_sample_said">See you at six</string>
+    <string name="tutorial_sample_write">Running a bit late</string>
+    <string name="tutorial_sample_enter">On my way</string>
+    <string name="tutorial_sample_delete">Book the van for tomorrow</string>
+</resources>

@@ -100,7 +100,7 @@ internal val LICENSES = listOf(
  */
 @Composable
 fun SettingsScreen(
-    setup: SetupState?, onFix: (SetupItem) -> Unit, onWelcome: () -> Unit,
+    setup: SetupState?, onFix: (SetupItem) -> Unit, onWelcome: () -> Unit, onTutorial: () -> Unit = {},
     onChoose: (ModelFile) -> Unit, onManageModels: () -> Unit, downloads: Map<ModelFile, DownloadState> = emptyMap(),
     bubbleStyle: BubbleStyle, onBubbleStyle: (BubbleStyle) -> Unit,
     bubblePlaced: Boolean = false, bubbleSnap: Boolean = false, onBubbleSnap: (Boolean) -> Unit = {}, onResetBubblePosition: () -> Unit = {},
@@ -131,6 +131,7 @@ fun SettingsScreen(
             }
             HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
             LinkRow(AppIcons.Refresh, R.string.ui_welcome_again, AppIcons.ChevronRight, onWelcome)
+            LinkRow(AppIcons.Refresh, R.string.tutorial_open, AppIcons.ChevronRight, onTutorial)
         }
 
         SectionLabel(R.string.ui_settings_bubble, note = stringResource(R.string.ui_bubble_note))

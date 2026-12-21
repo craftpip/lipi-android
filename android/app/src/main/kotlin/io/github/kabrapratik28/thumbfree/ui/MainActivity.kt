@@ -85,6 +85,7 @@ class MainActivity : ComponentActivity() {
     private var retention by mutableStateOf(AppGraph.settings.retention)
     private var askRetention by mutableStateOf<Pair<Retention, Int>?>(null)   // a stricter rule and the takes it would delete
     private var showModels by mutableStateOf(false)
+    private var showTutorial by mutableStateOf(false)
     private var downloads by mutableStateOf(emptyMap<ModelFile, DownloadState>())   // each catalog model's download
     private val models = ModelQueue(lifecycleScope)   // the welcome screen's download actions, in order
     private var tab by mutableStateOf(Tab.HOME)   // here, not in the composition, so finishing the welcome screens can open Home
@@ -171,6 +172,10 @@ class MainActivity : ComponentActivity() {
                     var showRetention by rememberSaveable { mutableStateOf(false) }
                     val step = welcome
                     when {
+                        showTutorial -> {
+                            BackHandler { showTutorial = false }
+                            TutorialScreen(onClose = { showTutorial = false })
+                        }
                         showModels -> {
                             // The model can finish verifying while this screen is open; refresh so the setup rows don't
                             // keep showing what they said before.
@@ -224,6 +229,7 @@ class MainActivity : ComponentActivity() {
                                         onDictionary = { tab = Tab.DICTIONARY },
                                         onHintDone = { AppGraph.settings.dictionaryHintDone = true; dictionaryHint = false },
                                         onOpenModels = { showModels = true },
+                                        onTutorial = { showTutorial = true },
                                     )
                                     Tab.HISTORY -> HistoryScreen(
                                         history, apps, retention, storage,
@@ -244,7 +250,7 @@ class MainActivity : ComponentActivity() {
                                         }
                                     }
                                     Tab.SETTINGS -> SettingsScreen(
-                                        setup, ::fix, onWelcome = ::revisitWelcome,
+                                        setup, ::fix, onWelcome = ::revisitWelcome, onTutorial = { showTutorial = true },
                                         onChoose = ::choose, onManageModels = { showModels = true }, downloads = downloads,
                                         bubbleStyle = bubbleStyle, onBubbleStyle = ::changeBubble,
                                         bubblePlaced = bubblePlaced, bubbleSnap = bubbleSnap, onBubbleSnap = ::snapBubble,
