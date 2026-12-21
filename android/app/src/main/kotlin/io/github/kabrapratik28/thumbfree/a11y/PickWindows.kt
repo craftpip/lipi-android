@@ -180,7 +180,7 @@ class PickWindows(private val context: Context, private val windowManager: Windo
         val column = clampX(bubble.centerX(), size) // the buttons' column
         val x = if (left) column - gap - w else column + size + gap
         val y = bubble.top - size - gap + (size - view.measuredHeight) / 2
-        device = put(device ?: view.also { device = null }, x, y) { view }
+        device = put(device, x, y) { view } // a new button is added; one showing already is moved
     }
 
     /** Adds the view [make] gives at [x], [y], or moves [view] there when it shows already. */
