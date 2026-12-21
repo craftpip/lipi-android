@@ -1361,7 +1361,10 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
             // Only once a computer was added: the phone, then every computer known, online or not (greyed).
             val computers = (AppGraph.settings.knownComputers + Hub.devices + listOfNotNull(stickyComputer)).sorted()
             val keys = if (ServerMode.isSet() && computers.isNotEmpty()) listOf(phone) + computers else emptyList()
-            val targets = keys.map { BubbleControls.Target(it, looks.of(it).label, it == phone || it in Hub.devices) }
+            val targets = keys.map {
+                val look = looks.of(it)
+                BubbleControls.Target(it, look.label, io.github.kabrapratik28.thumbfree.data.DeviceLooks.drawable(look.icon), it == phone || it in Hub.devices)
+            }
             controls?.show(
                 bounds, targets, computer ?: phone, infinite,
                 onTarget = ::chooseTarget, onBackspace = ::onBackspaceTap, onWrite = ::onWriteTap, onEnter = ::onEnterTap,

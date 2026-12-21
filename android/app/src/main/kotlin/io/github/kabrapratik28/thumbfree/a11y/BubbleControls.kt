@@ -24,7 +24,7 @@ import io.github.kabrapratik28.thumbfree.R
 
 /**
  * The bubble's controls while it is active, on one rail through the circle's centre: above it a capsule with the
- * target's label (a tap switches) and Backspace, below it a capsule with Write (infinite mode only) and Enter. Two overlay windows of the
+ * target's icon (a tap switches) and Backspace, below it a capsule with Write (infinite mode only) and Enter. Two overlay windows of the
  * accessibility service, moved as one with the bubble; they never take focus.
  */
 class BubbleControls(private val context: Context, private val windowManager: WindowManager) {
@@ -32,7 +32,7 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
     private fun px(dp: Float) = (dp * density).toInt()
 
     /** The targets the switch offers: a key and a short label each, in order. */
-    data class Target(val key: String, val label: String, val online: Boolean = true)
+    data class Target(val key: String, val label: String, val icon: Int, val online: Boolean = true)
 
     private var top: LinearLayout? = null
     private var bottom: LinearLayout? = null
@@ -81,7 +81,9 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
     }
 
     fun hide() {
-        listOfNotNull(top, bottom).forEach(::vanish)
+        top?.removeCallbacks(hideFlash)
+        listOfNotNull(top, bottom, flash).forEach(::vanish)
+        flash = null
         top = null
         bottom = null
         switch = null
@@ -90,43 +92,66 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
         shownCurrent = null
     }
 
-    /** The switch: the current target's label alone; a tap moves to the next target, and the new label fades in. */
+    /**
+     * The switch: the current target's icon alone (dimmed, with the offline mark under it, when offline); a tap moves to
+     * the next target, and its name shows beside the capsule for a moment.
+     */
     private fun fillSwitch(targets: List<Target>, current: String, onTarget: (String) -> Unit) {
         val row = switch ?: return
         val changed = shownCurrent != null && shownCurrent != current
         shownTargets = targets
         shownCurrent = current
-        val label = (row.getChildAt(0) as? TextView) ?: TextView(context).apply {
-            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14f) // fixed: the phone's font scale must not widen the rail
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(ACCENT)
-            gravity = Gravity.CENTER
-            maxLines = 1
-            ellipsize = android.text.TextUtils.TruncateAt.END
-            maxWidth = px(BUTTON + 2 * PAD)
-            setPadding(px(2f), px(8f), px(2f), px(6f))
-            row.addView(this)
+        val target = targets.firstOrNull { it.key == current } ?: return
+        val face = (row.getChildAt(0) as? ImageView) ?: ImageView(context).apply {
+            row.addView(this, LinearLayout.LayoutParams(px(24f), px(24f)).apply { topMargin = px(10f); bottomMargin = px(4f) })
         }
-        val target = targets.firstOrNull { it.key == current }
-        label.text = target?.label ?: current
-        // Offline: the name greyed, and the offline mark under it.
-        val online = target?.online != false
-        label.setTextColor(if (online) ACCENT else DIM_OFF)
+        face.setImageDrawable(context.getDrawable(target.icon)!!.mutate().apply { setTint(if (target.online) INK else DIM_OFF) })
+        face.contentDescription = target.label
         val mark = (row.getChildAt(1) as? ImageView) ?: ImageView(context).apply {
             setImageDrawable(context.getDrawable(R.drawable.ic_dev_offline)!!.mutate().apply { setTint(DIM_OFF) })
-            row.addView(this, LinearLayout.LayoutParams(px(14f), px(14f)).apply { bottomMargin = px(4f) })
+            row.addView(this, LinearLayout.LayoutParams(px(12f), px(12f)).apply { bottomMargin = px(4f) })
         }
-        mark.visibility = if (online) View.GONE else View.VISIBLE
-        label.setOnClickListener {
+        mark.visibility = if (target.online) View.GONE else View.VISIBLE
+        row.setOnClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
             val keys = shownTargets.map(Target::key)
             onTarget(keys[(keys.indexOf(shownCurrent) + 1).mod(keys.size)])
         }
         if (changed) {
-            label.alpha = 0f
-            label.translationY = px(4f).toFloat()
-            label.animate().alpha(1f).translationY(0f).setDuration(160).start()
+            face.alpha = 0f
+            face.scaleX = 0.6f
+            face.scaleY = 0.6f
+            face.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(180).setInterpolator(OvershootInterpolator(2f)).start()
+            flashLabel(target.label, target.online)
         }
+    }
+
+    private var flash: TextView? = null
+    private val hideFlash = Runnable { flash?.let(::vanish); flash = null }
+
+    /** The switched-to target's name, beside the capsule toward the middle of the screen, for a moment. */
+    private fun flashLabel(text: String, online: Boolean) {
+        val capsule = top ?: return
+        val at = capsule.layoutParams as? LayoutParams ?: return
+        capsule.removeCallbacks(hideFlash)
+        flash?.let { runCatching { windowManager.removeView(it) } }
+        val label = TextView(context).apply {
+            this.text = text
+            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14f)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(if (online) INK else DIM_OFF)
+            setPadding(px(12f), px(7f), px(12f), px(7f))
+            background = GradientDrawable().apply { cornerRadius = px(16f).toFloat(); setColor(SURFACE); setStroke(px(0.75f), EDGE) }
+            elevation = px(6f).toFloat()
+        }
+        label.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
+        val screenW = windowManager.currentWindowMetrics.bounds.width()
+        val onLeft = at.x + capsule.width / 2 > screenW / 2
+        val x = if (onLeft) at.x - px(8f) - label.measuredWidth else at.x + capsule.width + px(8f)
+        val y = at.y + px(PAD + 10f + 12f) - label.measuredHeight / 2 // level with the icon
+        add(label, x, y, touchable = false)
+        flash = label
+        capsule.postDelayed(hideFlash, 1_300)
     }
 
     /** A dark, slightly clear vertical capsule. */
@@ -176,15 +201,18 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
         return frame
     }
 
-    private fun add(view: View) {
+    private fun add(view: View, atX: Int = -10_000, atY: Int = 0, touchable: Boolean = true) {
         val params = LayoutParams(
             LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-            LayoutParams.FLAG_NOT_FOCUSABLE or LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSLUCENT,
+            LayoutParams.FLAG_NOT_FOCUSABLE or LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+                (if (touchable) 0 else LayoutParams.FLAG_NOT_TOUCHABLE),
+            PixelFormat.TRANSLUCENT,
         ).apply {
             gravity = Gravity.TOP or Gravity.START
             fitInsetsTypes = 0 // screen pixels, as the bubble's window
             layoutInDisplayCutoutMode = LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
-            x = -10_000 // off screen until placed
+            x = atX // off screen until placed, unless given
+            y = atY
         }
         if (runCatching { windowManager.addView(view, params) }.isFailure) return
         view.alpha = 0f
