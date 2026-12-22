@@ -171,7 +171,7 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
             face.scaleX = 0.6f
             face.scaleY = 0.6f
             face.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(180).setInterpolator(OvershootInterpolator(2f)).start()
-            flashLabel(target.label, target.online)
+            flashLabel(if (target.online) target.label else context.getString(R.string.bubble_target_unavailable, target.label), target.online)
         }
     }
 
@@ -189,10 +189,10 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
             setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14f)
             typeface = runCatching { context.resources.getFont(R.font.figtree) }.getOrNull()?.let { Typeface.create(it, 600, false) }
                 ?: Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            // Palm leaf's pill: lime on the deep green; an offline device's name in a quiet grey on white.
-            setTextColor(if (online) LIME else DIM_OFF)
+            // In the buttons' colours, so it reads in every theme; "PC is not available" a little dimmer.
+            setTextColor(if (online) LIME else DIM)
             setPadding(px(14f), px(8f), px(14f), px(8f))
-            background = GradientDrawable().apply { cornerRadius = px(18f).toFloat(); setColor(ACCENT) }
+            background = GradientDrawable().apply { cornerRadius = px(18f).toFloat(); setColor(SURFACE) }
         }
         label.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
         val screenW = windowManager.currentWindowMetrics.bounds.width()
@@ -202,7 +202,7 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
         val y = at.y + sh + px(PAD) + cell / 2 - label.measuredHeight / 2 // level with the icon
         add(label, x, y, touchable = false)
         flash = label
-        capsule.postDelayed(hideFlash, 1_300)
+        capsule.postDelayed(hideFlash, if (online) 1_300L else 2_200L) // long enough to read why
     }
 
     /** A dark, slightly clear vertical capsule. */
