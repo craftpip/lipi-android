@@ -145,30 +145,40 @@ private fun DrawScope.drawLook(look: VoiceLook, level: Float, now: Float, disc: 
             drawPath(path, mark, style = Stroke(r * 0.11f, cap = StrokeCap.Round))
         }
         VoiceLook.BLOB -> {
-            val t = now / 1000f * 1.8f
-            fun blob(base: Float, wob: Float, tt: Float): Path {
-                val n = 12
+            // As the bubble: the orb, breathing and swelling with the made-up voice.
+            val loud = sqrt(level).coerceAtMost(1f)
+            val t = now / 1000f
+            val breath = 0.5f + 0.5f * sin(t * 1.6f)
+            val size = r * (0.36f + 0.05f * breath + 0.3f * loud)
+            fun shape(base: Float, wob: Float, tt: Float, dx: Float, dy: Float) = Path().apply {
+                val n = 16
                 val xs = FloatArray(n); val ys = FloatArray(n)
                 for (k in 0 until n) {
                     val a = k * 2 * PI.toFloat() / n
-                    val rr = base + wob * (sin(2 * a + tt * 1.6f) + 0.6f * sin(3 * a - tt * 2.2f))
-                    xs[k] = c.x + rr * kotlin.math.cos(a); ys[k] = c.y + rr * sin(a)
+                    val rr = base + wob * (sin(2 * a + tt) + 0.7f * sin(3 * a - tt * 1.3f + 1f))
+                    xs[k] = c.x + dx + rr * kotlin.math.cos(a); ys[k] = c.y + dy + rr * sin(a)
                 }
-                return Path().apply {
-                    moveTo((xs[n - 1] + xs[0]) / 2, (ys[n - 1] + ys[0]) / 2)
-                    for (k in 0 until n) {
-                        val j = (k + 1) % n
-                        quadraticTo(xs[k], ys[k], (xs[k] + xs[j]) / 2, (ys[k] + ys[j]) / 2)
-                    }
-                    close()
+                moveTo((xs[n - 1] + xs[0]) / 2, (ys[n - 1] + ys[0]) / 2)
+                for (k in 0 until n) {
+                    val j = (k + 1) % n
+                    quadraticTo(xs[k], ys[k], (xs[k] + xs[j]) / 2, (ys[k] + ys[j]) / 2)
                 }
+                close()
             }
-            val loud = sqrt(level).coerceAtMost(1f)
-            val size = r * (0.3f + 0.42f * loud)
-            val wob = r * (0.01f + 0.16f * loud)
-            val phase = t * (0.6f + 2.6f * loud)
-            drawPath(blob(size * 1.3f, wob * 1.3f, phase), mark.copy(alpha = 0.35f))
-            drawPath(blob(size, wob, phase), mark)
+            drawCircle(
+                Brush.radialGradient(0.55f to mark.copy(alpha = 0.35f + 0.25f * loud), 1f to Color.Transparent, center = c, radius = size * 1.45f),
+                size * 1.45f, c,
+            )
+            drawPath(
+                shape(size, r * (0.012f + 0.09f * loud), t * 0.9f, 0f, 0f),
+                Brush.radialGradient(0f to mark, 0.6f to mark.copy(alpha = 0.85f), 1f to mark.copy(alpha = 0.55f), center = c, radius = size * 1.1f),
+            )
+            val hx = r * 0.1f * kotlin.math.cos(t * 0.7f)
+            val hy = r * 0.1f * sin(t * 0.9f) - size * 0.15f
+            drawPath(
+                shape(size * 0.5f, r * (0.01f + 0.05f * loud), t * 1.1f + 2f, hx, hy),
+                Brush.radialGradient(listOf(Color.White.copy(alpha = 0.55f), Color.Transparent), Offset(c.x + hx, c.y + hy), size * 0.55f),
+            )
         }
         VoiceLook.PULSE -> {
             drawCircle(Brush.radialGradient(listOf(mark.copy(alpha = 0.9f * level), Color.Transparent), c, r), r * (0.7f + 0.3f * level), c)

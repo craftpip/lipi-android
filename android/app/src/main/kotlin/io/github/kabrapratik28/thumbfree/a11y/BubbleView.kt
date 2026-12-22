@@ -686,7 +686,6 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
     private val voiceBox = RectF()
     private var blobLevel = 0f   // the blob's eased voice level
     private var blobAt = 0L
-    private var blobPhase = 0f
 
 
     /** The looks drawn under the pencil: ripples spreading out, and the pulse's glow. */
@@ -710,17 +709,50 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
         }
     }
 
-    /** Fills voicePath with a round blob of [base] radius whose edge rides two slow waves of [wob], smoothed. */
-    private fun blob(base: Float, wob: Float, t: Float) {
-        val n = 12
+    /**
+     * The orb at a voice of [loud] (0 to 1) and time [t] (seconds): a faint glow, the liquid body (bright in the middle,
+     * softer toward its rippling edge) and a lighter highlight drifting inside it, all in [mark].
+     */
+    private fun orb(canvas: Canvas, loud: Float, t: Float, mark: Int, alpha: Int) {
+        val breath = 0.5f + 0.5f * sin(t * 1.6f) // one slow breath every ~4 s
+        val size = radius * (0.36f + 0.05f * breath + 0.3f * loud)
+        val rgb = mark and 0x00FFFFFF
+        fun argb(a: Float) = ((a * alpha).toInt().coerceIn(0, 255) shl 24) or rgb
+        // The glow: a soft round haze a little past the body, stronger with the voice.
+        voicePaint.shader = android.graphics.RadialGradient(
+            center, center, size * 1.45f, intArrayOf(argb(0.35f + 0.25f * loud), argb(0f)), floatArrayOf(0.55f, 1f),
+            android.graphics.Shader.TileMode.CLAMP,
+        )
+        canvas.drawCircle(center, center, size * 1.45f, voicePaint)
+        // The body: a smooth liquid edge, its ripples deeper with the voice.
+        orbPath(size, radius * (0.012f + 0.09f * loud), t * 0.9f, 0f, 0f)
+        voicePaint.shader = android.graphics.RadialGradient(
+            center, center, size * 1.1f, intArrayOf(argb(1f), argb(0.85f), argb(0.55f)), floatArrayOf(0f, 0.6f, 1f),
+            android.graphics.Shader.TileMode.CLAMP,
+        )
+        canvas.drawPath(voicePath, voicePaint)
+        // The highlight: a smaller, lighter shape drifting slowly round the middle, as light inside liquid.
+        val hx = radius * 0.1f * kotlin.math.cos(t * 0.7f)
+        val hy = radius * 0.1f * sin(t * 0.9f) - size * 0.15f
+        orbPath(size * 0.5f, radius * (0.01f + 0.05f * loud), t * 1.1f + 2f, hx, hy)
+        voicePaint.shader = android.graphics.RadialGradient(
+            center + hx, center + hy, size * 0.55f, intArrayOf(Color.argb((0.55f * alpha).toInt(), 255, 255, 255), Color.TRANSPARENT),
+            null, android.graphics.Shader.TileMode.CLAMP,
+        )
+        canvas.drawPath(voicePath, voicePaint)
+        voicePaint.shader = null
+    }
+
+    /** Fills voicePath with a smooth round shape of [base] radius at the middle moved by ([dx], [dy]), its edge on two slow waves of [wob]. */
+    private fun orbPath(base: Float, wob: Float, t: Float, dx: Float, dy: Float) {
+        val n = 16
         val xs = FloatArray(n); val ys = FloatArray(n)
         for (k in 0 until n) {
             val a = k * 2 * PI.toFloat() / n
-            val r = base + wob * (sin(2 * a + t * 1.6f) + 0.6f * sin(3 * a - t * 2.2f))
-            xs[k] = center + r * kotlin.math.cos(a); ys[k] = center + r * sin(a)
+            val r = base + wob * (sin(2 * a + t) + 0.7f * sin(3 * a - t * 1.3f + 1f))
+            xs[k] = center + dx + r * kotlin.math.cos(a); ys[k] = center + dy + r * sin(a)
         }
         voicePath.reset()
-        // Through the midpoints, each point a control: a closed smooth curve.
         voicePath.moveTo((xs[n - 1] + xs[0]) / 2, (ys[n - 1] + ys[0]) / 2)
         for (k in 0 until n) {
             val j = (k + 1) % n
@@ -777,25 +809,17 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
                 if (motion) postInvalidateOnAnimation()
             }
             io.github.kabrapratik28.thumbfree.core.session.VoiceLook.BLOB -> {
-                // One drop in two layers that move as one: a see-through outer layer, the same shape a size larger,
-                // round a solid core. Quiet, small, round and nearly still; talking, both grow, wave and move faster. The level is eased (up ~90 ms, down
-                // ~230 ms) and the pace is added up frame by frame, so nothing jumps or shivers.
+                // A voice assistant's orb: one soft, glowing, liquid shape. It breathes slowly even in silence; the
+                // voice swells it and deepens the gentle ripples of its edge. The morph runs at one slow, even pace;
+                // the level is eased (up ~140 ms, down ~400 ms), so it never spins, jumps or jitters.
                 val dt = if (blobAt == 0L) 16f else (now - blobAt).coerceIn(0L, 100L).toFloat()
                 blobAt = now
                 val target = sqrt(level).coerceAtMost(1f)
-                val tau = if (target > blobLevel) 90f else 230f
+                val tau = if (target > blobLevel) 140f else 400f
                 blobLevel += (target - blobLevel) * (1f - kotlin.math.exp(-dt / tau))
                 val loud = blobLevel
-                if (motion) blobPhase += dt / 1000f * (0.6f + 2.6f * loud)
-                val size = radius * (0.3f + 0.42f * loud)
-                val wob = radius * (0.01f + 0.16f * loud)
-                voicePaint.color = colors.mark
-                voicePaint.alpha = (alpha * 0.35f).toInt()
-                blob(size * 1.3f, wob * 1.3f, blobPhase)
-                canvas.drawPath(voicePath, voicePaint)
-                voicePaint.alpha = alpha
-                blob(size, wob, blobPhase)
-                canvas.drawPath(voicePath, voicePaint)
+                val t = if (motion) now / 1000f else 0f
+                orb(canvas, loud, t, colors.mark, alpha)
                 if (motion) postInvalidateOnAnimation()
             }
             io.github.kabrapratik28.thumbfree.core.session.VoiceLook.PULSE,
