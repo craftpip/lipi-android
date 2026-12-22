@@ -779,14 +779,14 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
                 // A liquid drop: a see-through outer layer and a solid core, both round with a gentle wobble, growing
                 // with the voice. Smooth curves through the points, so no corners.
                 // Soft speech already swells it (the square root); loud, it nearly fills the disc. It churns slowly.
-                // The voice level eased: up over ~200 ms, down over ~450 ms, so the drop breathes instead of shivering.
+                // The voice level eased: up over ~110 ms, down over ~280 ms, so the drop follows the voice without shivering.
                 val dt = if (blobAt == 0L) 16f else (now - blobAt).coerceIn(0L, 100L).toFloat()
                 blobAt = now
                 val target = sqrt(level).coerceAtMost(1f)
-                val tau = if (target > blobLevel) 200f else 450f
+                val tau = if (target > blobLevel) 110f else 280f
                 blobLevel += (target - blobLevel) * (1f - kotlin.math.exp(-dt / tau))
                 val loud = blobLevel
-                val t = if (motion) now / 1000f * 0.7f else 0f
+                val t = if (motion) now / 1000f * 1.4f else 0f
                 voicePaint.color = colors.mark
                 voicePaint.alpha = (alpha * 0.35f).toInt()
                 blob(radius * (0.32f + 0.5f * loud), radius * (0.03f + 0.15f * loud), t * 0.8f + 1.7f)
