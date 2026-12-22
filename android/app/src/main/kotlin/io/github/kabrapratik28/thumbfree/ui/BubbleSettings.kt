@@ -15,6 +15,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.border
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
@@ -55,8 +60,11 @@ fun BubbleSection(
     placed: Boolean, snap: Boolean, onSnap: (Boolean) -> Unit, onResetPosition: () -> Unit,
     voiceLook: io.github.kabrapratik28.thumbfree.core.session.VoiceLook = io.github.kabrapratik28.thumbfree.core.session.VoiceLook.DEFAULT,
     onVoiceLook: (io.github.kabrapratik28.thumbfree.core.session.VoiceLook) -> Unit = {},
+    colors: io.github.kabrapratik28.thumbfree.core.session.BubbleColors = io.github.kabrapratik28.thumbfree.core.session.BubbleColors.DEFAULT,
+    onColors: (io.github.kabrapratik28.thumbfree.core.session.BubbleColors) -> Unit = {},
 ) {
-    BubblePreview(style)
+    BubblePreview(style, colors)
+    BubbleColorsChooser(colors, onColors)
     Row(Modifier.padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.ui_bubble_size), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.ui_bubble_size_value, style.artDp), style = MaterialTheme.typography.titleMedium)
@@ -100,7 +108,7 @@ fun BubbleSection(
     }
 
     HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
-    VoiceLookChooser(voiceLook, onVoiceLook)
+    VoiceLookChooser(voiceLook, onVoiceLook, colors)
 
     HorizontalDivider(Modifier.padding(vertical = 8.dp).padding(top = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
     Text(stringResource(R.string.ui_bubble_position), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleMedium)
@@ -130,16 +138,16 @@ fun BubbleSection(
 
 /** The bubble over a bit of app content, idle (at the opacity) and listening (always solid), at the chosen size. */
 @Composable
-private fun BubblePreview(style: BubbleStyle) {
+private fun BubblePreview(style: BubbleStyle, colors: io.github.kabrapratik28.thumbfree.core.session.BubbleColors) {
     val description = stringResource(R.string.ui_bubble_preview, sizeName(style.size), BubbleStyle.MAX_OPACITY - style.opacity)
     Row(Modifier.clearAndSetSemantics { contentDescription = description }, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        PreviewPane(R.string.ui_bubble_idle, R.drawable.bubble_idle, style, style.opacity / 100f, Modifier.weight(1f))
-        PreviewPane(R.string.ui_bubble_listening, R.drawable.bubble_recording, style, 1f, Modifier.weight(1f))
+        PreviewPane(R.string.ui_bubble_idle, false, colors, style, style.opacity / 100f, Modifier.weight(1f))
+        PreviewPane(R.string.ui_bubble_listening, true, colors, style, 1f, Modifier.weight(1f))
     }
 }
 
 @Composable
-private fun PreviewPane(label: Int, @DrawableRes art: Int, style: BubbleStyle, alpha: Float, modifier: Modifier) {
+private fun PreviewPane(label: Int, listening: Boolean, bubble: io.github.kabrapratik28.thumbfree.core.session.BubbleColors, style: BubbleStyle, alpha: Float, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.fillMaxWidth().height(124.dp).clip(MaterialTheme.shapes.medium).background(colors.surfaceContainerHigh)) {
@@ -149,10 +157,7 @@ private fun PreviewPane(label: Int, @DrawableRes art: Int, style: BubbleStyle, a
                     Box(Modifier.fillMaxWidth(width).height(8.dp).clip(MaterialTheme.shapes.extraLarge).background(colors.onSurfaceVariant.copy(alpha = 0.3f)))
                 }
             }
-            Image(
-                painterResource(art), contentDescription = null,
-                Modifier.align(Alignment.CenterEnd).padding(end = 10.dp).size(style.artDp.dp).alpha(alpha),
-            )
+            BubbleArt(listening, bubble, Modifier.align(Alignment.CenterEnd).padding(end = 10.dp).size(style.artDp.dp).alpha(alpha))
         }
         Text(
             stringResource(label), Modifier.padding(top = 6.dp), style = MaterialTheme.typography.labelMedium,
@@ -171,3 +176,49 @@ private fun sizeName(size: BubbleStyle.Size): String = stringResource(
     },
 )
 
+
+/**
+ * The bubble as the screen draws it, in [colors]: the disc (200 of the art's 256 units) with the pencil; listening, the
+ * red ring outside a thin gap.
+ */
+@Composable
+fun BubbleArt(listening: Boolean, colors: io.github.kabrapratik28.thumbfree.core.session.BubbleColors, modifier: Modifier) {
+    Box(modifier, contentAlignment = Alignment.Center) {
+        androidx.compose.foundation.Canvas(Modifier.matchParentSize()) {
+            val r = size.minDimension * 100f / 256
+            drawCircle(androidx.compose.ui.graphics.Color(colors.disc), r)
+            if (listening) drawCircle(
+                RecordingRed, r * 78f / 68, style = androidx.compose.ui.graphics.drawscope.Stroke(r * 8f / 68),
+            )
+        }
+        Icon(
+            painterResource(R.drawable.ic_bubble_pen), null, Modifier.fillMaxSize(100f / 256),
+            tint = androidx.compose.ui.graphics.Color(colors.mark),
+        )
+    }
+}
+
+/** Settings > Bubble > Colours: a small bubble per colour set, the chosen one ringed. */
+@Composable
+private fun BubbleColorsChooser(chosen: io.github.kabrapratik28.thumbfree.core.session.BubbleColors, onChoose: (io.github.kabrapratik28.thumbfree.core.session.BubbleColors) -> Unit) {
+    Text(stringResource(R.string.ui_bubble_colors), Modifier.padding(top = 16.dp), style = MaterialTheme.typography.titleMedium)
+    io.github.kabrapratik28.thumbfree.core.session.BubbleColors.entries.chunked(5).forEach { row ->
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            row.forEach { c ->
+                val selected = c == chosen
+                Box(
+                    Modifier.weight(1f).aspectRatio(1f).clip(androidx.compose.foundation.shape.CircleShape)
+                        .border(
+                            if (selected) 3.dp else 0.dp,
+                            if (selected) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent,
+                            androidx.compose.foundation.shape.CircleShape,
+                        )
+                        .selectable(selected, role = Role.RadioButton) { onChoose(c) }
+                        .semantics { contentDescription = c.name.lowercase().replaceFirstChar { it.uppercase() } },
+                    contentAlignment = Alignment.Center,
+                ) { BubbleArt(false, c, Modifier.fillMaxSize(0.92f)) }
+            }
+            repeat(5 - row.size) { Spacer(Modifier.weight(1f)) }
+        }
+    }
+}

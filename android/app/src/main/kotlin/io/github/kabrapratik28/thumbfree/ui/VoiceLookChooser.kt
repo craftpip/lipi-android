@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
@@ -52,7 +53,7 @@ import kotlin.math.sqrt
  * voice, the chosen one outlined. A tap chooses; the bubble on screen takes it at once.
  */
 @Composable
-fun VoiceLookChooser(chosen: VoiceLook, onChoose: (VoiceLook) -> Unit) {
+fun VoiceLookChooser(chosen: VoiceLook, onChoose: (VoiceLook) -> Unit, colors: io.github.kabrapratik28.thumbfree.core.session.BubbleColors = io.github.kabrapratik28.thumbfree.core.session.BubbleColors.DEFAULT) {
     Text(stringResource(R.string.ui_voice_look), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleMedium)
     Text(
         stringResource(R.string.ui_voice_look_note), style = MaterialTheme.typography.bodyMedium,
@@ -64,14 +65,16 @@ fun VoiceLookChooser(chosen: VoiceLook, onChoose: (VoiceLook) -> Unit) {
     val t = if (still) 0.3f else moving
     VoiceLook.entries.chunked(3).forEach { row ->
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            row.forEach { look -> Tile(look, look == chosen, t, Modifier.weight(1f)) { onChoose(look) } }
+            row.forEach { look -> Tile(look, look == chosen, t, colors, Modifier.weight(1f)) { onChoose(look) } }
             repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
         }
     }
 }
 
 @Composable
-private fun Tile(look: VoiceLook, selected: Boolean, t: Float, modifier: Modifier, onClick: () -> Unit) {
+private fun Tile(look: VoiceLook, selected: Boolean, t: Float, colors: io.github.kabrapratik28.thumbfree.core.session.BubbleColors, modifier: Modifier, onClick: () -> Unit) {
+    val disc = Color(colors.disc)
+    val mark = Color(colors.mark)
     val shape = RoundedCornerShape(18.dp)
     Column(
         modifier.clip(shape)
@@ -84,8 +87,8 @@ private fun Tile(look: VoiceLook, selected: Boolean, t: Float, modifier: Modifie
             // A made-up voice: words with pauses, so each look shows both loud and quiet.
             val level = (0.5f + 0.5f * sin(t * 2 * PI.toFloat() * 7)) * (0.35f + 0.65f * abs(sin(t * 2 * PI.toFloat() * 2)))
             val now = t * 6000f
-            Canvas(Modifier.size(64.dp)) { drawLook(look, level, now) }
-            if (!look.hidesPencil) Icon(painterResource(R.drawable.ic_bubble_pen), null, Modifier.size(18.dp), tint = Lime)
+            Canvas(Modifier.size(64.dp)) { drawLook(look, level, now, disc, mark) }
+            if (!look.hidesPencil) Icon(painterResource(R.drawable.ic_bubble_pen), null, Modifier.size(18.dp), tint = mark)
         }
         Text(
             stringResource(
@@ -93,7 +96,7 @@ private fun Tile(look: VoiceLook, selected: Boolean, t: Float, modifier: Modifie
                     VoiceLook.RING -> R.string.ui_voice_ring
                     VoiceLook.BARS -> R.string.ui_voice_bars
                     VoiceLook.WAVE -> R.string.ui_voice_wave
-                    VoiceLook.LETTERS -> R.string.ui_voice_letters
+                    VoiceLook.BLOB -> R.string.ui_voice_blob
                     VoiceLook.PULSE -> R.string.ui_voice_pulse
                     VoiceLook.NONE -> R.string.ui_voice_none
                 },
@@ -104,17 +107,17 @@ private fun Tile(look: VoiceLook, selected: Boolean, t: Float, modifier: Modifie
 }
 
 /** The listening bubble in [look], as BubbleView draws it: the red ring, the green disc and the voice. */
-private fun DrawScope.drawLook(look: VoiceLook, level: Float, now: Float) {
+private fun DrawScope.drawLook(look: VoiceLook, level: Float, now: Float, disc: Color, mark: Color) {
     val c = Offset(size.width / 2, size.height / 2)
     val r = size.minDimension / 2 / 1.25f // room for the red ring outside the disc
     drawCircle(RecordingRed, r * 78f / 68, c, style = Stroke(r * 8f / 68))
     val swell = if (look == VoiceLook.PULSE) 1f + 0.12f * level else 1f
-    drawCircle(Leaf, r * swell, c)
+    drawCircle(disc, r * swell, c)
     when (look) {
         VoiceLook.RING -> {
             val rr = r * 16f / 18.75f
             drawArc(
-                Lime, -90f, 360 * level, false, Offset(c.x - rr, c.y - rr), Size(2 * rr, 2 * rr),
+                mark, -90f, 360 * level, false, Offset(c.x - rr, c.y - rr), Size(2 * rr, 2 * rr),
                 style = Stroke(r * 3f / 18.75f, cap = StrokeCap.Round),
             )
         }
@@ -125,7 +128,7 @@ private fun DrawScope.drawLook(look: VoiceLook, level: Float, now: Float) {
             for (i in rest.indices) {
                 val beat = 0.5f + 0.5f * sin(now / 120f + i * 1.9f)
                 val h = 6 * u + rest[i] / 29f * 40 * u * sqrt(level).coerceAtMost(1f) * (0.55f + 0.45f * beat)
-                drawRoundRect(Lime, Offset(x0 + i * 11 * u, c.y - h / 2), Size(6 * u, h), CornerRadius(3 * u))
+                drawRoundRect(mark, Offset(x0 + i * 11 * u, c.y - h / 2), Size(6 * u, h), CornerRadius(3 * u))
             }
         }
         VoiceLook.WAVE -> {
@@ -139,33 +142,27 @@ private fun DrawScope.drawLook(look: VoiceLook, level: Float, now: Float) {
                 if (x == -span) path.moveTo(c.x + x, y) else path.lineTo(c.x + x, y)
                 x += span / 24
             }
-            drawPath(path, Lime, style = Stroke(r * 0.11f, cap = StrokeCap.Round))
+            drawPath(path, mark, style = Stroke(r * 0.11f, cap = StrokeCap.Round))
         }
-        VoiceLook.LETTERS -> {
-            // As the bubble: a letter each 260 ms of the made-up voice, floating up from the pencil.
-            val step = 260f
-            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                textAlign = android.graphics.Paint.Align.CENTER; isFakeBoldText = true; color = android.graphics.Color.rgb(0xD3, 0xF3, 0x6B)
+        VoiceLook.BLOB -> {
+            val base = r * (0.28f + 0.3f * level)
+            val wob = r * (0.02f + 0.16f * level)
+            val t = now / 1000f
+            val path = Path()
+            for (k in 0..48) {
+                val a = k * 2 * PI.toFloat() / 48
+                val rr = base + wob * (sin(3 * a + t * 2.1f) * 0.6f + sin(5 * a - t * 3.3f) * 0.3f + sin(2 * a + t * 1.3f) * 0.4f)
+                val x = c.x + rr * kotlin.math.cos(a)
+                val y = c.y + rr * sin(a)
+                if (k == 0) path.moveTo(x, y) else path.lineTo(x, y)
             }
-            for (k in 0 until 6) {
-                val born = (now - now % step) - k * step
-                val age = (now - born) / io.github.kabrapratik28.thumbfree.a11y.Letters.LIFE_MS
-                if (age !in 0f..1f) continue
-                val n = ((born / step).toInt() * 5).mod(io.github.kabrapratik28.thumbfree.a11y.Letters.GLYPHS.size)
-                val drift = (((born / step).toInt() * 3).mod(7) - 3) / 3f
-                val strength = 0.4f + 0.6f * (0.5f + 0.5f * sin(born / 700f))
-                paint.textSize = r * (0.22f + 0.2f * strength) * (0.7f + 0.3f * (1f - age))
-                paint.alpha = (255 * (if (age < 0.15f) age / 0.15f else 1f - (age - 0.15f) / 0.85f)).toInt()
-                drawContext.canvas.nativeCanvas.drawText(
-                    io.github.kabrapratik28.thumbfree.a11y.Letters.GLYPHS[n],
-                    c.x - r * 0.2f + drift * r * 0.45f * age, c.y + r * 0.1f - r * 0.85f * age, paint,
-                )
-            }
+            path.close()
+            drawPath(path, mark)
         }
         VoiceLook.PULSE -> {
-            drawCircle(Brush.radialGradient(listOf(Lime.copy(alpha = 0.9f * level), Color.Transparent), c, r), r * (0.7f + 0.3f * level), c)
+            drawCircle(Brush.radialGradient(listOf(mark.copy(alpha = 0.9f * level), Color.Transparent), c, r), r * (0.7f + 0.3f * level), c)
             val w = r * (0.04f + 0.14f * level)
-            drawCircle(Lime, r * (1f + 0.12f * level) - w / 2, c, style = Stroke(w))
+            drawCircle(mark, r * (1f + 0.12f * level) - w / 2, c, style = Stroke(w))
         }
         VoiceLook.NONE -> Unit
     }

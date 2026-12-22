@@ -181,6 +181,11 @@ class Settings(private val prefs: SharedPreferences) {
         get() = prefs.getBoolean("handy_live_words", true)
         set(value) = prefs.edit().putBoolean("handy_live_words", value).apply()
 
+    /** Key "bubble_colors": the bubble's disc and mark colours (BubbleColors). Palm leaf by default. */
+    var bubbleColors: io.github.kabrapratik28.thumbfree.core.session.BubbleColors
+        get() = io.github.kabrapratik28.thumbfree.core.session.BubbleColors.named(prefs.getString("bubble_colors", null))
+        set(value) = prefs.edit().putString("bubble_colors", value.name).apply()
+
     /** Key "voice_look": how the bubble shows the voice while it listens (VoiceLook). Ring by default. */
     var voiceLook: io.github.kabrapratik28.thumbfree.core.session.VoiceLook
         get() = io.github.kabrapratik28.thumbfree.core.session.VoiceLook.named(prefs.getString("voice_look", null))

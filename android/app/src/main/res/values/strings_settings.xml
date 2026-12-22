@@ -108,12 +108,13 @@
     <string name="ui_license_wordfreq">wordfreq word frequency data (the common-word list): CC BY-SA 4.0</string>
     <string name="ui_privacy_policy">Privacy policy</string>
     <string name="ui_website">Website</string>
+    <string name="ui_bubble_colors">Colours</string>
     <string name="ui_voice_look">While you talk</string>
     <string name="ui_voice_look_note">How the bubble shows your voice while it listens.</string>
     <string name="ui_voice_ring">Ring</string>
     <string name="ui_voice_bars">Bars</string>
     <string name="ui_voice_wave">Wave</string>
-    <string name="ui_voice_letters">Letters</string>
+    <string name="ui_voice_blob">Blob</string>
     <string name="ui_voice_pulse">Pulse</string>
     <string name="ui_voice_none">None</string>
 </resources>

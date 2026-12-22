@@ -252,6 +252,7 @@ class MainActivity : ComponentActivity() {
                                     Tab.SETTINGS -> SettingsScreen(
                                         setup, ::fix, onWelcome = ::revisitWelcome, onTutorial = { showTutorial = true },
                                         voiceLook = voiceLook, onVoiceLook = ::changeVoiceLook,
+                                        bubbleColors = bubbleColors, onBubbleColors = ::changeBubbleColors,
                                         onChoose = ::choose, onManageModels = { showModels = true }, downloads = downloads,
                                         bubbleStyle = bubbleStyle, onBubbleStyle = ::changeBubble,
                                         bubblePlaced = bubblePlaced, bubbleSnap = bubbleSnap, onBubbleSnap = ::snapBubble,
@@ -632,6 +633,14 @@ class MainActivity : ComponentActivity() {
     private fun changeVoiceLook(look: io.github.kabrapratik28.thumbfree.core.session.VoiceLook) {
         AppGraph.settings.voiceLook = look
         voiceLook = look
+        AppGraph.ports.bubbleSettingsChanged()
+    }
+
+    private var bubbleColors by mutableStateOf(AppGraph.settings.bubbleColors)
+
+    private fun changeBubbleColors(colors: io.github.kabrapratik28.thumbfree.core.session.BubbleColors) {
+        AppGraph.settings.bubbleColors = colors
+        bubbleColors = colors
         AppGraph.ports.bubbleSettingsChanged()
     }
 

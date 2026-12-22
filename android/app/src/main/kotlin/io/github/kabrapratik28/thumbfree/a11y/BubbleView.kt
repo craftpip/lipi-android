@@ -507,7 +507,7 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
         val grey = grey.takeIf { greyShown(ui) }
         when {
             ui == BubbleUi.Arming -> { // the moment before listening: the bubble's own green, never a flash of grey
-                leafFill.color = LEAF
+                leafFill.color = colors.disc
                 canvas.drawCircle(center, center, radius, leafFill)
             }
             ui == BubbleUi.Hidden -> Unit
@@ -519,14 +519,14 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
                 val level = (ui as? BubbleUi.Recording)?.level?.coerceIn(0f, 1f) ?: 0f
                 // The pulse swells the disc with the voice, up to 12%, still inside the red ring.
                 val swell = if (look == io.github.kabrapratik28.thumbfree.core.session.VoiceLook.PULSE) 1f + 0.12f * level * listening else 1f
-                leafFill.color = LEAF
+                leafFill.color = colors.disc
                 canvas.drawCircle(center, center, radius * swell, leafFill)
                 // The pencil alone, in lime; the stop mark (the next tap stops) takes its place.
                 // Behind the pencil: ripples and the pulse's glow.
                 if (listening > 0f) drawVoiceBehind(look, level, listening, now, canvas)
                 iconArt?.let { pen ->
                     val half = radius * 0.5f
-                    pen.setTint(LIME)
+                    pen.setTint(colors.mark)
                     pen.setBounds((center - half).toInt(), (center - half).toInt(), (center + half).toInt(), (center + half).toInt())
                     val gone = if (look.hidesPencil) listening else 0f
                     pen.alpha = (255 * (1f - stop).coerceIn(0f, 1f) * (1f - gone)).toInt()
@@ -544,7 +544,7 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
                 // How loud it hears you, in the look chosen (the stop mark keeps the middle in a long take).
                 if (listening > 0f) drawVoiceFront(look, level, listening * (if (look.hidesPencil) 1f - stop else 1f), now, canvas)
                 if (ui is BubbleUi.Processing) {
-                    ring.color = LIME
+                    ring.color = colors.mark
                     canvas.drawArc(ringBox, now % 1_000 * 0.36f, 90f, false, ring)
                 }
             }
@@ -601,12 +601,13 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
     }
 
     /** The target's [icon] on the art's yellow, covering the art's mark. */
-    private val stopPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = LIME }
+    private val stopPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
     private val stopBox = android.graphics.RectF()
 
     private fun drawStop(alpha: Float, canvas: Canvas) {
         val half = radius * 0.3f
         stopBox.set(center - half, center - half, center + half, center + half)
+        stopPaint.color = colors.mark
         stopPaint.alpha = (255 * alpha.coerceIn(0f, 1f)).toInt()
         canvas.drawRoundRect(stopBox, half * 0.3f, half * 0.3f, stopPaint)
     }
@@ -630,6 +631,14 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
         leafFill.alpha = 255
     }
 
+    /** The disc's and the mark's colours (Settings > Bubble > Colours). */
+    var colors = io.github.kabrapratik28.thumbfree.core.session.BubbleColors.DEFAULT
+        set(value) {
+            if (field == value) return
+            field = value
+            invalidate()
+        }
+
     /** How the voice shows while listening (Settings > Bubble > While you talk). */
     var voiceLook = io.github.kabrapratik28.thumbfree.core.session.VoiceLook.DEFAULT
         set(value) {
@@ -642,8 +651,7 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
     private val voiceStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
     private val voicePath = android.graphics.Path()
     private val voiceBox = RectF()
-    private val letters = ArrayList<Letters.Letter>()
-    private val letterPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; isFakeBoldText = true }
+
 
     /** The looks drawn under the pencil: ripples spreading out, and the pulse's glow. */
     private fun drawVoiceBehind(look: io.github.kabrapratik28.thumbfree.core.session.VoiceLook, level: Float, shown: Float, now: Long, canvas: Canvas) {
@@ -657,7 +665,7 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
                 canvas.drawCircle(center, center, radius * (0.7f + 0.3f * level), voicePaint)
                 voicePaint.shader = null
                 // A lime rim that thickens with the voice.
-                voiceStroke.color = LIME
+                voiceStroke.color = colors.mark
                 voiceStroke.alpha = (255 * shown).toInt()
                 voiceStroke.strokeWidth = radius * (0.04f + 0.14f * level)
                 canvas.drawCircle(center, center, radius * (1f + 0.12f * level) - voiceStroke.strokeWidth / 2, voiceStroke)
@@ -671,7 +679,7 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
         val alpha = (255 * shown.coerceIn(0f, 1f)).toInt()
         when (look) {
             io.github.kabrapratik28.thumbfree.core.session.VoiceLook.RING -> {
-                ring.color = LIME
+                ring.color = colors.mark
                 ring.alpha = alpha
                 canvas.drawArc(ringBox, -90f, 360 * level, false, ring)
                 ring.alpha = 255
@@ -679,7 +687,7 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
             io.github.kabrapratik28.thumbfree.core.session.VoiceLook.BARS -> {
                 // Four bars, each on a beat of its own, as tall as the voice is loud.
                 val u = 2 * radius / 68
-                voicePaint.color = LIME
+                voicePaint.color = colors.mark
                 voicePaint.alpha = alpha
                 val rest = floatArrayOf(14f, 29f, 20f, 11f)
                 val x0 = center - (4 * 6 + 3 * 5) * u / 2
@@ -699,7 +707,7 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
                 val span = radius * 0.72f
                 val amp = radius * (0.03f + 0.62f * sqrt(level).coerceAtMost(1f))
                 val shift = if (motion) now / (200f - 110f * level) else 0f
-                voiceStroke.color = LIME
+                voiceStroke.color = colors.mark
                 voiceStroke.alpha = alpha
                 voiceStroke.strokeWidth = radius * 0.11f
                 voicePath.reset()
@@ -713,19 +721,24 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
                 canvas.drawPath(voicePath, voiceStroke)
                 if (motion) postInvalidateOnAnimation()
             }
-            io.github.kabrapratik28.thumbfree.core.session.VoiceLook.LETTERS -> {
-                // From the pencil's tip (lower left of the middle) up toward the rim, drifting aside and fading.
-                Letters.emit(letters, level, now)
-                letterPaint.color = LIME
-                for (l in letters) {
-                    val age = (now - l.born) / Letters.LIFE_MS.toFloat()
-                    if (age !in 0f..1f) continue
-                    val x = center - radius * 0.2f + l.drift * radius * 0.45f * age
-                    val y = center + radius * 0.1f - radius * 0.85f * age
-                    letterPaint.textSize = radius * (0.22f + 0.2f * l.strength) * (0.7f + 0.3f * (1f - age))
-                    letterPaint.alpha = (255 * shown * (if (age < 0.15f) age / 0.15f else 1f - (age - 0.15f) / 0.85f)).toInt()
-                    canvas.drawText(l.glyph, x, y, letterPaint)
+            io.github.kabrapratik28.thumbfree.core.session.VoiceLook.BLOB -> {
+                // A round shape whose edge rides three slow waves; louder, it grows and the waves deepen.
+                val base = radius * (0.28f + 0.3f * level)
+                val wob = radius * (0.02f + 0.16f * level)
+                val t = if (motion) now / 1000f else 0f
+                voicePath.reset()
+                val steps = 48
+                for (k in 0..steps) {
+                    val a = k * 2 * PI.toFloat() / steps
+                    val rr = base + wob * (sin(3 * a + t * 2.1f) * 0.6f + sin(5 * a - t * 3.3f) * 0.3f + sin(2 * a + t * 1.3f) * 0.4f)
+                    val x = center + rr * kotlin.math.cos(a)
+                    val y = center + rr * sin(a)
+                    if (k == 0) voicePath.moveTo(x, y) else voicePath.lineTo(x, y)
                 }
+                voicePath.close()
+                voicePaint.color = colors.mark
+                voicePaint.alpha = alpha
+                canvas.drawPath(voicePath, voicePaint)
                 if (motion) postInvalidateOnAnimation()
             }
             io.github.kabrapratik28.thumbfree.core.session.VoiceLook.PULSE,

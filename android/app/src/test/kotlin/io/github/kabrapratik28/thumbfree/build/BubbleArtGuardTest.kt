@@ -5,9 +5,9 @@ import java.io.File
 import org.junit.Test
 
 /**
- * A yellow bubble always works, so no screen may draw the bubble as a picture: its production art is drawn only by the
- * real bubble, a11y.BubbleView, which the floating bubble and the welcome's try both are, and in Settings, by the Bubble
- * section's labelled preview of its size and transparency and by About, as the app's logo. HomeScreenTest's
+ * A green bubble always works, so no screen may draw the bubble as a picture: its production art is drawn only by the
+ * real bubble, a11y.BubbleView, which the floating bubble and the welcome's try both are. Settings' Bubble section draws
+ * its labelled previews in code, in the colours chosen, not from this art. HomeScreenTest's
  * noBubbleButTheTrysOwn checks every welcome and Home state on a device.
  */
 class BubbleArtGuardTest {
@@ -23,7 +23,7 @@ class BubbleArtGuardTest {
 
         assertThat(sources.size).isAtLeast(10)
         assertThat(using).containsExactly(
-            "kotlin/io/github/kabrapratik28/thumbfree/a11y/BubbleView.kt", "kotlin/io/github/kabrapratik28/thumbfree/ui/BubbleSettings.kt",
+            "kotlin/io/github/kabrapratik28/thumbfree/a11y/BubbleView.kt",
         )
     }
 }

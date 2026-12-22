@@ -104,6 +104,8 @@ fun SettingsScreen(
     setup: SetupState?, onFix: (SetupItem) -> Unit, onWelcome: () -> Unit, onTutorial: () -> Unit = {},
     voiceLook: io.github.kabrapratik28.thumbfree.core.session.VoiceLook = io.github.kabrapratik28.thumbfree.core.session.VoiceLook.DEFAULT,
     onVoiceLook: (io.github.kabrapratik28.thumbfree.core.session.VoiceLook) -> Unit = {},
+    bubbleColors: io.github.kabrapratik28.thumbfree.core.session.BubbleColors = io.github.kabrapratik28.thumbfree.core.session.BubbleColors.DEFAULT,
+    onBubbleColors: (io.github.kabrapratik28.thumbfree.core.session.BubbleColors) -> Unit = {},
     onChoose: (ModelFile) -> Unit, onManageModels: () -> Unit, downloads: Map<ModelFile, DownloadState> = emptyMap(),
     bubbleStyle: BubbleStyle, onBubbleStyle: (BubbleStyle) -> Unit,
     bubblePlaced: Boolean = false, bubbleSnap: Boolean = false, onBubbleSnap: (Boolean) -> Unit = {}, onResetBubblePosition: () -> Unit = {},
@@ -139,7 +141,7 @@ fun SettingsScreen(
 
         SectionLabel(R.string.ui_settings_bubble, note = stringResource(R.string.ui_bubble_note))
         SettingsCard {
-            BubbleSection(bubbleStyle, onBubbleStyle, bubblePlaced, bubbleSnap, onBubbleSnap, onResetBubblePosition, voiceLook, onVoiceLook)
+            BubbleSection(bubbleStyle, onBubbleStyle, bubblePlaced, bubbleSnap, onBubbleSnap, onResetBubblePosition, voiceLook, onVoiceLook, bubbleColors, onBubbleColors)
         }
 
         SectionLabel(R.string.ui_settings_sounds, note = stringResource(R.string.ui_sounds_note))
