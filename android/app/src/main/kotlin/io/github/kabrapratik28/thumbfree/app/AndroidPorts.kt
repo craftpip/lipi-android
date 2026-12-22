@@ -981,7 +981,7 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         touchSlop = ViewConfiguration.get(service).scaledTouchSlop.toFloat()
         bubble = BubbleWindow(service, windows, ::onBubbleTouch, ::onChipAction).also {
             it.onDropped = ::place // found gone: the touch on it ends at once and the window comes back, with no focus event
-            it.restyle(AppGraph.settings.bubbleStyle, AppGraph.settings.voiceLook, AppGraph.settings.bubbleColors)
+            it.restyle(AppGraph.settings.bubbleStyle, AppGraph.settings.voiceLook, AppGraph.settings.palette)
             service.bubble = it
         }
         shownAt = null
@@ -1139,10 +1139,11 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
      */
     fun bubbleSettingsChanged() {
         val bubble = bubble ?: return
-        bubble.restyle(AppGraph.settings.bubbleStyle, AppGraph.settings.voiceLook, AppGraph.settings.bubbleColors)
+        bubble.restyle(AppGraph.settings.bubbleStyle, AppGraph.settings.voiceLook, AppGraph.settings.palette)
         shownAt = null // the spot depends on the size
         place()
         showPreview()
+        updateButtons() // buttons on screen take a new theme at once
     }
 
     /** Live preview: runs the preview's reducer and its effects. Main thread; never calls the controller. */

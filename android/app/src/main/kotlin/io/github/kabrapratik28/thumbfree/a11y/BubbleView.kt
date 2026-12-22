@@ -154,11 +154,11 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
             invalidate()
         }
 
+    private val cancelDisc = GradientDrawable().apply { shape = GradientDrawable.OVAL }
     private val cancel = ImageButton(context).apply {
         setImageResource(android.R.drawable.ic_menu_close_clear_cancel)
         // An ink disc with a lime X, as the bubble's buttons: it never melts into the white words beside it.
-        imageTintList = android.content.res.ColorStateList.valueOf(LIME)
-        background = InsetDrawable(GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(ink) }, (6 * dp).toInt())
+        background = InsetDrawable(cancelDisc, (6 * dp).toInt())
         scaleType = ImageView.ScaleType.FIT_CENTER
         (14 * dp).toInt().let { setPadding(it, it, it, it) }
         contentDescription = context.getString(R.string.bubble_cancel)
@@ -385,7 +385,7 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
         chip.minimumWidth = if (isPanel) (240 * dp).toInt() else 0
         chip.minimumHeight = if (isPanel) (88 * dp).toInt() else 0
         fitChip()
-        message.setTextColor(if (night) PANEL_TEXT_DARK else ink)
+        message.setTextColor(if (night) PANEL_TEXT_DARK else colors.ink)
         message.textSize = 14f // in sp, as the phone's font size is now: it may have changed since the bubble was made
         message.typeface = if (isPanel) Typeface.create(Typeface.DEFAULT, 600, false) else Typeface.DEFAULT
         message.setLineSpacing(0f, if (isPanel) 20f / 14 else 1f)
@@ -507,7 +507,7 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
         val grey = grey.takeIf { greyShown(ui) }
         when {
             ui == BubbleUi.Arming -> { // the moment before listening: the bubble's own green, never a flash of grey
-                leafFill.color = colors.disc
+                leafFill.color = colors.accent
                 canvas.drawCircle(center, center, radius, leafFill)
             }
             ui == BubbleUi.Hidden -> Unit
@@ -519,7 +519,7 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
                 val level = (ui as? BubbleUi.Recording)?.level?.coerceIn(0f, 1f) ?: 0f
                 // The pulse swells the disc with the voice, up to 12%, still inside the red ring.
                 val swell = if (look == io.github.kabrapratik28.thumbfree.core.session.VoiceLook.PULSE) 1f + 0.12f * level * listening else 1f
-                leafFill.color = colors.disc
+                leafFill.color = colors.accent
                 canvas.drawCircle(center, center, radius * swell, leafFill)
                 // The pencil alone, in lime; the stop mark (the next tap stops) takes its place.
                 // Behind the pencil: ripples and the pulse's glow.
@@ -632,12 +632,20 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
     }
 
     /** The disc's and the mark's colours (Settings > Bubble > Colours). */
-    var colors = io.github.kabrapratik28.thumbfree.core.session.BubbleColors.DEFAULT
+    var colors = io.github.kabrapratik28.thumbfree.core.session.Palette.DEFAULT
         set(value) {
-            if (field == value) return
             field = value
+            paintChips()
             invalidate()
         }
+
+    /** The X and the words' pill in the theme: an ink disc with the mark's X; white words with the theme's line. */
+    private fun paintChips() {
+        cancelDisc.setColor(colors.buttons)
+        cancel.imageTintList = android.content.res.ColorStateList.valueOf(colors.mark)
+        pill.setStroke(dp.toInt(), colors.line)
+        message.setTextColor(colors.ink)
+    }
 
     /** How the voice shows while listening (Settings > Bubble > While you talk). */
     var voiceLook = io.github.kabrapratik28.thumbfree.core.session.VoiceLook.DEFAULT

@@ -53,7 +53,7 @@ import kotlin.math.sqrt
  * voice, the chosen one outlined. A tap chooses; the bubble on screen takes it at once.
  */
 @Composable
-fun VoiceLookChooser(chosen: VoiceLook, onChoose: (VoiceLook) -> Unit, colors: io.github.kabrapratik28.thumbfree.core.session.BubbleColors = io.github.kabrapratik28.thumbfree.core.session.BubbleColors.DEFAULT) {
+fun VoiceLookChooser(chosen: VoiceLook, onChoose: (VoiceLook) -> Unit, colors: io.github.kabrapratik28.thumbfree.core.session.Palette = io.github.kabrapratik28.thumbfree.core.session.Palette.DEFAULT) {
     Text(stringResource(R.string.ui_voice_look), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleMedium)
     Text(
         stringResource(R.string.ui_voice_look_note), style = MaterialTheme.typography.bodyMedium,
@@ -72,8 +72,8 @@ fun VoiceLookChooser(chosen: VoiceLook, onChoose: (VoiceLook) -> Unit, colors: i
 }
 
 @Composable
-private fun Tile(look: VoiceLook, selected: Boolean, t: Float, colors: io.github.kabrapratik28.thumbfree.core.session.BubbleColors, modifier: Modifier, onClick: () -> Unit) {
-    val disc = Color(colors.disc)
+private fun Tile(look: VoiceLook, selected: Boolean, t: Float, colors: io.github.kabrapratik28.thumbfree.core.session.Palette, modifier: Modifier, onClick: () -> Unit) {
+    val disc = Color(colors.accent)
     val mark = Color(colors.mark)
     val shape = RoundedCornerShape(18.dp)
     Column(

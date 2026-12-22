@@ -1,0 +1,94 @@
+package io.github.kabrapratik28.thumbfree.core.session
+
+/**
+ * The bubble's theme (Settings > Bubble > Bubble theme); the app itself stays Palm leaf. A theme dresses all the bubble
+ * shows: the [accent] disc with the [mark] on it (the pencil, the stop square, the voice looks), the buttons beside it
+ * ([buttons], made from the disc, with [mark] glyphs), the words' white pill edged in [line] with [ink] text, and the X
+ * in the buttons' colour. The red listening ring keeps
+ * its red in every theme, so red always means it listens.
+ */
+enum class Palette(
+    val accent: Int, val mark: Int, val ink: Int, val ground: Int,
+    val muted: Int, val soft: Int, val container: Int, val line: Int, val pressed: Int,
+) {
+    PALM(0xFF17573D.toInt(), 0xFFD3F36B.toInt(), 0xFF10291F.toInt(), 0xFFEDF4EC.toInt(),
+        0xFF4B6458.toInt(), 0xFFDDEBDD.toInt(), 0xFFA9CBB1.toInt(), 0xFFD2E0D3.toInt(), 0xFF2A5E47.toInt()),
+    FOREST(0xFF10291F.toInt(), 0xFFD3F36B.toInt(), 0xFF2F5A45.toInt(), 0xFFE9EFEA.toInt(),
+        0xFF485C52.toInt(), 0xFFD8E3DB.toInt(), 0xFF9FB8A8.toInt(), 0xFFCFDCD3.toInt(), 0xFF437560.toInt()),
+    OCEAN(0xFF2438D6.toInt(), 0xFFFFFFFF.toInt(), 0xFF0F1A4A.toInt(), 0xFFECF0FB.toInt(),
+        0xFF4A5480.toInt(), 0xFFDCE2F7.toInt(), 0xFFB5C0F2.toInt(), 0xFFD3DAF3.toInt(), 0xFF2A3A86.toInt()),
+    LAGOON(0xFF0E7C86.toInt(), 0xFFE6FFF9.toInt(), 0xFF06363B.toInt(), 0xFFE8F4F4.toInt(),
+        0xFF3F6467.toInt(), 0xFFD5EAEA.toInt(), 0xFFA6D6D8.toInt(), 0xFFCDE5E6.toInt(), 0xFF15646B.toInt()),
+    PLUM(0xFF5B2A86.toInt(), 0xFFFFD6F5.toInt(), 0xFF2A1240.toInt(), 0xFFF3EEF8.toInt(),
+        0xFF62507A.toInt(), 0xFFE7DDF1.toInt(), 0xFFCDB6E3.toInt(), 0xFFE2D6EE.toInt(), 0xFF4E2A72.toInt()),
+    BERRY(0xFFB0245C.toInt(), 0xFFFFE3EC.toInt(), 0xFF3D0A20.toInt(), 0xFFF9EEF2.toInt(),
+        0xFF7A4A5C.toInt(), 0xFFF2DCE5.toInt(), 0xFFEBB3C8.toInt(), 0xFFF0D4DF.toInt(), 0xFF6E1A3D.toInt()),
+    SUNSET(0xFFD9621C.toInt(), 0xFFFFF4E0.toInt(), 0xFF2A1406.toInt(), 0xFFFBF1E9.toInt(),
+        0xFF7A5A44.toInt(), 0xFFF5E2D3.toInt(), 0xFFF4C6A3.toInt(), 0xFFF1DCCB.toInt(), 0xFF5A3218.toInt()),
+    SAND(0xFF7A5C2E.toInt(), 0xFFF5E7C4.toInt(), 0xFF2B1F0E.toInt(), 0xFFF7F2E6.toInt(),
+        0xFF6B5D45.toInt(), 0xFFEEE6D3.toInt(), 0xFFDCCBA4.toInt(), 0xFFE8DEC8.toInt(), 0xFF56411F.toInt()),
+    GRAPHITE(0xFF1C1C1E.toInt(), 0xFFFFFFFF.toInt(), 0xFF48484C.toInt(), 0xFFF0F0F0.toInt(),
+        0xFF5C5C5C.toInt(), 0xFFE3E3E3.toInt(), 0xFFC9C9C9.toInt(), 0xFFDDDDDD.toInt(), 0xFF636366.toInt()),
+    ;
+
+    /**
+     * The buttons beside the bubble, made from the disc so they belong with it and still stand apart: the disc's hue,
+     * deeper (a light or mid disc) or lighter (a near-black disc). Their glyphs are the [mark].
+     */
+    val buttons: Int get() = shade(accent, pressed = false)
+
+    /** A button under the finger: halfway from [buttons] back to the disc. */
+    val buttonsPressed: Int get() = shade(accent, pressed = true)
+
+    companion object {
+        val DEFAULT = PALM
+
+        private fun shade(argb: Int, pressed: Boolean): Int {
+            val (h, s, l) = hsl(argb)
+            val deep = if (l > 0.16f) l * 0.5f else l + 0.16f
+            val sat = s * 0.85f
+            // Pressed turns back toward the disc: up from the deep shade, or further up from a lifted one.
+            val lift = if (!pressed) deep else if (l > 0.16f) (deep + l) / 2 else deep + 0.08f
+            return fromHsl(h, sat, lift.coerceIn(0.04f, 0.9f))
+        }
+
+        private fun hsl(argb: Int): Triple<Float, Float, Float> {
+            val r = (argb shr 16 and 0xFF) / 255f; val g = (argb shr 8 and 0xFF) / 255f; val b = (argb and 0xFF) / 255f
+            val max = maxOf(r, g, b); val min = minOf(r, g, b); val l = (max + min) / 2
+            if (max == min) return Triple(0f, 0f, l)
+            val d = max - min
+            val s = if (l > 0.5f) d / (2 - max - min) else d / (max + min)
+            val h = when (max) {
+                r -> ((g - b) / d + (if (g < b) 6 else 0)) / 6
+                g -> ((b - r) / d + 2) / 6
+                else -> ((r - g) / d + 4) / 6
+            }
+            return Triple(h, s, l)
+        }
+
+        private fun fromHsl(h: Float, s: Float, l: Float): Int {
+            fun hue(p: Float, q: Float, t0: Float): Float {
+                val t = (t0 + 1) % 1
+                return when {
+                    t < 1f / 6 -> p + (q - p) * 6 * t
+                    t < 1f / 2 -> q
+                    t < 2f / 3 -> p + (q - p) * (2f / 3 - t) * 6
+                    else -> p
+                }
+            }
+            val (r, g, b) = if (s == 0f) Triple(l, l, l) else {
+                val q = if (l < 0.5f) l * (1 + s) else l + s - l * s
+                val p = 2 * l - q
+                Triple(hue(p, q, h + 1f / 3), hue(p, q, h), hue(p, q, h - 1f / 3))
+            }
+            fun c(v: Float) = (v * 255 + 0.5f).toInt().coerceIn(0, 255)
+            return (0xFF shl 24) or (c(r) shl 16) or (c(g) shl 8) or c(b)
+        }
+
+        /** The theme the bubble's windows draw in now; the bubble sets it when it is made and on a change. */
+        @Volatile var current: Palette = DEFAULT
+
+        /** A stored name read back; one a later build no longer knows reads as the default. */
+        fun named(name: String?): Palette = entries.firstOrNull { it.name == name } ?: DEFAULT
+    }
+}

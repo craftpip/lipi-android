@@ -178,11 +178,12 @@ class BubbleWindow(
     /** Draws the bubble at [style]'s size and idle opacity. The caller places it again: its spot depends on the size. */
     fun restyle(
         style: BubbleStyle, look: io.github.kabrapratik28.thumbfree.core.session.VoiceLook,
-        colors: io.github.kabrapratik28.thumbfree.core.session.BubbleColors,
+        colors: io.github.kabrapratik28.thumbfree.core.session.Palette,
     ) {
         view.style = style
         view.voiceLook = look
         view.colors = colors
+        io.github.kabrapratik28.thumbfree.core.session.Palette.current = colors
     }
 
     /**

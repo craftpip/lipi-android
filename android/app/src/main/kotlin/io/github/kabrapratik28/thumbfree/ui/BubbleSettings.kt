@@ -3,6 +3,7 @@ package io.github.kabrapratik28.thumbfree.ui
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -60,11 +61,11 @@ fun BubbleSection(
     placed: Boolean, snap: Boolean, onSnap: (Boolean) -> Unit, onResetPosition: () -> Unit,
     voiceLook: io.github.kabrapratik28.thumbfree.core.session.VoiceLook = io.github.kabrapratik28.thumbfree.core.session.VoiceLook.DEFAULT,
     onVoiceLook: (io.github.kabrapratik28.thumbfree.core.session.VoiceLook) -> Unit = {},
-    colors: io.github.kabrapratik28.thumbfree.core.session.BubbleColors = io.github.kabrapratik28.thumbfree.core.session.BubbleColors.DEFAULT,
-    onColors: (io.github.kabrapratik28.thumbfree.core.session.BubbleColors) -> Unit = {},
+    colors: io.github.kabrapratik28.thumbfree.core.session.Palette = io.github.kabrapratik28.thumbfree.core.session.Palette.DEFAULT,
+    onColors: (io.github.kabrapratik28.thumbfree.core.session.Palette) -> Unit = {},
 ) {
     BubblePreview(style, colors)
-    BubbleColorsChooser(colors, onColors)
+    PaletteChooser(colors, onColors)
     Row(Modifier.padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.ui_bubble_size), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.ui_bubble_size_value, style.artDp), style = MaterialTheme.typography.titleMedium)
@@ -138,7 +139,7 @@ fun BubbleSection(
 
 /** The bubble over a bit of app content, idle (at the opacity) and listening (always solid), at the chosen size. */
 @Composable
-private fun BubblePreview(style: BubbleStyle, colors: io.github.kabrapratik28.thumbfree.core.session.BubbleColors) {
+private fun BubblePreview(style: BubbleStyle, colors: io.github.kabrapratik28.thumbfree.core.session.Palette) {
     val description = stringResource(R.string.ui_bubble_preview, sizeName(style.size), BubbleStyle.MAX_OPACITY - style.opacity)
     Row(Modifier.clearAndSetSemantics { contentDescription = description }, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         PreviewPane(R.string.ui_bubble_idle, false, colors, style, style.opacity / 100f, Modifier.weight(1f))
@@ -147,7 +148,7 @@ private fun BubblePreview(style: BubbleStyle, colors: io.github.kabrapratik28.th
 }
 
 @Composable
-private fun PreviewPane(label: Int, listening: Boolean, bubble: io.github.kabrapratik28.thumbfree.core.session.BubbleColors, style: BubbleStyle, alpha: Float, modifier: Modifier) {
+private fun PreviewPane(label: Int, listening: Boolean, bubble: io.github.kabrapratik28.thumbfree.core.session.Palette, style: BubbleStyle, alpha: Float, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.fillMaxWidth().height(124.dp).clip(MaterialTheme.shapes.medium).background(colors.surfaceContainerHigh)) {
@@ -182,11 +183,11 @@ private fun sizeName(size: BubbleStyle.Size): String = stringResource(
  * red ring outside a thin gap.
  */
 @Composable
-fun BubbleArt(listening: Boolean, colors: io.github.kabrapratik28.thumbfree.core.session.BubbleColors, modifier: Modifier) {
+fun BubbleArt(listening: Boolean, colors: io.github.kabrapratik28.thumbfree.core.session.Palette, modifier: Modifier) {
     Box(modifier, contentAlignment = Alignment.Center) {
         androidx.compose.foundation.Canvas(Modifier.matchParentSize()) {
             val r = size.minDimension * 100f / 256
-            drawCircle(androidx.compose.ui.graphics.Color(colors.disc), r)
+            drawCircle(androidx.compose.ui.graphics.Color(colors.accent), r)
             if (listening) drawCircle(
                 RecordingRed, r * 78f / 68, style = androidx.compose.ui.graphics.drawscope.Stroke(r * 8f / 68),
             )
@@ -198,25 +199,39 @@ fun BubbleArt(listening: Boolean, colors: io.github.kabrapratik28.thumbfree.core
     }
 }
 
-/** Settings > Bubble > Colours: a small bubble per colour set, the chosen one ringed. */
+/** Settings > Bubble > Bubble theme: per theme, its bubble and a bit of its buttons; the chosen one ringed. */
 @Composable
-private fun BubbleColorsChooser(chosen: io.github.kabrapratik28.thumbfree.core.session.BubbleColors, onChoose: (io.github.kabrapratik28.thumbfree.core.session.BubbleColors) -> Unit) {
+private fun PaletteChooser(chosen: io.github.kabrapratik28.thumbfree.core.session.Palette, onChoose: (io.github.kabrapratik28.thumbfree.core.session.Palette) -> Unit) {
     Text(stringResource(R.string.ui_bubble_colors), Modifier.padding(top = 16.dp), style = MaterialTheme.typography.titleMedium)
-    io.github.kabrapratik28.thumbfree.core.session.BubbleColors.entries.chunked(5).forEach { row ->
-        Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    io.github.kabrapratik28.thumbfree.core.session.Palette.entries.chunked(5).forEach { row ->
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             row.forEach { c ->
                 val selected = c == chosen
-                Box(
-                    Modifier.weight(1f).aspectRatio(1f).clip(androidx.compose.foundation.shape.CircleShape)
+                val shape = RoundedCornerShape(16.dp)
+                Column(
+                    Modifier.weight(1f).clip(shape)
                         .border(
-                            if (selected) 3.dp else 0.dp,
-                            if (selected) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent,
-                            androidx.compose.foundation.shape.CircleShape,
+                            if (selected) 2.dp else 1.dp,
+                            if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, shape,
                         )
                         .selectable(selected, role = Role.RadioButton) { onChoose(c) }
-                        .semantics { contentDescription = c.name.lowercase().replaceFirstChar { it.uppercase() } },
-                    contentAlignment = Alignment.Center,
-                ) { BubbleArt(false, c, Modifier.fillMaxSize(0.92f)) }
+                        .semantics { contentDescription = c.name.lowercase().replaceFirstChar { it.uppercase() } }
+                        .padding(vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    // A bit of its buttons: the ink capsule with two glyphs in the mark.
+                    Row(
+                        Modifier.clip(androidx.compose.foundation.shape.CircleShape).background(androidx.compose.ui.graphics.Color(c.buttons))
+                            .padding(horizontal = 5.dp, vertical = 3.dp),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        for (glyph in listOf(R.drawable.ic_ctl_enter, R.drawable.ic_ctl_backspace)) Icon(
+                            painterResource(glyph), null, Modifier.size(12.dp), tint = androidx.compose.ui.graphics.Color(c.mark),
+                        )
+                    }
+                    BubbleArt(false, c, Modifier.size(40.dp))
+                }
             }
             repeat(5 - row.size) { Spacer(Modifier.weight(1f)) }
         }

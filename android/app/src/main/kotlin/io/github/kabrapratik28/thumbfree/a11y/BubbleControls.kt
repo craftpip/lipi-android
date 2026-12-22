@@ -40,6 +40,7 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
     private var write: View? = null
     private var shownTargets: List<Target> = emptyList()
     private var shownCurrent: String? = null
+    private var builtIn: io.github.kabrapratik28.thumbfree.core.session.Palette? = null // the theme the capsules wear
 
     /** How far below the circle the lower capsule reaches, for the bubble to keep clear of the keyboard. */
     val belowPx: Int get() = px(GAP + 2 * PAD) + 2 * cell
@@ -56,12 +57,14 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
         onTarget: (String) -> Unit, onBackspace: () -> Unit, onWrite: () -> Unit, onEnter: () -> Unit,
     ) {
         val fit = disc - 2 * px(PAD) // the capsules as wide as the bubble's visible disc, each button as tall
-        if (fit > 0 && fit != cell) {
-            // A new bubble size: build the capsules again at its width.
+        val theme = io.github.kabrapratik28.thumbfree.core.session.Palette.current
+        if ((fit > 0 && fit != cell) || theme != builtIn) {
+            // A new bubble size or theme: build the capsules again, at its width and in its colours.
+            builtIn = theme
             listOfNotNull(top, bottom, flash).forEach { runCatching { windowManager.removeView(it) } }
             top = null; bottom = null; switch = null; write = null; flash = null
             shownTargets = emptyList(); shownCurrent = null
-            cell = fit
+            if (fit > 0) cell = fit
         }
         val upper = top ?: capsule().also { capsule ->
             // A button cell like the others: the same size, so both capsules space alike.
@@ -311,17 +314,19 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
     private companion object {
         const val BUTTON = 48f
         const val PAD = 0f // no ring round the buttons: each one is a full circle, edge to edge in its capsule
-        val LIME = Color.rgb(0xD3, 0xF3, 0x6B)
         const val SHADOW = 10f // room for the capsule's shadow
         const val ICON = 22f // every control's glyph, the device's 2 dp less as its glyphs fill their box
         const val GAP = 8f
         // Set apart from the bubble: the theme's dark ink, the bubble's lime for the glyphs, a green under the finger.
-        val SURFACE = Color.rgb(0x10, 0x29, 0x1F)
+        // From the theme (Palette.current): the buttons' shade of the disc for the capsule, the mark for the glyphs.
+        private val theme get() = io.github.kabrapratik28.thumbfree.core.session.Palette.current
+        val SURFACE get() = theme.buttons
         val CIRCLE = Color.TRANSPARENT // a button at rest shows only its capsule
-        val PRESSED = Color.rgb(0x2A, 0x5E, 0x47)
-        val INK = Color.rgb(0xD3, 0xF3, 0x6B)
-        val DIM = Color.argb(170, 0xD3, 0xF3, 0x6B)
-        val DIM_OFF = Color.argb(100, 0xD3, 0xF3, 0x6B)
-        val ACCENT = Color.rgb(0x17, 0x57, 0x3D) // the bubble's green
+        val PRESSED get() = theme.buttonsPressed
+        val INK get() = theme.mark
+        val LIME get() = theme.mark
+        val DIM get() = (theme.mark and 0x00FFFFFF) or (170 shl 24)
+        val DIM_OFF get() = (theme.mark and 0x00FFFFFF) or (100 shl 24)
+        val ACCENT get() = theme.accent // the bubble's disc
     }
 }
