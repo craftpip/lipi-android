@@ -145,19 +145,26 @@ private fun DrawScope.drawLook(look: VoiceLook, level: Float, now: Float, disc: 
             drawPath(path, mark, style = Stroke(r * 0.11f, cap = StrokeCap.Round))
         }
         VoiceLook.BLOB -> {
-            val base = r * (0.28f + 0.3f * level)
-            val wob = r * (0.02f + 0.16f * level)
             val t = now / 1000f
-            val path = Path()
-            for (k in 0..48) {
-                val a = k * 2 * PI.toFloat() / 48
-                val rr = base + wob * (sin(3 * a + t * 2.1f) * 0.6f + sin(5 * a - t * 3.3f) * 0.3f + sin(2 * a + t * 1.3f) * 0.4f)
-                val x = c.x + rr * kotlin.math.cos(a)
-                val y = c.y + rr * sin(a)
-                if (k == 0) path.moveTo(x, y) else path.lineTo(x, y)
+            fun blob(base: Float, wob: Float, tt: Float): Path {
+                val n = 12
+                val xs = FloatArray(n); val ys = FloatArray(n)
+                for (k in 0 until n) {
+                    val a = k * 2 * PI.toFloat() / n
+                    val rr = base + wob * (sin(2 * a + tt * 1.6f) + 0.6f * sin(3 * a - tt * 2.2f))
+                    xs[k] = c.x + rr * kotlin.math.cos(a); ys[k] = c.y + rr * sin(a)
+                }
+                return Path().apply {
+                    moveTo((xs[n - 1] + xs[0]) / 2, (ys[n - 1] + ys[0]) / 2)
+                    for (k in 0 until n) {
+                        val j = (k + 1) % n
+                        quadraticTo(xs[k], ys[k], (xs[k] + xs[j]) / 2, (ys[k] + ys[j]) / 2)
+                    }
+                    close()
+                }
             }
-            path.close()
-            drawPath(path, mark)
+            drawPath(blob(r * (0.42f + 0.34f * level), r * (0.015f + 0.06f * level), t * 0.8f + 1.7f), mark.copy(alpha = 0.35f))
+            drawPath(blob(r * (0.3f + 0.26f * level), r * (0.01f + 0.045f * level), t), mark)
         }
         VoiceLook.PULSE -> {
             drawCircle(Brush.radialGradient(listOf(mark.copy(alpha = 0.9f * level), Color.Transparent), c, r), r * (0.7f + 0.3f * level), c)

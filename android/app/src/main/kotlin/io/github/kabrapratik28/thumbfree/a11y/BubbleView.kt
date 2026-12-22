@@ -682,6 +682,25 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
         }
     }
 
+    /** Fills voicePath with a round blob of [base] radius whose edge rides two slow waves of [wob], smoothed. */
+    private fun blob(base: Float, wob: Float, t: Float) {
+        val n = 12
+        val xs = FloatArray(n); val ys = FloatArray(n)
+        for (k in 0 until n) {
+            val a = k * 2 * PI.toFloat() / n
+            val r = base + wob * (sin(2 * a + t * 1.6f) + 0.6f * sin(3 * a - t * 2.2f))
+            xs[k] = center + r * kotlin.math.cos(a); ys[k] = center + r * sin(a)
+        }
+        voicePath.reset()
+        // Through the midpoints, each point a control: a closed smooth curve.
+        voicePath.moveTo((xs[n - 1] + xs[0]) / 2, (ys[n - 1] + ys[0]) / 2)
+        for (k in 0 until n) {
+            val j = (k + 1) % n
+            voicePath.quadTo(xs[k], ys[k], (xs[k] + xs[j]) / 2, (ys[k] + ys[j]) / 2)
+        }
+        voicePath.close()
+    }
+
     /** The looks drawn over the disc: the ring, the bars and the wave. */
     private fun drawVoiceFront(look: io.github.kabrapratik28.thumbfree.core.session.VoiceLook, level: Float, shown: Float, now: Long, canvas: Canvas) {
         val alpha = (255 * shown.coerceIn(0f, 1f)).toInt()
@@ -730,22 +749,15 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
                 if (motion) postInvalidateOnAnimation()
             }
             io.github.kabrapratik28.thumbfree.core.session.VoiceLook.BLOB -> {
-                // A round shape whose edge rides three slow waves; louder, it grows and the waves deepen.
-                val base = radius * (0.28f + 0.3f * level)
-                val wob = radius * (0.02f + 0.16f * level)
+                // A liquid drop: a see-through outer layer and a solid core, both round with a gentle wobble, growing
+                // with the voice. Smooth curves through the points, so no corners.
                 val t = if (motion) now / 1000f else 0f
-                voicePath.reset()
-                val steps = 48
-                for (k in 0..steps) {
-                    val a = k * 2 * PI.toFloat() / steps
-                    val rr = base + wob * (sin(3 * a + t * 2.1f) * 0.6f + sin(5 * a - t * 3.3f) * 0.3f + sin(2 * a + t * 1.3f) * 0.4f)
-                    val x = center + rr * kotlin.math.cos(a)
-                    val y = center + rr * sin(a)
-                    if (k == 0) voicePath.moveTo(x, y) else voicePath.lineTo(x, y)
-                }
-                voicePath.close()
                 voicePaint.color = colors.mark
+                voicePaint.alpha = (alpha * 0.35f).toInt()
+                blob(radius * (0.42f + 0.34f * level), radius * (0.015f + 0.06f * level), t * 0.8f + 1.7f)
+                canvas.drawPath(voicePath, voicePaint)
                 voicePaint.alpha = alpha
+                blob(radius * (0.3f + 0.26f * level), radius * (0.01f + 0.045f * level), t)
                 canvas.drawPath(voicePath, voicePaint)
                 if (motion) postInvalidateOnAnimation()
             }
