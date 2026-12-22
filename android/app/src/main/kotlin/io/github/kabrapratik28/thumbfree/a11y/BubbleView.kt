@@ -777,8 +777,8 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
                 if (motion) postInvalidateOnAnimation()
             }
             io.github.kabrapratik28.thumbfree.core.session.VoiceLook.BLOB -> {
-                // One drop that follows the voice: quiet, a small round still drop; talking, it grows, its edge waves
-                // and it moves faster, and a soft halo round it swells with it. The level is eased (up ~90 ms, down
+                // One drop in two layers that move as one: a see-through outer layer, the same shape a size larger,
+                // round a solid core. Quiet, small, round and nearly still; talking, both grow, wave and move faster. The level is eased (up ~90 ms, down
                 // ~230 ms) and the pace is added up frame by frame, so nothing jumps or shivers.
                 val dt = if (blobAt == 0L) 16f else (now - blobAt).coerceIn(0L, 100L).toFloat()
                 blobAt = now
@@ -788,11 +788,13 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
                 val loud = blobLevel
                 if (motion) blobPhase += dt / 1000f * (0.6f + 2.6f * loud)
                 val size = radius * (0.3f + 0.42f * loud)
+                val wob = radius * (0.01f + 0.16f * loud)
                 voicePaint.color = colors.mark
-                voicePaint.alpha = (alpha * 0.3f * loud).toInt()
-                canvas.drawCircle(center, center, size * (1.12f + 0.18f * loud), voicePaint)
+                voicePaint.alpha = (alpha * 0.35f).toInt()
+                blob(size * 1.3f, wob * 1.3f, blobPhase)
+                canvas.drawPath(voicePath, voicePaint)
                 voicePaint.alpha = alpha
-                blob(size, radius * (0.01f + 0.16f * loud), blobPhase)
+                blob(size, wob, blobPhase)
                 canvas.drawPath(voicePath, voicePaint)
                 if (motion) postInvalidateOnAnimation()
             }

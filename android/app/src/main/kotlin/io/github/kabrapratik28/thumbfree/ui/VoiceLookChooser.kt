@@ -165,8 +165,10 @@ private fun DrawScope.drawLook(look: VoiceLook, level: Float, now: Float, disc: 
             }
             val loud = sqrt(level).coerceAtMost(1f)
             val size = r * (0.3f + 0.42f * loud)
-            drawCircle(mark.copy(alpha = 0.3f * loud), size * (1.12f + 0.18f * loud), c)
-            drawPath(blob(size, r * (0.01f + 0.16f * loud), t * (0.6f + 2.6f * loud)), mark)
+            val wob = r * (0.01f + 0.16f * loud)
+            val phase = t * (0.6f + 2.6f * loud)
+            drawPath(blob(size * 1.3f, wob * 1.3f, phase), mark.copy(alpha = 0.35f))
+            drawPath(blob(size, wob, phase), mark)
         }
         VoiceLook.PULSE -> {
             drawCircle(Brush.radialGradient(listOf(mark.copy(alpha = 0.9f * level), Color.Transparent), c, r), r * (0.7f + 0.3f * level), c)
