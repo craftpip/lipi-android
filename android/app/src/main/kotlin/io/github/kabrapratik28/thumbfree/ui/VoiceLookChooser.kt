@@ -145,7 +145,7 @@ private fun DrawScope.drawLook(look: VoiceLook, level: Float, now: Float, disc: 
             drawPath(path, mark, style = Stroke(r * 0.11f, cap = StrokeCap.Round))
         }
         VoiceLook.BLOB -> {
-            val t = now / 1000f
+            val t = now / 1000f * 0.75f
             fun blob(base: Float, wob: Float, tt: Float): Path {
                 val n = 12
                 val xs = FloatArray(n); val ys = FloatArray(n)

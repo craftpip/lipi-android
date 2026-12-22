@@ -776,9 +776,9 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
             io.github.kabrapratik28.thumbfree.core.session.VoiceLook.BLOB -> {
                 // A liquid drop: a see-through outer layer and a solid core, both round with a gentle wobble, growing
                 // with the voice. Smooth curves through the points, so no corners.
-                // Soft speech already swells it (the square root); loud, it nearly fills the disc and churns faster.
+                // Soft speech already swells it (the square root); loud, it nearly fills the disc. It churns slowly.
                 val loud = sqrt(level).coerceAtMost(1f)
-                val t = if (motion) now / 1000f * (1f + 1.5f * loud) else 0f
+                val t = if (motion) now / 1000f * (0.6f + 0.3f * loud) else 0f
                 voicePaint.color = colors.mark
                 voicePaint.alpha = (alpha * 0.35f).toInt()
                 blob(radius * (0.32f + 0.5f * loud), radius * (0.03f + 0.15f * loud), t * 0.8f + 1.7f)
