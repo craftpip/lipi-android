@@ -637,9 +637,7 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         if (again) return launchInsert(id, then = { ok -> if (ok) goOn(null) }) {
             db.barrier()
             inserter.insert(text, pins[id], autoInsert && id !in markFailed).also { result ->
-                if (enter && result.outcome == Outcome.INSERTED) pins[id]?.let {
-                    if (shift) editorPort.pressShiftEnter(it) else editorPort.pressEnter(it)
-                }
+                if (enter && result.outcome == Outcome.INSERTED) pins[id]?.let { pressEnterAfter(it, shift) }
             }
         }
         launchInsert(id) {
@@ -655,8 +653,27 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
      * focused now is in the same app and not a password, the take types there instead of asking for Insert here.
      * Another app's field is never taken.
      */
+    /**
+     * Presses Enter (Shift+Enter when [shift]) after a take's text went into [pin]. Some apps rebuild the field as the
+     * text lands, which ends the pin's session: the key then goes to the field focused now in the same app, never a
+     * password field, instead of nowhere.
+     */
+    private fun pressEnterAfter(pin: Pin, shift: Boolean) {
+        fun press(p: Pin) = if (shift) editorPort.pressShiftEnter(p) else editorPort.pressEnter(p)
+        if (press(pin)) { Log.i("ThumbFree", "enter: sent"); return }
+        val now = editorPort.cachedPin()
+        val sent = now != null && now.packageName == pin.packageName && !editorPort.isPasswordTarget() && press(now)
+        Log.i("ThumbFree", "enter: field changed after the text, sent=$sent")
+    }
+
     private fun refreshPin(id: String) {
-        val pin = pins[id] ?: return
+        val pin = pins[id] ?: run {
+            // No field at the take's start (one being rebuilt): the field focused now, if there is one.
+            val now = editorPort.cachedPin()?.takeIf { !editorPort.isPasswordTarget() } ?: return
+            Log.i("ThumbFree", "insert: no field at the start, typing into the field focused now")
+            pins[id] = now
+            return
+        }
         if (editorPort.samePin(pin)) return
         val now = editorPort.cachedPin() ?: return
         if (now.packageName != pin.packageName || editorPort.isPasswordTarget()) return
@@ -688,6 +705,9 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
     private fun goOn(computer: String?) = post {
         if (controller.state != State.Idle) return@post
         nextComputer = computer
+        // No finger came down for this take: it goes to the field focused now. The tap's pin is stale after an Enter,
+        // since chat apps rebuild their field once a message is sent.
+        if (computer == null) downPin = editorPort.cachedPin()
         startTake()
     }
 
@@ -819,9 +839,7 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
                 scope.launch {
                     if (enter) {
                         if (computer != null) { if (shift) Hub.shiftEnter(computer) else Hub.type(computer, "", enter = true) }
-                        else (pin ?: editorPort.cachedPin())?.let {
-                            withContext(Dispatchers.IO) { if (shift) editorPort.pressShiftEnter(it) else editorPort.pressEnter(it) }
-                        }
+                        else (pin ?: editorPort.cachedPin())?.let { withContext(Dispatchers.IO) { pressEnterAfter(it, shift) } }
                     }
                     goOn(computer)
                 }
