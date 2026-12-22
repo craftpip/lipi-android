@@ -439,5 +439,4 @@ private fun About(version: String, onWebsite: () -> Unit, onLink: (String) -> Un
         }
     }
     LinkRow(AppIcons.Lock, R.string.ui_privacy_policy, AppIcons.OpenInNew, { onLink(PRIVACY_POLICY) })
-    LinkRow(AppIcons.Public, R.string.ui_website, AppIcons.OpenInNew, onWebsite, detail = WEBSITE.removePrefix("https://"))
 }
