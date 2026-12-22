@@ -1035,20 +1035,13 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         windowManager = windows
         relay = TouchRelay(Gesture(ViewConfiguration.get(service).scaledTouchSlop.toFloat()), ::onTouchOutput)
         picks = PickWindows(service, windows)
-        // Started with the screen already off (the service came back while the phone slept): hidden until it is on.
-        screenOff = service.getSystemService(android.os.PowerManager::class.java)?.isInteractive == false
         // The lock screen hides the bubble (place). The screen going off hides it at once: after a timeout the phone
-        // may lock only seconds later, and the bubble would wait on the lock screen. Unlocked, or back on before it
-        // locked, it shows again.
+        // may lock only seconds later, and the bubble would wait on the lock screen. These broadcasts only ask for a new
+        // placement: whether the screen is off is read live (screenOff), never kept, since a kept flag that missed its
+        // broadcast (the service restarted while the phone slept, a broadcast held back) hid the bubble until the
+        // service restarted.
         service.registerReceiver(object : android.content.BroadcastReceiver() {
             override fun onReceive(context: android.content.Context?, intent: android.content.Intent?) {
-                when (intent?.action) {
-                    android.content.Intent.ACTION_SCREEN_OFF -> screenOff = true
-                    android.content.Intent.ACTION_USER_PRESENT -> screenOff = false
-                    android.content.Intent.ACTION_SCREEN_ON -> if (
-                        service?.getSystemService(android.app.KeyguardManager::class.java)?.isKeyguardLocked != true
-                    ) screenOff = false
-                }
                 shownAt = null
                 place()
             }
@@ -1278,7 +1271,11 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
      * only an unchanged spot is a no-op.
      */
     /** The screen went off and the phone has not been unlocked since: the bubble stays hidden. */
-    private var screenOff = false
+    /** The screen is off now, asked of the system each time. */
+    private val screenOff: Boolean
+        get() = service?.getSystemService(android.os.PowerManager::class.java)?.isInteractive == false
+
+    private var lastHideWhy: String? = null
 
     private fun place() {
         val bubble = bubble ?: return
@@ -1297,7 +1294,17 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         }
         imeWasUp = ime
         val putAway = AppGraph.settings.bubbleHidden && controller.state == State.Idle
-        if (locked || putAway || (!always && !focus.visible(SystemClock.uptimeMillis(), controller.state != State.Idle))) {
+        val noField = !always && !focus.visible(SystemClock.uptimeMillis(), controller.state != State.Idle)
+        if (locked || putAway || noField) {
+            // Why it hides, once per change: a bubble that never comes back must be explainable from the log.
+            val why = when {
+                screenOff -> "screen_off"
+                locked -> "keyguard"
+                putAway -> "put_away"
+                else -> "no_field"
+            }
+            if (why != lastHideWhy) Log.i(TAG, "bubble_hidden why=$why ime=$ime")
+            lastHideWhy = why
             controls?.hide()
             touching = false
             relay?.hide() // the classifier will never see the UP of a finger on a removed window
@@ -1315,8 +1322,9 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         if (touching) return // the window stays under the finger; the UP places it again
         // Which computers are online, for the switch: at most every 10 s, and the controls redrawn after.
         if (ServerMode.isSet()) scope.launch { Hub.refresh(); updateButtons() }
-        val spot = spot() ?: return
-        if (spot == shownAt && bubble.shown) return // a window the system dropped is added again
+        lastHideWhy = null
+        val spot = spot() ?: run { Log.i(TAG, "bubble_hidden why=no_spot"); return }
+        if (spot == shownAt && bubble.shown && bubble.attached) return // a window the system dropped is added again
         if (!bubble.show(spot.first, spot.second)) return // tried again at the next focus report
         shownAt = spot
         logShown(spot)

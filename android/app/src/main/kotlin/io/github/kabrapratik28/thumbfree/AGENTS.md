@@ -40,7 +40,7 @@ and the thin packages `app/`, `data/` and `models/`.
 
 ## Testing
 
-- Host: `AppGraphTest`, `DictationControllerTest` (ports faked in `FakePorts`), `DbThreadTest`, `HistoryDbTest`,
+- Host: `AppGraphTest`, `DictationControllerTest` (ports faked in `FakePorts`), `CrashGuardTest`, `DbThreadTest`, `HistoryDbTest`,
   `RecoveryTest`, `SettingsTest`, `DownloadWorkerTest`, `ModelDownloadsTest`, `ReadinessTest`.
 - Guards for the whole app, in `android/app/src/test/.../build/`: `CorePurityTest`, `EngineIsolationTest`,
   `ManifestContractTest`, `NetworkRegressionGuardTest`, `CmakeFlagsTest`, `TranscribePatchesTest`, `BubbleArtGuardTest`

@@ -96,6 +96,12 @@ class BubbleWindow(
      * Drags use [move].
      */
     fun show(x: Int, y: Int): Boolean {
+        // Marked shown, yet the system took the window (while the phone slept, say): add it again, never trust the mark.
+        if (shown && dropped) {
+            Log.w("ThumbFree", "bubble window gone while shown, adding it again")
+            shown = false
+            touching = false
+        }
         if (shown) {
             if (!touching) move(x, y)
             if (shown) return true // a move that found the window gone falls through and adds it again
@@ -137,6 +143,19 @@ class BubbleWindow(
 
     /** Whether the system's animator scale allows our fades (Settings > Remove animations turns them off). */
     private fun animate() = android.animation.ValueAnimator.areAnimatorsEnabled()
+
+    /** The window is really on screen: [shown] says Lipi put it there, this that the system still has it. */
+    val attached: Boolean get() = !dropped
+
+    /** The system detached the window while it was meant to show. Set by the view's own detach, so it can't go stale. */
+    private var dropped = false
+
+    init {
+        view.addOnAttachStateChangeListener(object : android.view.View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: android.view.View) { dropped = false }
+            override fun onViewDetachedFromWindow(v: android.view.View) { if (shown) dropped = true }
+        })
+    }
 
     /** The icon of the computer takes go to, on the bubble; null for the phone. */
     val discPx: Int get() = view.discPx
