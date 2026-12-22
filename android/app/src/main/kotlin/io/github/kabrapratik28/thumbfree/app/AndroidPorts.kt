@@ -643,14 +643,14 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         }
         if (again) return launchInsert(id, then = { ok -> if (ok) goOn(null) }) {
             db.barrier()
-            inserter.insert(text, pins[id], autoInsert && id !in markFailed).also { result ->
-                if (enter && result.outcome == Outcome.INSERTED) pins[id]?.let { pressEnterAfter(it, shift) }
+            insertOrHere(id, text, autoInsert && id !in markFailed).also { result ->
+                if (enter && result.outcome == Outcome.INSERTED) (pins[id] ?: editorPort.cachedPin())?.let { pressEnterAfter(it, shift) }
             }
         }
         launchInsert(id) {
             db.barrier() // the INSERTING row is on disk before any commit
             // Without that row a crash during the insert could not be told apart later: the text waits on the chip.
-            inserter.insert(text, pins[id], autoInsert && id !in markFailed)
+            insertOrHere(id, text, autoInsert && id !in markFailed)
         }
     }
 
@@ -660,6 +660,24 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
      * focused now is in the same app and not a password, the take types there instead of asking for Insert here.
      * Another app's field is never taken.
      */
+    /**
+     * Types a take where it was started. When that field can't be confirmed (rebuilt, its node gone stale, or no input
+     * session to write through) but the owner is still in the same app, it does what the chip's Insert here would: types
+     * into the field focused now, by paste when there is no session. Never into a password field, never in another app,
+     * and never for a take held back (autoInsert false), whose text belongs on the chip.
+     */
+    private suspend fun insertOrHere(id: String, text: String, autoInsert: Boolean): InsertResult {
+        val first = inserter.insert(text, pins[id], autoInsert)
+        if (!autoInsert || first.outcome != Outcome.NOT_INSERTED) return first
+        if (first.code != Code.TARGET_CHANGED && first.code != Code.NO_SESSION && first.code != Code.NO_TARGET) return first
+        val now = editorPort.cachedPin()
+        val started = pins[id]
+        if (now == null || (started != null && now.packageName != started.packageName) || editorPort.isPasswordTarget()) return first
+        Log.i(TAG, "insert: retry as insert here code=${first.code}")
+        pins[id] = now
+        return inserter.insertHere(text)
+    }
+
     /**
      * Presses Enter (Shift+Enter when [shift]) after a take's text went into [pin]. Some apps rebuild the field as the
      * text lands, which ends the pin's session: the key then goes to the field focused now in the same app, never a
