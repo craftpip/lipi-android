@@ -52,6 +52,7 @@ class PreviewPanel(private val context: Context, private val windowManager: Wind
         FLAG_NOT_FOCUSABLE or FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSLUCENT,
     ).apply {
         gravity = Gravity.TOP or Gravity.START
+        windowAnimations = 0 // own fades only
         fitInsetsTypes = 0 // x, y are screen pixels, like the bubble's
         layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
     }

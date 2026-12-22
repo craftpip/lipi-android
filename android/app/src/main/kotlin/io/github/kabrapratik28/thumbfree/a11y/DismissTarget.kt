@@ -63,6 +63,7 @@ class DismissTarget(private val context: Context, private val windowManager: Win
             PixelFormat.TRANSLUCENT,
         ).apply {
             gravity = Gravity.TOP or Gravity.START
+            windowAnimations = 0
             fitInsetsTypes = 0
             x = (bounds.width() - size) / 2
             y = bounds.height() - bottomInset - size - (24 * density).toInt()

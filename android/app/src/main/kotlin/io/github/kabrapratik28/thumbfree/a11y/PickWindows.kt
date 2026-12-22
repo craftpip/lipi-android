@@ -114,6 +114,7 @@ class PickWindows(private val context: Context, private val windowManager: Windo
         PixelFormat.TRANSLUCENT,
     ).apply {
         gravity = Gravity.TOP or Gravity.START
+        windowAnimations = 0 // own fades only
         // Screen pixels, as the bubble's window uses: no status bar or cutout inset may shift them off the bubble.
         fitInsetsTypes = 0
         layoutInDisplayCutoutMode = LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS

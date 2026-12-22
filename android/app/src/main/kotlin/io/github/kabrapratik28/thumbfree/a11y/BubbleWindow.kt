@@ -41,6 +41,7 @@ class BubbleWindow(
         FLAG_NOT_FOCUSABLE or FLAG_NOT_TOUCH_MODAL or FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSLUCENT,
     ).apply {
         gravity = Gravity.TOP or Gravity.START
+        windowAnimations = 0 // the bubble's own fades only: the system's window animation flashed over them
         // x, y are screen pixels, like BubblePlacement's: no status bar, navigation bar or cutout inset shifts them.
         fitInsetsTypes = 0
         layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
@@ -100,16 +101,33 @@ class BubbleWindow(
             if (shown) return true // a move that found the window gone falls through and adds it again
         }
         place(x, y)
-        try {
-            windowManager.addView(view, params)
-        } catch (e: RuntimeException) {
-            // BadTokenException while the service is not connected, for example. The caller tries again later.
-            Log.w("ThumbFree", "bubble addView failed", e)
-            return false
+        if (view.isAttachedToWindow) {
+            // Still fading out: it turns round and comes back from where the fade is, never a flicker.
+            view.animate().cancel()
+            runCatching { windowManager.updateViewLayout(view, params) }
+        } else {
+            try {
+                windowManager.addView(view, params)
+            } catch (e: RuntimeException) {
+                // BadTokenException while the service is not connected, for example. The caller tries again later.
+                Log.w("ThumbFree", "bubble addView failed", e)
+                return false
+            }
+            if (animate()) {
+                view.alpha = 0f
+                view.scaleX = 0.85f
+                view.scaleY = 0.85f
+            }
         }
         shown = true
+        if (animate()) view.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(170)
+            .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+        else { view.alpha = 1f; view.scaleX = 1f; view.scaleY = 1f }
         return true
     }
+
+    /** Whether the system's animator scale allows our fades (Settings > Remove animations turns them off). */
+    private fun animate() = android.animation.ValueAnimator.areAnimatorsEnabled()
 
     /** The icon of the computer takes go to, on the bubble; null for the phone. */
     val discPx: Int get() = view.discPx
@@ -122,18 +140,26 @@ class BubbleWindow(
         if (place(x, y)) relayout() // a repeated focus report places it on the same spot
     }
 
-    fun hide() {
+    fun hide(now: Boolean = false) {
         preview.hide() // the panel goes with the bubble
         if (!shown) return
         shown = false
         touching = false // a removed window may never see the touch's UP or CANCEL
-        try {
-            windowManager.removeView(view)
-        } catch (e: IllegalArgumentException) {
-            // The system dropped the window already; it is hidden either way.
-            Log.w("ThumbFree", "bubble removeView failed", e)
-            handler.post { onDropped() }
+        val remove: () -> Unit = {
+            try {
+                windowManager.removeView(view)
+            } catch (e: IllegalArgumentException) {
+                // The system dropped the window already; it is hidden either way.
+                Log.w("ThumbFree", "bubble removeView failed", e)
+                handler.post { onDropped() }
+            }
         }
+        // A window the system already dropped has nothing to fade: removing it now reports the drop.
+        if (now || !animate() || !view.isAttachedToWindow) return remove()
+        // A short fade and shrink, then the window goes, unless show() brought it back meanwhile.
+        view.animate().alpha(0f).scaleX(0.85f).scaleY(0.85f).setDuration(140)
+            .setInterpolator(android.view.animation.AccelerateInterpolator())
+            .withEndAction { if (!shown && view.isAttachedToWindow) remove() }.start()
     }
 
     /**
@@ -142,7 +168,7 @@ class BubbleWindow(
      */
     fun dispose() {
         handler.removeCallbacks(dismiss)
-        hide()
+        hide(now = true)
     }
 
     /**
