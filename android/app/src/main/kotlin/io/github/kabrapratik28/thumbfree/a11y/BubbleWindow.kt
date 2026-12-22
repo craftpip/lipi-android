@@ -102,11 +102,19 @@ class BubbleWindow(
         }
         place(x, y)
         view.visibility = android.view.View.VISIBLE
-        if (view.isAttachedToWindow) {
-            // Still fading out: it turns round and comes back from where the fade is, never a flicker.
+        // Still fading out: it turns round and comes back from where the fade is, never a flicker. A window the system
+        // dropped meanwhile fails the update and is added again below: swallowing that failure left the bubble marked
+        // shown with no window, gone until the service restarted.
+        val turnedRound = view.isAttachedToWindow && try {
             view.animate().cancel()
-            runCatching { windowManager.updateViewLayout(view, params) }
-        } else {
+            windowManager.updateViewLayout(view, params)
+            true
+        } catch (e: IllegalArgumentException) {
+            Log.w("ThumbFree", "bubble window gone mid-fade, adding it again")
+            runCatching { windowManager.removeViewImmediate(view) }
+            false
+        }
+        if (!turnedRound) {
             try {
                 windowManager.addView(view, params)
             } catch (e: RuntimeException) {

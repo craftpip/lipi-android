@@ -96,10 +96,22 @@ class AccessibilityEditorPort(private val context: Context) : EditorPort {
 
     override fun pressEnter(pin: Pin): Boolean {
         val connection = connection(pin) ?: return false
-        connection.sendKeyEvent(android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_ENTER))
-        connection.sendKeyEvent(android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_ENTER))
+        // Telegram types a new line on Enter (unless its Send by Enter is on) and sends on Ctrl+Enter: there Enter
+        // means send, so it gets Ctrl. Every other app gets the plain key.
+        val ctrl = if (sendsOnCtrlEnter(pin.packageName)) android.view.KeyEvent.META_CTRL_ON or android.view.KeyEvent.META_CTRL_LEFT_ON else 0
+        val now = android.os.SystemClock.uptimeMillis()
+        fun key(action: Int, code: Int, meta: Int) =
+            connection.sendKeyEvent(android.view.KeyEvent(now, now, action, code, 0, meta))
+        if (ctrl != 0) key(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_CTRL_LEFT, ctrl)
+        key(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_ENTER, ctrl)
+        key(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_ENTER, ctrl)
+        if (ctrl != 0) key(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_CTRL_LEFT, 0)
         return true
     }
+
+    /** Apps whose Enter is a new line and whose Ctrl+Enter sends: Telegram and its forks (Telegram X, Nekogram...). */
+    private fun sendsOnCtrlEnter(pkg: String) =
+        pkg.startsWith("org.telegram.") || pkg.startsWith("org.thunderdog.challegram") || "telegram" in pkg || "nekogram" in pkg
 
     override fun pressShiftEnter(pin: Pin): Boolean {
         val connection = connection(pin) ?: return false
