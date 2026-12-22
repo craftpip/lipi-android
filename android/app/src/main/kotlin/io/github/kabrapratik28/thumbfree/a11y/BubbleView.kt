@@ -686,6 +686,7 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
     private val voiceBox = RectF()
     private var blobLevel = 0f   // the blob's eased voice level
     private var blobAt = 0L
+    private var blobPhase = 0f
 
 
     /** The looks drawn under the pencil: ripples spreading out, and the pulse's glow. */
@@ -776,23 +777,22 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
                 if (motion) postInvalidateOnAnimation()
             }
             io.github.kabrapratik28.thumbfree.core.session.VoiceLook.BLOB -> {
-                // A liquid drop: a see-through outer layer and a solid core, both round with a gentle wobble, growing
-                // with the voice. Smooth curves through the points, so no corners.
-                // Soft speech already swells it (the square root); loud, it nearly fills the disc. It churns slowly.
-                // The voice level eased: up over ~110 ms, down over ~280 ms, so the drop follows the voice without shivering.
+                // One drop that follows the voice: quiet, a small round still drop; talking, it grows, its edge waves
+                // and it moves faster, and a soft halo round it swells with it. The level is eased (up ~90 ms, down
+                // ~230 ms) and the pace is added up frame by frame, so nothing jumps or shivers.
                 val dt = if (blobAt == 0L) 16f else (now - blobAt).coerceIn(0L, 100L).toFloat()
                 blobAt = now
                 val target = sqrt(level).coerceAtMost(1f)
                 val tau = if (target > blobLevel) 90f else 230f
                 blobLevel += (target - blobLevel) * (1f - kotlin.math.exp(-dt / tau))
                 val loud = blobLevel
-                val t = if (motion) now / 1000f * 1.8f else 0f
+                if (motion) blobPhase += dt / 1000f * (0.6f + 2.6f * loud)
+                val size = radius * (0.3f + 0.42f * loud)
                 voicePaint.color = colors.mark
-                voicePaint.alpha = (alpha * 0.35f).toInt()
-                blob(radius * (0.32f + 0.5f * loud), radius * (0.03f + 0.15f * loud), t * 0.8f + 1.7f)
-                canvas.drawPath(voicePath, voicePaint)
+                voicePaint.alpha = (alpha * 0.3f * loud).toInt()
+                canvas.drawCircle(center, center, size * (1.12f + 0.18f * loud), voicePaint)
                 voicePaint.alpha = alpha
-                blob(radius * (0.22f + 0.42f * loud), radius * (0.02f + 0.12f * loud), t)
+                blob(size, radius * (0.01f + 0.16f * loud), blobPhase)
                 canvas.drawPath(voicePath, voicePaint)
                 if (motion) postInvalidateOnAnimation()
             }
