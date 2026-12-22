@@ -549,8 +549,18 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
                 // How loud it hears you, in the look chosen (the stop mark keeps the middle in a long take).
                 if (listening > 0f) drawVoiceFront(look, level, listening * (if (look.hidesPencil) 1f - stop else 1f), now, canvas)
                 if (ui is BubbleUi.Processing) {
-                    ring.color = colors.mark
-                    canvas.drawArc(ringBox, now % 1_000 * 0.36f, 90f, false, ring)
+                    // Working out the words: a faint track where the listening ring was, and an arc turning on it in
+                    // the theme's ring colour, once a second. The middle keeps the pencil.
+                    val r = radius * (1f + 10f / 68)
+                    voiceBox.set(center - r, center - r, center + r, center + r)
+                    leafRing.color = colors.ring
+                    leafRing.strokeWidth = radius * 8f / 68
+                    leafRing.alpha = 60
+                    canvas.drawCircle(center, center, r, leafRing)
+                    leafRing.alpha = 255
+                    leafRing.strokeCap = Paint.Cap.ROUND
+                    canvas.drawArc(voiceBox, now % 1_000 * 0.36f, 100f, false, leafRing)
+                    leafRing.strokeCap = Paint.Cap.BUTT
                 }
             }
         }
