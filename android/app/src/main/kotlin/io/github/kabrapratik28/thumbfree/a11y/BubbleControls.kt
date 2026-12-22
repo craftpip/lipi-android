@@ -44,7 +44,7 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
     private var builtOutline = false
 
     /** How far below the circle the lower capsule reaches, for the bubble to keep clear of the keyboard. */
-    val belowPx: Int get() = px(GAP + 2 * PAD) + 2 * cell - cell / 4
+    val belowPx: Int get() = px(GAP + 2 * PAD) + 2 * cell - cell / 5
 
     /** One button cell: the capsules are exactly as wide as the bubble's circle. */
     private var cell = px(BUTTON)
@@ -98,14 +98,14 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
     }
 
     /**
-     * Two buttons in one capsule sit a little closer: the second rides up over the first's empty edge by a quarter of a
+     * Two buttons in one capsule sit a little closer: the second rides up over the first's empty edge by a fifth of a
      * cell, and the capsule shortens with it. A lone button keeps its place.
      */
     private fun tighten(capsule: LinearLayout) {
         val shown = (0 until capsule.childCount).map { capsule.getChildAt(it) }.filter { it.visibility != View.GONE }
         shown.forEachIndexed { i, child ->
             val lp = child.layoutParams as LinearLayout.LayoutParams
-            val top = if (i == 0) 0 else -(cell / 4)
+            val top = if (i == 0) 0 else -(cell / 5)
             if (lp.topMargin != top) {
                 lp.topMargin = top
                 child.layoutParams = lp
