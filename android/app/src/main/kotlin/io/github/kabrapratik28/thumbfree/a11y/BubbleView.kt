@@ -522,8 +522,8 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
                 leafFill.color = colors.accent
                 canvas.drawCircle(center, center, radius * swell, leafFill)
                 if (outlined) {
-                    outlinePaint.color = colors.soft
-                    outlinePaint.strokeWidth = 1.5f * dp
+                    outlinePaint.color = colors.edge
+                    outlinePaint.strokeWidth = dp
                     canvas.drawCircle(center, center, radius * swell - outlinePaint.strokeWidth / 2, outlinePaint)
                 }
                 // The pencil alone, in lime; the stop mark (the next tap stops) takes its place.
@@ -666,8 +666,8 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
     /** The X and the words' pill in the theme: an ink disc with the mark's X; white words with the theme's line. */
     private fun paintChips() {
         cancelDisc.setColor(colors.buttons)
-        cancelDisc.setStroke(if (outlined) (1.5f * dp).toInt() else 0, colors.soft)
-        cancel.imageTintList = android.content.res.ColorStateList.valueOf(colors.mark)
+        cancelDisc.setStroke(if (outlined) dp.toInt() else 0, colors.edge)
+        cancel.imageTintList = android.content.res.ColorStateList.valueOf(colors.glyph)
         pill.setStroke(dp.toInt(), colors.line)
         message.setTextColor(colors.ink)
     }

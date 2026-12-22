@@ -25,7 +25,7 @@ enum class Palette(
         0xFF7A4A5C.toInt(), 0xFFF2DCE5.toInt(), 0xFFEBB3C8.toInt(), 0xFFF0D4DF.toInt(), 0xFF6E1A3D.toInt(), 0xFFFFB547.toInt()),
     SUNSET(0xFFB0643E.toInt(), 0xFFFBEEDF.toInt(), 0xFF2A1406.toInt(), 0xFFFBF1E9.toInt(),
         0xFF7A5A44.toInt(), 0xFFF5E2D3.toInt(), 0xFFF4C6A3.toInt(), 0xFFF1DCCB.toInt(), 0xFF5A3218.toInt(), 0xFF3E8A8F.toInt()),
-    SAND(0xFF7A5C2E.toInt(), 0xFFF5E7C4.toInt(), 0xFF2B1F0E.toInt(), 0xFFF7F2E6.toInt(),
+    SAND(0xFFE6D3AE.toInt(), 0xFF4A3418.toInt(), 0xFF2B1F0E.toInt(), 0xFFF7F2E6.toInt(),
         0xFF6B5D45.toInt(), 0xFFEEE6D3.toInt(), 0xFFDCCBA4.toInt(), 0xFFE8DEC8.toInt(), 0xFF56411F.toInt(), 0xFFD2553A.toInt()),
     GRAPHITE(0xFF1C1C1E.toInt(), 0xFFFFFFFF.toInt(), 0xFF48484C.toInt(), 0xFFF0F0F0.toInt(),
         0xFF5C5C5C.toInt(), 0xFFE3E3E3.toInt(), 0xFFC9C9C9.toInt(), 0xFFDDDDDD.toInt(), 0xFF636366.toInt(), 0xFFFF453A.toInt()),
@@ -37,6 +37,12 @@ enum class Palette(
      */
     val buttons: Int get() = shade(accent, pressed = false)
 
+    /** The outline (Settings > Bubble > Outline): the theme's mark, see-through, so it is a soft edge of the theme's own. */
+    val edge: Int get() = (glyph and 0x00FFFFFF) or (0x66 shl 24)
+
+    /** The buttons' glyphs: the mark, or on a light disc (whose mark is dark) the disc's own pale colour. */
+    val glyph: Int get() = if (hsl(accent).third > 0.6f) accent else mark
+
     /** A button under the finger: halfway from [buttons] back to the disc. */
     val buttonsPressed: Int get() = shade(accent, pressed = true)
 
@@ -45,14 +51,15 @@ enum class Palette(
 
         private fun shade(argb: Int, pressed: Boolean): Int {
             val (h, s, l) = hsl(argb)
-            val deep = if (l > 0.16f) l * 0.5f else l + 0.16f
+            // A light disc gets deep buttons (with its own pale colour for glyphs); a mid one half its lightness.
+            val deep = if (l > 0.6f) l * 0.36f else if (l > 0.16f) l * 0.5f else l + 0.16f
             val sat = s * 0.85f
             // Pressed turns back toward the disc: up from the deep shade, or further up from a lifted one.
             val lift = if (!pressed) deep else if (l > 0.16f) (deep + l) / 2 else deep + 0.08f
             return fromHsl(h, sat, lift.coerceIn(0.04f, 0.9f))
         }
 
-        private fun hsl(argb: Int): Triple<Float, Float, Float> {
+        internal fun hsl(argb: Int): Triple<Float, Float, Float> {
             val r = (argb shr 16 and 0xFF) / 255f; val g = (argb shr 8 and 0xFF) / 255f; val b = (argb and 0xFF) / 255f
             val max = maxOf(r, g, b); val min = minOf(r, g, b); val l = (max + min) / 2
             if (max == min) return Triple(0f, 0f, l)
@@ -85,7 +92,7 @@ enum class Palette(
             return (0xFF shl 24) or (c(r) shl 16) or (c(g) shl 8) or c(b)
         }
 
-        /** Whether the bubble, its buttons and its X wear a thin outline in the theme's light [soft] shade. */
+        /** Whether the bubble, its buttons and its X wear a thin outline: the theme's [edge]. */
         @Volatile var outlined: Boolean = false
 
         /** The theme the bubble's windows draw in now; the bubble sets it when it is made and on a change. */

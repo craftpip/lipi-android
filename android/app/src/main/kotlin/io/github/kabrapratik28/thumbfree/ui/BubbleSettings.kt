@@ -206,8 +206,8 @@ fun BubbleArt(listening: Boolean, colors: io.github.kabrapratik28.thumbfree.core
             val r = size.minDimension * 100f / 256
             drawCircle(androidx.compose.ui.graphics.Color(colors.accent), r)
             if (outline) {
-                val w = 1.5.dp.toPx()
-                drawCircle(androidx.compose.ui.graphics.Color(colors.soft), r - w / 2, style = androidx.compose.ui.graphics.drawscope.Stroke(w))
+                val w = 1.dp.toPx()
+                drawCircle(androidx.compose.ui.graphics.Color(colors.edge), r - w / 2, style = androidx.compose.ui.graphics.drawscope.Stroke(w))
             }
             if (listening) drawCircle(
                 androidx.compose.ui.graphics.Color(colors.ring), r * 78f / 68, style = androidx.compose.ui.graphics.drawscope.Stroke(r * 8f / 68),
@@ -248,7 +248,7 @@ private fun PaletteChooser(chosen: io.github.kabrapratik28.thumbfree.core.sessio
                         horizontalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
                         for (glyph in listOf(R.drawable.ic_ctl_enter, R.drawable.ic_ctl_backspace)) Icon(
-                            painterResource(glyph), null, Modifier.size(12.dp), tint = androidx.compose.ui.graphics.Color(c.mark),
+                            painterResource(glyph), null, Modifier.size(12.dp), tint = androidx.compose.ui.graphics.Color(c.glyph),
                         )
                     }
                     BubbleArt(false, c, Modifier.size(40.dp))

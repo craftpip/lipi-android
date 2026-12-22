@@ -44,7 +44,7 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
     private var builtOutline = false
 
     /** How far below the circle the lower capsule reaches, for the bubble to keep clear of the keyboard. */
-    val belowPx: Int get() = px(GAP + 2 * PAD) + 2 * cell
+    val belowPx: Int get() = px(GAP + 2 * PAD) + 2 * cell - cell / 4
 
     /** One button cell: the capsules are exactly as wide as the bubble's circle. */
     private var cell = px(BUTTON)
@@ -91,8 +91,26 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
         // Without Write, Enter moves up into its place, and the capsule shrinks with it.
         write?.visibility = if (withWrite) View.VISIBLE else View.GONE
 
+        tighten(upper)
+        tighten(lower)
         place(upper, bubble, above = true, opacity)
         place(lower, bubble, above = false, opacity)
+    }
+
+    /**
+     * Two buttons in one capsule sit a little closer: the second rides up over the first's empty edge by a quarter of a
+     * cell, and the capsule shortens with it. A lone button keeps its place.
+     */
+    private fun tighten(capsule: LinearLayout) {
+        val shown = (0 until capsule.childCount).map { capsule.getChildAt(it) }.filter { it.visibility != View.GONE }
+        shown.forEachIndexed { i, child ->
+            val lp = child.layoutParams as LinearLayout.LayoutParams
+            val top = if (i == 0) 0 else -(cell / 4)
+            if (lp.topMargin != top) {
+                lp.topMargin = top
+                child.layoutParams = lp
+            }
+        }
     }
 
     fun hide() {
@@ -199,7 +217,7 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
         background = android.graphics.drawable.InsetDrawable(GradientDrawable().apply {
             cornerRadius = radius
             setColor(SURFACE)
-            if (io.github.kabrapratik28.thumbfree.core.session.Palette.outlined) setStroke(px(1.5f), theme.soft)
+            if (io.github.kabrapratik28.thumbfree.core.session.Palette.outlined) setStroke(px(1f).coerceAtLeast(1), theme.edge)
         }, sh)
         // No elevation: a shadow fades apart from its capsule, so hiding the buttons blinked.
     }
@@ -333,10 +351,10 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
         val SURFACE get() = theme.buttons
         val CIRCLE = Color.TRANSPARENT // a button at rest shows only its capsule
         val PRESSED get() = theme.buttonsPressed
-        val INK get() = theme.mark
-        val LIME get() = theme.mark
-        val DIM get() = (theme.mark and 0x00FFFFFF) or (170 shl 24)
-        val DIM_OFF get() = (theme.mark and 0x00FFFFFF) or (100 shl 24)
+        val INK get() = theme.glyph
+        val LIME get() = theme.glyph
+        val DIM get() = (theme.glyph and 0x00FFFFFF) or (170 shl 24)
+        val DIM_OFF get() = (theme.glyph and 0x00FFFFFF) or (100 shl 24)
         val ACCENT get() = theme.accent // the bubble's disc
     }
 }
