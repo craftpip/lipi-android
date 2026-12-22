@@ -252,6 +252,13 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
     /** Live preview: the take whose preview is live or finishing (null once it has ended), for tests. */
     internal val previewTake: String? get() = preview.take
 
+    override fun liveWords(id: String): String {
+        if (preview.take != id) return ""
+        val words = listOf(preview.committed, preview.tentative).filter { it.isNotBlank() }.joinToString(" ")
+        if (words.isNotBlank()) Log.i(TAG, "take_text_from_live_words chars=${words.length}") // the final text was empty
+        return words
+    }
+
     /** Live preview: whether the preview has words to show (the panel shows them once it has geometry), for tests. */
     internal val previewHasWords: Boolean get() = previewUi != PreviewUi.Hidden
 

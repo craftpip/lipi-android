@@ -38,6 +38,8 @@ interface DictationPorts {
     fun abandonAudioFocus()
     fun ensureEngineLoaded(id: String)
     fun finishTranscription(id: String)
+    /** The words the live preview showed for take [id], or blank: kept when the final transcript comes back empty. */
+    fun liveWords(id: String): String = ""
     fun abortEngine(id: String)
     fun pinTarget(id: String)
     fun saveStaged(id: String, raw: String, text: String): Boolean
@@ -171,9 +173,13 @@ class DictationController(
         val state = machine.state
         val live = state is State.Transcribing && state.id == id
         if (!live && id !in retranscribing) return // a stale or deleted take's result, or a second report: nothing reads it
-        val raw = joinChunks(rawTexts)
+        // The owner saw these words while talking: a blank final transcript (a server answer that came back empty) must
+        // not throw them away. Only for the live take, whose preview is still this take's.
+        val shown = if (live && joinChunks(texts).isBlank()) ports.liveWords(id).trim() else ""
+        val raw = joinChunks(rawTexts).ifBlank { shown }
+        val speech = speech || shown.isNotEmpty()
         // Only text that is kept gets the custom words: a take Silero heard no speech in brings blank text.
-        val text = cleanup(joinChunks(texts), language) {
+        val text = cleanup(joinChunks(texts).ifBlank { shown }, language) {
             if (speech && it.isNotBlank()) CustomWords.correct(it, customWords(), CustomWords.exactOnlyFor(language)) else it
         }
         if (live) {

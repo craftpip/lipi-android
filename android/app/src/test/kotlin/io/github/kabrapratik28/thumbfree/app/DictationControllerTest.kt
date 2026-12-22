@@ -147,6 +147,17 @@ class DictationControllerTest {
         assertThat(ports.calls.count { it == "sound(STOP)" }).isEqualTo(1)
     }
 
+    // The server answered every chunk with blank text, but the live preview showed words: those are typed, not lost.
+    @Test
+    fun blankTranscriptKeepsTheLiveWords() {
+        val id = transcribingTake()
+        ports.liveWords[id] = "hello there"
+        val calls = callsOf { controller.onQueueDone(id, listOf("", ""), listOf("", ""), speech = false) }
+        assertThat(calls.any { it.startsWith("saveStaged($id,hello there,") }).isTrue()
+        assertThat(calls.any { it.startsWith("insert($id,") && "ello there" in it }).isTrue()
+        assertThat(calls.none { "NO_SPEECH" in it }).isTrue()
+    }
+
     // Silero heard no speech in any chunk of a take under 1 s: it ends as a silent tap does, row and WAV deleted.
     // A longer one keeps its audio in history as NO_SPEECH.
     @Test

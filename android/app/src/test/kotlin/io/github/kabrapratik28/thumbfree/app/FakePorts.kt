@@ -13,6 +13,8 @@ class FakePorts : DictationPorts {
     var saveStagedResult = true
     var saveRetranscriptionResult = true
     var copyResult = true
+    var liveWords = mutableMapOf<String, String>()
+    override fun liveWords(id: String) = liveWords[id].orEmpty()
     var msSinceLastSpeech = 0L
     /** Runs inside startForeground. Real ports never call back from inside a port call; one test needs it. */
     var onStartForeground: () -> Unit = {}
