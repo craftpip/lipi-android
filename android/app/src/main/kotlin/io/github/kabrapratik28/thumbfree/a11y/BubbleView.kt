@@ -783,10 +783,10 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
                 val dt = if (blobAt == 0L) 16f else (now - blobAt).coerceIn(0L, 100L).toFloat()
                 blobAt = now
                 val target = sqrt(level).coerceAtMost(1f)
-                val tau = if (target > blobLevel) 110f else 280f
+                val tau = if (target > blobLevel) 90f else 230f
                 blobLevel += (target - blobLevel) * (1f - kotlin.math.exp(-dt / tau))
                 val loud = blobLevel
-                val t = if (motion) now / 1000f * 1.4f else 0f
+                val t = if (motion) now / 1000f * 1.8f else 0f
                 voicePaint.color = colors.mark
                 voicePaint.alpha = (alpha * 0.35f).toInt()
                 blob(radius * (0.32f + 0.5f * loud), radius * (0.03f + 0.15f * loud), t * 0.8f + 1.7f)
