@@ -52,7 +52,12 @@ object Hub {
     }
 
     /** Asks the hub to have [name] delete the word before its cursor. False when it couldn't. */
-    suspend fun deleteWord(name: String): Boolean = withContext(Dispatchers.IO) {
+    suspend fun deleteWord(name: String): Boolean = key(name, "delete_word")
+
+    /** Asks the hub to have [name] press Shift+Enter: a new line without sending. False when it couldn't. */
+    suspend fun shiftEnter(name: String): Boolean = key(name, "shift_enter")
+
+    private suspend fun key(name: String, key: String): Boolean = withContext(Dispatchers.IO) {
         val server = server() ?: return@withContext false
         runCatching {
             val path = "/v1/devices/" + URLEncoder.encode(name, "UTF-8").replace("+", "%20") + "/key"
@@ -64,7 +69,7 @@ object Hub {
                 connection.doOutput = true
                 connection.setRequestProperty("Authorization", "Bearer ${server.key.trim()}")
                 connection.setRequestProperty("Content-Type", "application/json")
-                val body = JSONObject().put("key", "delete_word").toString().toByteArray()
+                val body = JSONObject().put("key", key).toString().toByteArray()
                 connection.setFixedLengthStreamingMode(body.size)
                 connection.outputStream.use { it.write(body) }
                 connection.responseCode == 200

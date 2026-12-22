@@ -356,6 +356,7 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         imeWasUp = service?.imeBounds() != null
     }
     private val enterAfter = HashSet<String>()
+    private val shiftAfter = HashSet<String>()     // of enterAfter: the Enter is Shift+Enter (Enter held)
     private val writeAfter = HashSet<String>()    // takes typed by the Write button: a new take follows, no Enter    // takes whose text gets an Enter after it, and a new take after that
     private var downAtMs = 0L
     private val recheck = Runnable { place() }
@@ -626,14 +627,19 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         if (id in trialTakes) return showTrialWords(id, text)
         refreshPin(id)
         val enter = enterAfter.remove(id)
+        val shift = shiftAfter.remove(id) && enter
         val again = writeAfter.remove(id) || enter // Write and Enter both listen again once the text is in
         toComputer.remove(id)?.let { computer ->
-            return launchInsert(id, then = { ok -> if (ok && again) goOn(computer) }) { typeOn(computer, text, enter) }
+            return launchInsert(id, then = { ok -> if (ok && again) goOn(computer) }) {
+                typeOn(computer, text, enter && !shift).also { if (shift && it.outcome == Outcome.INSERTED) Hub.shiftEnter(computer) }
+            }
         }
         if (again) return launchInsert(id, then = { ok -> if (ok) goOn(null) }) {
             db.barrier()
             inserter.insert(text, pins[id], autoInsert && id !in markFailed).also { result ->
-                if (enter && result.outcome == Outcome.INSERTED) pins[id]?.let { editorPort.pressEnter(it) }
+                if (enter && result.outcome == Outcome.INSERTED) pins[id]?.let {
+                    if (shift) editorPort.pressShiftEnter(it) else editorPort.pressEnter(it)
+                }
             }
         }
         launchInsert(id) {
@@ -683,6 +689,23 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         if (controller.state != State.Idle) return@post
         nextComputer = computer
         startTake()
+    }
+
+    /** Enter held: as the Enter button, with Shift+Enter, a new line without sending. */
+    private fun onShiftEnterHold() {
+        Log.i("ThumbFree", "button: shift_enter, state=${controller.state::class.simpleName}")
+        val recording = controller.state as? State.Recording
+        if (recording != null) {
+            enterAfter += recording.id
+            shiftAfter += recording.id
+            controller.onTouch(TouchOutput.Press)
+            return
+        }
+        val computer = stickyComputer
+        scope.launch {
+            if (computer != null) Hub.shiftEnter(computer)
+            else editorPort.cachedPin()?.let { pin -> withContext(Dispatchers.IO) { editorPort.pressShiftEnter(pin) } }
+        }
     }
 
     /** Starts a take as a tap on the bubble does (it listens until the next tap). */
@@ -788,14 +811,17 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         if (outcome == Outcome.NO_SPEECH) {
             // Enter or Write on a stretch with no words: nothing to type, but the key still goes and listening goes on.
             val enter = enterAfter.remove(id)
+            val shift = shiftAfter.remove(id) && enter
             val again = writeAfter.remove(id) || enter
             val computer = toComputer.remove(id)
             if (again) {
                 val pin = pins[id]
                 scope.launch {
                     if (enter) {
-                        if (computer != null) Hub.type(computer, "", enter = true)
-                        else (pin ?: editorPort.cachedPin())?.let { withContext(Dispatchers.IO) { editorPort.pressEnter(it) } }
+                        if (computer != null) { if (shift) Hub.shiftEnter(computer) else Hub.type(computer, "", enter = true) }
+                        else (pin ?: editorPort.cachedPin())?.let {
+                            withContext(Dispatchers.IO) { if (shift) editorPort.pressShiftEnter(it) else editorPort.pressEnter(it) }
+                        }
                     }
                     goOn(computer)
                 }
@@ -1443,7 +1469,7 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
             // The buttons fade where they are first; only then does the bubble settle into its spot, so the two
             // never move at once.
             updateButtons()
-            main.postDelayed({ if (!active) { shownAt = null; place() } }, 180)
+            main.postDelayed({ if (!active) { shownAt = null; place() } }, 110)
             return
         }
         shownAt = null // its spot changes: active, it keeps room under it for the buttons
@@ -1481,6 +1507,7 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
                 // As see-through as the bubble: its idle opacity, solid while it listens.
                 bounds, bubble.discPx, if (controller.state is State.Recording) 1f else AppGraph.settings.bubbleStyle.opacity / 100f, targets, computer ?: phone, infinite,
                 onTarget = ::chooseTarget, onBackspace = ::onBackspaceTap, onWrite = ::onWriteTap, onEnter = ::onEnterTap,
+                onShiftEnter = ::onShiftEnterHold,
             )
         } else {
             controls?.hide()

@@ -56,6 +56,7 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
     fun show(
         bubble: Rect, disc: Int, opacity: Float, targets: List<Target>, current: String, withWrite: Boolean,
         onTarget: (String) -> Unit, onBackspace: () -> Unit, onWrite: () -> Unit, onEnter: () -> Unit,
+        onShiftEnter: () -> Unit = {},
     ) {
         val fit = disc - 2 * px(PAD) // the capsules as wide as the bubble's visible disc, each button as tall
         val theme = io.github.kabrapratik28.thumbfree.core.session.Palette.current
@@ -84,7 +85,14 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
             capsule.layoutTransition = LayoutTransition().apply { setDuration(180) }
             write = icon(R.drawable.ic_ctl_write, "Write", onWrite)
             capsule.addView(write)
-            capsule.addView(icon(R.drawable.ic_ctl_enter, "Enter", onEnter))
+            // A tap is Enter; a hold is Shift+Enter, a new line without sending.
+            capsule.addView(icon(R.drawable.ic_ctl_enter, "Enter", onEnter).apply {
+                setOnLongClickListener {
+                    performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+                    onShiftEnter()
+                    true
+                }
+            })
             add(capsule)
             bottom = capsule
         }
@@ -314,7 +322,7 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
         view.alpha = 0f
         view.scaleX = 0.9f
         view.scaleY = 0.9f
-        view.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(180).withLayer()
+        view.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(110).withLayer()
             .setInterpolator(DecelerateInterpolator()).start()
     }
 
@@ -353,7 +361,7 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
 
     private companion object {
         const val BUTTON = 48f
-        const val FADE_OUT_MS = 170L
+        const val FADE_OUT_MS = 100L
         const val PAD = 0f // no ring round the buttons: each one is a full circle, edge to edge in its capsule
         const val SHADOW = 10f // room for the capsule's shadow
         const val ICON = 22f // every control's glyph, the device's 2 dp less as its glyphs fill their box

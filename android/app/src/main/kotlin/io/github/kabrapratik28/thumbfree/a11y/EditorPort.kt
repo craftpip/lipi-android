@@ -40,6 +40,7 @@ interface EditorPort {
     fun copyToClipboard(text: String): Boolean           // EXTRA_IS_SENSITIVE; false when the clip reads back different (a denied read counts as written)
     fun paste(): Boolean                                 // ACTION_PASTE on the focused node; false for a password node
     fun pressEnter(pin: Pin): Boolean = false            // an Enter key press through the pin's connection
+    fun pressShiftEnter(pin: Pin): Boolean = false       // Shift+Enter through the pin's connection: a new line, no send
     fun deleteWord(pin: Pin): Boolean = false            // deletes the word (and the spaces after it) before the cursor
 }
 
@@ -97,6 +98,19 @@ class AccessibilityEditorPort(private val context: Context) : EditorPort {
         val connection = connection(pin) ?: return false
         connection.sendKeyEvent(android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_ENTER))
         connection.sendKeyEvent(android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_ENTER))
+        return true
+    }
+
+    override fun pressShiftEnter(pin: Pin): Boolean {
+        val connection = connection(pin) ?: return false
+        val now = android.os.SystemClock.uptimeMillis()
+        val shift = android.view.KeyEvent.META_SHIFT_ON or android.view.KeyEvent.META_SHIFT_LEFT_ON
+        fun key(action: Int, code: Int, meta: Int) =
+            connection.sendKeyEvent(android.view.KeyEvent(now, now, action, code, 0, meta))
+        key(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_SHIFT_LEFT, shift)
+        key(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_ENTER, shift)
+        key(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_ENTER, shift)
+        key(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_SHIFT_LEFT, 0)
         return true
     }
 
