@@ -105,7 +105,7 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
     }
 
     /**
-     * The switch: the current target's icon alone (dimmed, with the offline mark under it, when offline); a tap moves to
+     * The switch: the current target's icon alone (dimmed and struck through with a diagonal line when offline); a tap moves to
      * the next target, and its name shows beside the capsule for a moment.
      */
     private fun fillSwitch(targets: List<Target>, current: String, onTarget: (String) -> Unit) {
@@ -120,13 +120,19 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
         }
         face.setImageDrawable(context.getDrawable(target.icon)!!.mutate().apply { setTint(if (target.online) INK else DIM_OFF) })
         face.contentDescription = target.label
-        val mark = (row.getChildAt(1) as? ImageView) ?: ImageView(context).apply {
-            setImageDrawable(context.getDrawable(R.drawable.ic_dev_offline)!!.mutate().apply { setTint(DIM_OFF) })
-            row.addView(this, FrameLayout.LayoutParams(px(12f), px(12f), Gravity.BOTTOM or Gravity.END).apply {
-                bottomMargin = px(9f)
-                marginEnd = px(9f)
-            })
-        }
+        // Offline: one diagonal line struck through the device's own icon, cut out of it by a band of the capsule colour.
+        val mark = row.getChildAt(1) ?: object : View(context) {
+            private val cut = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                strokeCap = android.graphics.Paint.Cap.ROUND
+            }
+            override fun onDraw(canvas: android.graphics.Canvas) {
+                val w = width.toFloat(); val h = height.toFloat(); val i = w * 0.08f
+                cut.color = SURFACE; cut.strokeWidth = px(5f).toFloat()
+                canvas.drawLine(i, i, w - i, h - i, cut)
+                cut.color = DIM; cut.strokeWidth = px(2f).toFloat()
+                canvas.drawLine(i, i, w - i, h - i, cut)
+            }
+        }.also { row.addView(it, FrameLayout.LayoutParams(px(ICON + 2), px(ICON + 2), Gravity.CENTER)) }
         mark.visibility = if (target.online) View.GONE else View.VISIBLE
         if (row.tag == null) {
             row.tag = true
