@@ -304,6 +304,7 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
             PixelFormat.TRANSLUCENT,
         ).apply {
             gravity = Gravity.TOP or Gravity.START
+            windowAnimations = 0 // our own fades only: the system's window animation flashed over them
             fitInsetsTypes = 0 // screen pixels, as the bubble's window
             layoutInDisplayCutoutMode = LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
             x = atX // off screen until placed, unless given
@@ -335,12 +336,15 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
     }
 
     private fun vanish(view: View) {
-        view.animate().alpha(0f).scaleX(0.9f).scaleY(0.9f).setDuration(120).withLayer()
+        view.animate().cancel()
+        view.animate().alpha(0f).scaleX(0.94f).scaleY(0.94f).setDuration(FADE_OUT_MS)
+            .setInterpolator(android.view.animation.DecelerateInterpolator()).withLayer()
             .withEndAction { runCatching { windowManager.removeView(view) } }.start()
     }
 
     private companion object {
         const val BUTTON = 48f
+        const val FADE_OUT_MS = 170L
         const val PAD = 0f // no ring round the buttons: each one is a full circle, edge to edge in its capsule
         const val SHADOW = 10f // room for the capsule's shadow
         const val ICON = 22f // every control's glyph, the device's 2 dp less as its glyphs fill their box

@@ -1439,6 +1439,13 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
     private fun toggleActive() {
         active = !active
         bubble?.haptic(android.view.HapticFeedbackConstants.CONFIRM)
+        if (!active) {
+            // The buttons fade where they are first; only then does the bubble settle into its spot, so the two
+            // never move at once.
+            updateButtons()
+            main.postDelayed({ if (!active) { shownAt = null; place() } }, 180)
+            return
+        }
         shownAt = null // its spot changes: active, it keeps room under it for the buttons
         place()
         updateButtons()
