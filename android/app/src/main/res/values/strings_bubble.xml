@@ -38,4 +38,8 @@
     <string name="bubble_grey_preparing">Speech is almost ready</string>
     <string name="bubble_grey_mic_off">Microphone is off</string>
     <string name="bubble_target_unavailable">%1$s is not available</string>
+    <string name="bubble_show">Show bubble</string>
+    <string name="bubble_hide">Hide bubble</string>
+    <string name="bubble_put_away">Bubble hidden. Show it again from the app or the quick settings tile.</string>
+    <string name="bubble_tile">Bubble</string>
 </resources>

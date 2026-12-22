@@ -38,4 +38,5 @@
     <string name="tutorial_sample_write">Running a bit late</string>
     <string name="tutorial_sample_enter">On my way</string>
     <string name="tutorial_sample_delete">Book the van for tomorrow</string>
+    <string name="tutorial_open_short">How to use</string>
 </resources>

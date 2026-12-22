@@ -230,6 +230,7 @@ class MainActivity : ComponentActivity() {
                                         onHintDone = { AppGraph.settings.dictionaryHintDone = true; dictionaryHint = false },
                                         onOpenModels = { showModels = true },
                                         onTutorial = { showTutorial = true },
+                                        bubbleHidden = bubbleHidden, onBubbleHidden = ::putBubbleAway,
                                     )
                                     Tab.HISTORY -> HistoryScreen(
                                         history, apps, retention, storage,
@@ -336,6 +337,7 @@ class MainActivity : ComponentActivity() {
     // Grants change in Settings while we are away, and takes add rows, so both are read again on every resume.
     override fun onResume() {
         super.onResume()
+        bubbleHidden = AppGraph.settings.bubbleHidden
         checkHint = true
         // The resume after Agree and open settings is the return: the service brought the app back, or the owner came back
         // by hand, in this process at any time (as always) or in a new one while the wait kept in Settings is recent. The
@@ -640,6 +642,16 @@ class MainActivity : ComponentActivity() {
     private var palette by mutableStateOf(AppGraph.settings.palette)
 
     private var bubbleOutline by mutableStateOf(AppGraph.settings.bubbleOutline)
+
+    // Put away by a drop on the x, this button or the tile: read again whenever the bubble moves or the app resumes.
+    private var bubbleHidden by mutableStateOf(AppGraph.settings.bubbleHidden)
+
+    private fun putBubbleAway(hidden: Boolean) {
+        AppGraph.settings.bubbleHidden = hidden
+        bubbleHidden = hidden
+        AppGraph.ports.bubbleSettingsChanged()
+        BubbleTile.refresh(this)
+    }
 
     private fun changeOutline(on: Boolean) {
         AppGraph.settings.bubbleOutline = on

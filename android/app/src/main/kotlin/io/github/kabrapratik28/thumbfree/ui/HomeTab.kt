@@ -61,6 +61,7 @@ fun HomeTab(
     setup: SetupState?, onFix: (SetupItem) -> Unit, modelDownload: DownloadState? = null,
     dictionaryHint: Boolean = false, onDictionary: () -> Unit = {}, onHintDone: () -> Unit = {}, onOpenModels: () -> Unit = {},
     onTutorial: () -> Unit = {},
+    bubbleHidden: Boolean = false, onBubbleHidden: (Boolean) -> Unit = {},
 ) {
     val still = animationsOff()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
@@ -88,8 +89,16 @@ fun HomeTab(
                 when (shown) {
                     HomeState.READY -> Column {
                         ReadyCard(announce = missingAtFirst)
-                        androidx.compose.material3.OutlinedButton(onTutorial, Modifier.fillMaxWidth().padding(top = 12.dp)) {
-                            Text(stringResource(R.string.tutorial_open))
+                        // Show or put away the bubble; a hidden one is the thing to fix, so Show is the filled button.
+                        Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (bubbleHidden) androidx.compose.material3.Button({ onBubbleHidden(false) }, Modifier.weight(1f)) {
+                                Text(stringResource(R.string.bubble_show))
+                            } else androidx.compose.material3.OutlinedButton({ onBubbleHidden(true) }, Modifier.weight(1f)) {
+                                Text(stringResource(R.string.bubble_hide))
+                            }
+                            androidx.compose.material3.OutlinedButton(onTutorial, Modifier.weight(1f)) {
+                                Text(stringResource(R.string.tutorial_open_short))
+                            }
                         }
                         TryBox()
                     }

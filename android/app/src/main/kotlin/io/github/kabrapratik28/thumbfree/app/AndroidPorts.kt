@@ -4,6 +4,7 @@ import io.github.kabrapratik28.thumbfree.engine.Hub
 import io.github.kabrapratik28.thumbfree.core.session.Mode
 import io.github.kabrapratik28.thumbfree.a11y.PickWindows
 import io.github.kabrapratik28.thumbfree.a11y.BubbleControls
+import io.github.kabrapratik28.thumbfree.a11y.DismissTarget
 import io.github.kabrapratik28.thumbfree.engine.ServerMode
 import android.Manifest
 import android.app.Application
@@ -345,6 +346,7 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
     private var swallowing = false // the second tap of a double tap: its moves and UP are not the bubble's
     private val replayTap = Runnable { replayTap() }
     private val toComputer = HashMap<String, String>()
+    private var dismiss: DismissTarget? = null
     private val enterAfter = HashSet<String>()
     private val writeAfter = HashSet<String>()    // takes typed by the Write button: a new take follows, no Enter    // takes whose text gets an Enter after it, and a new take after that
     private var downAtMs = 0L
@@ -1197,7 +1199,9 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         // Never on the lock screen, unless a take is running.
         val locked = (screenOff || service?.getSystemService(android.app.KeyguardManager::class.java)?.isKeyguardLocked == true) &&
             controller.state == State.Idle
-        if (locked || (!always && !focus.visible(SystemClock.uptimeMillis(), controller.state != State.Idle))) {
+        // Put away (dropped on the x, Hide bubble, or the tile): gone until shown again; a running take keeps it.
+        val putAway = AppGraph.settings.bubbleHidden && controller.state == State.Idle
+        if (locked || putAway || (!always && !focus.visible(SystemClock.uptimeMillis(), controller.state != State.Idle))) {
             controls?.hide()
             touching = false
             relay?.hide() // the classifier will never see the UP of a finger on a removed window
@@ -1469,11 +1473,30 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         dragX = origin.left + dx.roundToInt()
         dragY = origin.top + dy.roundToInt()
         bubble?.move(dragX, dragY)
+        // While idle, a drag shows the x at the bottom that puts the bubble away.
+        if (controller.state == State.Idle) {
+            val target = dismiss ?: windowManager?.let { wm -> service?.let { DismissTarget(it, wm) } }?.also { dismiss = it }
+            target?.show()
+            target?.track(dragX + origin.width() / 2f, dragY + origin.height() / 2f)
+        }
         shownAt = null
         updateButtons() // the controls ride along with the circle
     }
 
     private fun saveDrop() {
+        val dropped = dismiss?.over == true
+        dismiss?.hide()
+        if (dropped) {
+            // Let go on the x: the bubble goes away until Show bubble or the tile brings it back. Its spot is kept.
+            AppGraph.settings.bubbleHidden = true
+            AppGraph.bubbleMoved()
+            io.github.kabrapratik28.thumbfree.ui.BubbleTile.refresh(app)
+            post {
+                place()
+                android.widget.Toast.makeText(app, io.github.kabrapratik28.thumbfree.R.string.bubble_put_away, android.widget.Toast.LENGTH_SHORT).show()
+            }
+            return
+        }
         val it = windowManager ?: return
         AppGraph.settings.bubbleSpot = BubblePlacement.spotOf(
             dragX, dragY, area(it.currentWindowMetrics), bubblePx, service?.imeBounds()?.top, AppGraph.settings.bubbleSnap,

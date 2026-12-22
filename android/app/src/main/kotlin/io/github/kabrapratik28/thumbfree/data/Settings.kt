@@ -186,6 +186,11 @@ class Settings(private val prefs: SharedPreferences) {
         get() = io.github.kabrapratik28.thumbfree.core.session.Palette.named(prefs.getString("theme", null))
         set(value) = prefs.edit().putString("theme", value.name).apply()
 
+    /** Key "bubble_hidden": the owner put the bubble away (dropped on the x, Hide bubble, or the tile). */
+    var bubbleHidden: Boolean
+        get() = prefs.getBoolean("bubble_hidden", false)
+        set(value) = prefs.edit().putBoolean("bubble_hidden", value).apply()
+
     /** Key "bubble_outline": a thin light outline round the bubble and its buttons. Off by default. */
     var bubbleOutline: Boolean
         get() = prefs.getBoolean("bubble_outline", false)
