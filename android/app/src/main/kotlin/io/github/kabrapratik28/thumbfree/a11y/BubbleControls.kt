@@ -326,7 +326,7 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
         const val PAD = 0f // no ring round the buttons: each one is a full circle, edge to edge in its capsule
         const val SHADOW = 10f // room for the capsule's shadow
         const val ICON = 22f // every control's glyph, the device's 2 dp less as its glyphs fill their box
-        const val GAP = 8f
+        const val GAP = 4f // between the bubble and each capsule
         // Set apart from the bubble: the theme's dark ink, the bubble's lime for the glyphs, a green under the finger.
         // From the theme (Palette.current): the buttons' shade of the disc for the capsule, the mark for the glyphs.
         private val theme get() = io.github.kabrapratik28.thumbfree.core.session.Palette.current
