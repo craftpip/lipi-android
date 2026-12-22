@@ -109,6 +109,8 @@
     <string name="ui_privacy_policy">Privacy policy</string>
     <string name="ui_website">Website</string>
     <string name="ui_bubble_colors">Bubble theme</string>
+    <string name="ui_bubble_outline">Outline</string>
+    <string name="ui_bubble_outline_note">A thin light edge round the bubble and its buttons, so they stand apart from what is behind them.</string>
     <string name="ui_voice_look">While you talk</string>
     <string name="ui_voice_look_note">How the bubble shows your voice while it listens.</string>
     <string name="ui_voice_ring">Ring</string>

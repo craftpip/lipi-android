@@ -521,6 +521,11 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
                 val swell = if (look == io.github.kabrapratik28.thumbfree.core.session.VoiceLook.PULSE) 1f + 0.12f * level * listening else 1f
                 leafFill.color = colors.accent
                 canvas.drawCircle(center, center, radius * swell, leafFill)
+                if (outlined) {
+                    outlinePaint.color = colors.soft
+                    outlinePaint.strokeWidth = 1.5f * dp
+                    canvas.drawCircle(center, center, radius * swell - outlinePaint.strokeWidth / 2, outlinePaint)
+                }
                 // The pencil alone, in lime; the stop mark (the next tap stops) takes its place.
                 // Behind the pencil: ripples and the pulse's glow.
                 if (listening > 0f) drawVoiceBehind(look, level, listening, now, canvas)
@@ -639,9 +644,19 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
             invalidate()
         }
 
+    /** A thin outline in the theme's light shade round the disc, the X and the words' pill (Settings > Bubble). */
+    var outlined = false
+        set(value) {
+            field = value
+            paintChips()
+            invalidate()
+        }
+    private val outlinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+
     /** The X and the words' pill in the theme: an ink disc with the mark's X; white words with the theme's line. */
     private fun paintChips() {
         cancelDisc.setColor(colors.buttons)
+        cancelDisc.setStroke(if (outlined) (1.5f * dp).toInt() else 0, colors.soft)
         cancel.imageTintList = android.content.res.ColorStateList.valueOf(colors.mark)
         pill.setStroke(dp.toInt(), colors.line)
         message.setTextColor(colors.ink)

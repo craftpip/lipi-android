@@ -63,9 +63,26 @@ fun BubbleSection(
     onVoiceLook: (io.github.kabrapratik28.thumbfree.core.session.VoiceLook) -> Unit = {},
     colors: io.github.kabrapratik28.thumbfree.core.session.Palette = io.github.kabrapratik28.thumbfree.core.session.Palette.DEFAULT,
     onColors: (io.github.kabrapratik28.thumbfree.core.session.Palette) -> Unit = {},
+    outline: Boolean = false,
+    onOutline: (Boolean) -> Unit = {},
 ) {
-    BubblePreview(style, colors)
+    BubblePreview(style, colors, outline)
     PaletteChooser(colors, onColors)
+    // An outline keeps the bubble and its buttons apart from the content behind them.
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).toggleable(outline, role = Role.Switch, onValueChange = onOutline).padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.ui_bubble_outline), style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(R.string.ui_bubble_outline_note), style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(outline, onCheckedChange = null)
+    }
     Row(Modifier.padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.ui_bubble_size), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.ui_bubble_size_value, style.artDp), style = MaterialTheme.typography.titleMedium)
@@ -139,16 +156,16 @@ fun BubbleSection(
 
 /** The bubble over a bit of app content, idle (at the opacity) and listening (always solid), at the chosen size. */
 @Composable
-private fun BubblePreview(style: BubbleStyle, colors: io.github.kabrapratik28.thumbfree.core.session.Palette) {
+private fun BubblePreview(style: BubbleStyle, colors: io.github.kabrapratik28.thumbfree.core.session.Palette, outline: Boolean = false) {
     val description = stringResource(R.string.ui_bubble_preview, sizeName(style.size), BubbleStyle.MAX_OPACITY - style.opacity)
     Row(Modifier.clearAndSetSemantics { contentDescription = description }, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        PreviewPane(R.string.ui_bubble_idle, false, colors, style, style.opacity / 100f, Modifier.weight(1f))
-        PreviewPane(R.string.ui_bubble_listening, true, colors, style, 1f, Modifier.weight(1f))
+        PreviewPane(R.string.ui_bubble_idle, false, colors, outline, style, style.opacity / 100f, Modifier.weight(1f))
+        PreviewPane(R.string.ui_bubble_listening, true, colors, outline, style, 1f, Modifier.weight(1f))
     }
 }
 
 @Composable
-private fun PreviewPane(label: Int, listening: Boolean, bubble: io.github.kabrapratik28.thumbfree.core.session.Palette, style: BubbleStyle, alpha: Float, modifier: Modifier) {
+private fun PreviewPane(label: Int, listening: Boolean, bubble: io.github.kabrapratik28.thumbfree.core.session.Palette, outline: Boolean, style: BubbleStyle, alpha: Float, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.fillMaxWidth().height(124.dp).clip(MaterialTheme.shapes.medium).background(colors.surfaceContainerHigh)) {
@@ -158,7 +175,7 @@ private fun PreviewPane(label: Int, listening: Boolean, bubble: io.github.kabrap
                     Box(Modifier.fillMaxWidth(width).height(8.dp).clip(MaterialTheme.shapes.extraLarge).background(colors.onSurfaceVariant.copy(alpha = 0.3f)))
                 }
             }
-            BubbleArt(listening, bubble, Modifier.align(Alignment.CenterEnd).padding(end = 10.dp).size(style.artDp.dp).alpha(alpha))
+            BubbleArt(listening, bubble, Modifier.align(Alignment.CenterEnd).padding(end = 10.dp).size(style.artDp.dp).alpha(alpha), outline = outline)
         }
         Text(
             stringResource(label), Modifier.padding(top = 6.dp), style = MaterialTheme.typography.labelMedium,
@@ -183,11 +200,15 @@ private fun sizeName(size: BubbleStyle.Size): String = stringResource(
  * red ring outside a thin gap.
  */
 @Composable
-fun BubbleArt(listening: Boolean, colors: io.github.kabrapratik28.thumbfree.core.session.Palette, modifier: Modifier) {
+fun BubbleArt(listening: Boolean, colors: io.github.kabrapratik28.thumbfree.core.session.Palette, modifier: Modifier, outline: Boolean = false) {
     Box(modifier, contentAlignment = Alignment.Center) {
         androidx.compose.foundation.Canvas(Modifier.matchParentSize()) {
             val r = size.minDimension * 100f / 256
             drawCircle(androidx.compose.ui.graphics.Color(colors.accent), r)
+            if (outline) {
+                val w = 1.5.dp.toPx()
+                drawCircle(androidx.compose.ui.graphics.Color(colors.soft), r - w / 2, style = androidx.compose.ui.graphics.drawscope.Stroke(w))
+            }
             if (listening) drawCircle(
                 androidx.compose.ui.graphics.Color(colors.ring), r * 78f / 68, style = androidx.compose.ui.graphics.drawscope.Stroke(r * 8f / 68),
             )

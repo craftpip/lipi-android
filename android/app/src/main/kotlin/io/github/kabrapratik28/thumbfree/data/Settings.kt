@@ -186,6 +186,11 @@ class Settings(private val prefs: SharedPreferences) {
         get() = io.github.kabrapratik28.thumbfree.core.session.Palette.named(prefs.getString("theme", null))
         set(value) = prefs.edit().putString("theme", value.name).apply()
 
+    /** Key "bubble_outline": a thin light outline round the bubble and its buttons. Off by default. */
+    var bubbleOutline: Boolean
+        get() = prefs.getBoolean("bubble_outline", false)
+        set(value) = prefs.edit().putBoolean("bubble_outline", value).apply()
+
     /** Key "voice_look": how the bubble shows the voice while it listens (VoiceLook). Ring by default. */
     var voiceLook: io.github.kabrapratik28.thumbfree.core.session.VoiceLook
         get() = io.github.kabrapratik28.thumbfree.core.session.VoiceLook.named(prefs.getString("voice_look", null))

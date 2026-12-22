@@ -106,6 +106,8 @@ fun SettingsScreen(
     onVoiceLook: (io.github.kabrapratik28.thumbfree.core.session.VoiceLook) -> Unit = {},
     palette: io.github.kabrapratik28.thumbfree.core.session.Palette = io.github.kabrapratik28.thumbfree.core.session.Palette.DEFAULT,
     onPalette: (io.github.kabrapratik28.thumbfree.core.session.Palette) -> Unit = {},
+    bubbleOutline: Boolean = false,
+    onBubbleOutline: (Boolean) -> Unit = {},
     onChoose: (ModelFile) -> Unit, onManageModels: () -> Unit, downloads: Map<ModelFile, DownloadState> = emptyMap(),
     bubbleStyle: BubbleStyle, onBubbleStyle: (BubbleStyle) -> Unit,
     bubblePlaced: Boolean = false, bubbleSnap: Boolean = false, onBubbleSnap: (Boolean) -> Unit = {}, onResetBubblePosition: () -> Unit = {},
@@ -141,7 +143,7 @@ fun SettingsScreen(
 
         SectionLabel(R.string.ui_settings_bubble, note = stringResource(R.string.ui_bubble_note))
         SettingsCard {
-            BubbleSection(bubbleStyle, onBubbleStyle, bubblePlaced, bubbleSnap, onBubbleSnap, onResetBubblePosition, voiceLook, onVoiceLook, palette, onPalette)
+            BubbleSection(bubbleStyle, onBubbleStyle, bubblePlaced, bubbleSnap, onBubbleSnap, onResetBubblePosition, voiceLook, onVoiceLook, palette, onPalette, bubbleOutline, onBubbleOutline)
         }
 
         SectionLabel(R.string.ui_settings_sounds, note = stringResource(R.string.ui_sounds_note))

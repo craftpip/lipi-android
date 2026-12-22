@@ -41,6 +41,7 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
     private var shownTargets: List<Target> = emptyList()
     private var shownCurrent: String? = null
     private var builtIn: io.github.kabrapratik28.thumbfree.core.session.Palette? = null // the theme the capsules wear
+    private var builtOutline = false
 
     /** How far below the circle the lower capsule reaches, for the bubble to keep clear of the keyboard. */
     val belowPx: Int get() = px(GAP + 2 * PAD) + 2 * cell
@@ -58,7 +59,9 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
     ) {
         val fit = disc - 2 * px(PAD) // the capsules as wide as the bubble's visible disc, each button as tall
         val theme = io.github.kabrapratik28.thumbfree.core.session.Palette.current
-        if ((fit > 0 && fit != cell) || theme != builtIn) {
+        val outline = io.github.kabrapratik28.thumbfree.core.session.Palette.outlined
+        if ((fit > 0 && fit != cell) || theme != builtIn || outline != builtOutline) {
+            builtOutline = outline
             // A new bubble size or theme: build the capsules again, at its width and in its colours.
             builtIn = theme
             listOfNotNull(top, bottom, flash).forEach { runCatching { windowManager.removeView(it) } }
@@ -196,6 +199,7 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
         background = android.graphics.drawable.InsetDrawable(GradientDrawable().apply {
             cornerRadius = radius
             setColor(SURFACE)
+            if (io.github.kabrapratik28.thumbfree.core.session.Palette.outlined) setStroke(px(1.5f), theme.soft)
         }, sh)
         // No elevation: a shadow fades apart from its capsule, so hiding the buttons blinked.
     }

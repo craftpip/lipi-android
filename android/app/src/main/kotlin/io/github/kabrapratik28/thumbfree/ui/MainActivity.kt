@@ -253,6 +253,7 @@ class MainActivity : ComponentActivity() {
                                         setup, ::fix, onWelcome = ::revisitWelcome, onTutorial = { showTutorial = true },
                                         voiceLook = voiceLook, onVoiceLook = ::changeVoiceLook,
                                         palette = palette, onPalette = ::changePalette,
+                                        bubbleOutline = bubbleOutline, onBubbleOutline = ::changeOutline,
                                         onChoose = ::choose, onManageModels = { showModels = true }, downloads = downloads,
                                         bubbleStyle = bubbleStyle, onBubbleStyle = ::changeBubble,
                                         bubblePlaced = bubblePlaced, bubbleSnap = bubbleSnap, onBubbleSnap = ::snapBubble,
@@ -637,6 +638,14 @@ class MainActivity : ComponentActivity() {
     }
 
     private var palette by mutableStateOf(AppGraph.settings.palette)
+
+    private var bubbleOutline by mutableStateOf(AppGraph.settings.bubbleOutline)
+
+    private fun changeOutline(on: Boolean) {
+        AppGraph.settings.bubbleOutline = on
+        bubbleOutline = on
+        AppGraph.ports.bubbleSettingsChanged()
+    }
 
     private fun changePalette(colors: io.github.kabrapratik28.thumbfree.core.session.Palette) {
         AppGraph.settings.palette = colors

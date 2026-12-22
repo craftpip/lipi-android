@@ -85,6 +85,9 @@ enum class Palette(
             return (0xFF shl 24) or (c(r) shl 16) or (c(g) shl 8) or c(b)
         }
 
+        /** Whether the bubble, its buttons and its X wear a thin outline in the theme's light [soft] shade. */
+        @Volatile var outlined: Boolean = false
+
         /** The theme the bubble's windows draw in now; the bubble sets it when it is made and on a change. */
         @Volatile var current: Palette = DEFAULT
 
