@@ -149,7 +149,6 @@ private fun DrawScope.drawLook(look: VoiceLook, level: Float, now: Float, disc: 
             val loud = sqrt(level).coerceAtMost(1f)
             val t = now / 1000f
             val breath = 0.5f + 0.5f * sin(t * 1.6f)
-            val size = r * (0.36f + 0.05f * breath + 0.3f * loud)
             fun shape(base: Float, wob: Float, tt: Float, dx: Float, dy: Float) = Path().apply {
                 val n = 16
                 val xs = FloatArray(n); val ys = FloatArray(n)
@@ -165,20 +164,11 @@ private fun DrawScope.drawLook(look: VoiceLook, level: Float, now: Float, disc: 
                 }
                 close()
             }
-            drawCircle(
-                Brush.radialGradient(0.55f to mark.copy(alpha = 0.35f + 0.25f * loud), 1f to Color.Transparent, center = c, radius = size * 1.45f),
-                size * 1.45f, c,
-            )
-            drawPath(
-                shape(size, r * (0.012f + 0.09f * loud), t * 0.9f, 0f, 0f),
-                Brush.radialGradient(0f to mark, 0.6f to mark.copy(alpha = 0.85f), 1f to mark.copy(alpha = 0.55f), center = c, radius = size * 1.1f),
-            )
-            val hx = r * 0.1f * kotlin.math.cos(t * 0.7f)
-            val hy = r * 0.1f * sin(t * 0.9f) - size * 0.15f
-            drawPath(
-                shape(size * 0.5f, r * (0.01f + 0.05f * loud), t * 1.1f + 2f, hx, hy),
-                Brush.radialGradient(listOf(Color.White.copy(alpha = 0.55f), Color.Transparent), Offset(c.x + hx, c.y + hy), size * 0.55f),
-            )
+            val small = r * (0.3f + 0.05f * breath + 0.26f * loud)
+            val wob = r * (0.012f + 0.08f * loud)
+            for ((scale, shade, shift) in listOf(Triple(1.45f, 0.28f, 0f), Triple(1.2f, 0.55f, 2.1f), Triple(1f, 1f, 4.2f))) {
+                drawPath(shape(small * scale, wob * scale, t * 0.9f + shift, 0f, 0f), mark.copy(alpha = shade))
+            }
         }
         VoiceLook.PULSE -> {
             drawCircle(Brush.radialGradient(listOf(mark.copy(alpha = 0.9f * level), Color.Transparent), c, r), r * (0.7f + 0.3f * level), c)

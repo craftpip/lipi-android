@@ -8,7 +8,7 @@ enum class VoiceLook {
     RING,    // a lime arc round the inside of the disc, as long as the voice is loud
     BARS,    // four lime bars that jump with the voice, in the pencil's place
     WAVE,    // a lime wave across the disc, taller as the voice gets louder
-    BLOB,    // a voice assistant orb: one soft glowing liquid shape that breathes and swells with the voice
+    BLOB,    // an orb of three flat layers that breathes, ripples and swells with the voice
     PULSE,   // the disc swells and a lime glow fills it with the voice
     NONE,    // only the pencil and the red ring
     ;

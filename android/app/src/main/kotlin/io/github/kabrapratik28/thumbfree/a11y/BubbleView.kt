@@ -710,37 +710,21 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
     }
 
     /**
-     * The orb at a voice of [loud] (0 to 1) and time [t] (seconds): a faint glow, the liquid body (bright in the middle,
-     * softer toward its rippling edge) and a lighter highlight drifting inside it, all in [mark].
+     * The orb at a voice of [loud] (0 to 1) and time [t] (seconds): three flat layers of [mark], a light outer one, a
+     * medium one and a solid core, each rippling a little out of step with the others, so it reads as liquid.
      */
     private fun orb(canvas: Canvas, loud: Float, t: Float, mark: Int, alpha: Int) {
         val breath = 0.5f + 0.5f * sin(t * 1.6f) // one slow breath every ~4 s
-        val size = radius * (0.36f + 0.05f * breath + 0.3f * loud)
-        val rgb = mark and 0x00FFFFFF
-        fun argb(a: Float) = ((a * alpha).toInt().coerceIn(0, 255) shl 24) or rgb
-        // The glow: a soft round haze a little past the body, stronger with the voice.
-        voicePaint.shader = android.graphics.RadialGradient(
-            center, center, size * 1.45f, intArrayOf(argb(0.35f + 0.25f * loud), argb(0f)), floatArrayOf(0.55f, 1f),
-            android.graphics.Shader.TileMode.CLAMP,
-        )
-        canvas.drawCircle(center, center, size * 1.45f, voicePaint)
-        // The body: a smooth liquid edge, its ripples deeper with the voice.
-        orbPath(size, radius * (0.012f + 0.09f * loud), t * 0.9f, 0f, 0f)
-        voicePaint.shader = android.graphics.RadialGradient(
-            center, center, size * 1.1f, intArrayOf(argb(1f), argb(0.85f), argb(0.55f)), floatArrayOf(0f, 0.6f, 1f),
-            android.graphics.Shader.TileMode.CLAMP,
-        )
-        canvas.drawPath(voicePath, voicePaint)
-        // The highlight: a smaller, lighter shape drifting slowly round the middle, as light inside liquid.
-        val hx = radius * 0.1f * kotlin.math.cos(t * 0.7f)
-        val hy = radius * 0.1f * sin(t * 0.9f) - size * 0.15f
-        orbPath(size * 0.5f, radius * (0.01f + 0.05f * loud), t * 1.1f + 2f, hx, hy)
-        voicePaint.shader = android.graphics.RadialGradient(
-            center + hx, center + hy, size * 0.55f, intArrayOf(Color.argb((0.55f * alpha).toInt(), 255, 255, 255), Color.TRANSPARENT),
-            null, android.graphics.Shader.TileMode.CLAMP,
-        )
-        canvas.drawPath(voicePath, voicePaint)
+        val size = radius * (0.3f + 0.05f * breath + 0.26f * loud)
+        val wob = radius * (0.012f + 0.08f * loud)
         voicePaint.shader = null
+        voicePaint.color = mark
+        for ((scale, shade, shift) in listOf(Triple(1.45f, 0.28f, 0f), Triple(1.2f, 0.55f, 2.1f), Triple(1f, 1f, 4.2f))) {
+            orbPath(size * scale, wob * scale, t * 0.9f + shift, 0f, 0f)
+            voicePaint.alpha = (alpha * shade).toInt()
+            canvas.drawPath(voicePath, voicePaint)
+        }
+        voicePaint.alpha = alpha
     }
 
     /** Fills voicePath with a smooth round shape of [base] radius at the middle moved by ([dx], [dy]), its edge on two slow waves of [wob]. */
