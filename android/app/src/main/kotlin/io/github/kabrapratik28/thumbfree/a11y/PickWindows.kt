@@ -98,7 +98,10 @@ class PickWindows(private val context: Context, private val windowManager: Windo
     private fun vanish(view: View) {
         view.isClickable = false
         view.animate().alpha(0f).scaleX(0.5f).scaleY(0.5f).setDuration(120)
-            .withEndAction { runCatching { windowManager.removeView(view) } }.start()
+            .withEndAction {
+                view.visibility = View.INVISIBLE // a blank frame first, or the system shows its last frame: a blink
+                view.postDelayed({ runCatching { windowManager.removeView(view) } }, 48)
+            }.start()
     }
 
     /** Where a view [w] x [h] goes, centred on [cx] and kept on screen. */

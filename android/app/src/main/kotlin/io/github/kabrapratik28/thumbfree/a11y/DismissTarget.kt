@@ -92,6 +92,9 @@ class DismissTarget(private val context: Context, private val windowManager: Win
         view = null
         over = false
         spot.animate().alpha(0f).translationY(24 * density).setDuration(140)
-            .withEndAction { runCatching { windowManager.removeView(spot) } }.start()
+            .withEndAction {
+                spot.visibility = View.INVISIBLE // a blank frame first, or the system shows its last frame: a blink
+                spot.postDelayed({ runCatching { windowManager.removeView(spot) } }, 48)
+            }.start()
     }
 }

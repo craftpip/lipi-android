@@ -101,6 +101,7 @@ class BubbleWindow(
             if (shown) return true // a move that found the window gone falls through and adds it again
         }
         place(x, y)
+        view.visibility = android.view.View.VISIBLE
         if (view.isAttachedToWindow) {
             // Still fading out: it turns round and comes back from where the fade is, never a flicker.
             view.animate().cancel()
@@ -159,7 +160,12 @@ class BubbleWindow(
         // A short fade and shrink, then the window goes, unless show() brought it back meanwhile.
         view.animate().alpha(0f).scaleX(0.85f).scaleY(0.85f).setDuration(140)
             .setInterpolator(android.view.animation.AccelerateInterpolator())
-            .withEndAction { if (!shown && view.isAttachedToWindow) remove() }.start()
+            .withEndAction {
+                if (shown || !view.isAttachedToWindow) return@withEndAction
+                // A blank frame first: removed straight after the fade, the system showed its last full frame, a blink.
+                view.visibility = android.view.View.INVISIBLE
+                view.postDelayed({ if (!shown && view.isAttachedToWindow) remove() }, 48)
+            }.start()
     }
 
     /**

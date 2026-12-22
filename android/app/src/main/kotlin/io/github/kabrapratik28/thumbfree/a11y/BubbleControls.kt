@@ -339,7 +339,16 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
         view.animate().cancel()
         view.animate().alpha(0f).scaleX(0.94f).scaleY(0.94f).setDuration(FADE_OUT_MS)
             .setInterpolator(android.view.animation.DecelerateInterpolator()).withLayer()
-            .withEndAction { runCatching { windowManager.removeView(view) } }.start()
+            .withEndAction { removeBlank(view) }.start()
+    }
+
+    /**
+     * Removes [view]'s window once a blank frame of it is on screen: removed straight after a fade, the system showed
+     * its last full frame for one frame, a blink.
+     */
+    private fun removeBlank(view: View) {
+        view.visibility = View.INVISIBLE
+        view.postDelayed({ runCatching { windowManager.removeView(view) } }, 48)
     }
 
     private companion object {
