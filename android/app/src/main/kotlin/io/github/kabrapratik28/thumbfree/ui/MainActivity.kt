@@ -648,6 +648,7 @@ class MainActivity : ComponentActivity() {
 
     private fun putBubbleAway(hidden: Boolean) {
         AppGraph.settings.bubbleHidden = hidden
+        if (hidden) AppGraph.ports.markHidden()
         bubbleHidden = hidden
         AppGraph.ports.bubbleSettingsChanged()
         BubbleTile.refresh(this)

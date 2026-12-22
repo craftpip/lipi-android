@@ -13,6 +13,7 @@ class BubbleTile : TileService() {
     override fun onClick() {
         val hidden = !AppGraph.settings.bubbleHidden
         AppGraph.settings.bubbleHidden = hidden
+        if (hidden) runCatching { AppGraph.ports.markHidden() }
         runCatching { AppGraph.ports.bubbleSettingsChanged() } // the accessibility service may not run
         AppGraph.bubbleMoved()
         paint()

@@ -347,6 +347,14 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
     private val replayTap = Runnable { replayTap() }
     private val toComputer = HashMap<String, String>()
     private var dismiss: DismissTarget? = null
+    private var hiddenIn: Int? = null // the input session the bubble was put away in
+    private var imeWasUp = false
+
+    /** The bubble was put away now: the box and keyboard up now don't bring it back, the next ones do. */
+    fun markHidden() {
+        hiddenIn = editorPort.cachedPin()?.generation
+        imeWasUp = service?.imeBounds() != null
+    }
     private val enterAfter = HashSet<String>()
     private val writeAfter = HashSet<String>()    // takes typed by the Write button: a new take follows, no Enter    // takes whose text gets an Enter after it, and a new take after that
     private var downAtMs = 0L
@@ -1199,7 +1207,15 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         // Never on the lock screen, unless a take is running.
         val locked = (screenOff || service?.getSystemService(android.app.KeyguardManager::class.java)?.isKeyguardLocked == true) &&
             controller.state == State.Idle
-        // Put away (dropped on the x, Hide bubble, or the tile): gone until shown again; a running take keeps it.
+        // Put away (dropped on the x, Hide bubble, or the tile): gone until the next text box or keyboard, or until
+        // shown again; a running take keeps it. The box it was put away in doesn't bring it back.
+        val ime = service?.imeBounds() != null
+        val field = editorPort.cachedPin()?.generation
+        if (AppGraph.settings.bubbleHidden && ((ime && !imeWasUp) || (field != null && field != hiddenIn))) {
+            AppGraph.settings.bubbleHidden = false
+            io.github.kabrapratik28.thumbfree.ui.BubbleTile.refresh(app)
+        }
+        imeWasUp = ime
         val putAway = AppGraph.settings.bubbleHidden && controller.state == State.Idle
         if (locked || putAway || (!always && !focus.visible(SystemClock.uptimeMillis(), controller.state != State.Idle))) {
             controls?.hide()
@@ -1489,6 +1505,7 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         if (dropped) {
             // Let go on the x: the bubble goes away until Show bubble or the tile brings it back. Its spot is kept.
             AppGraph.settings.bubbleHidden = true
+            markHidden()
             AppGraph.bubbleMoved()
             io.github.kabrapratik28.thumbfree.ui.BubbleTile.refresh(app)
             post {
