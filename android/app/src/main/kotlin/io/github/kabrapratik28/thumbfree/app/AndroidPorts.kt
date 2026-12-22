@@ -644,7 +644,7 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         if (again) return launchInsert(id, then = { ok -> if (ok) goOn(null) }) {
             db.barrier()
             insertOrHere(id, text, autoInsert && id !in markFailed).also { result ->
-                if (enter && result.outcome == Outcome.INSERTED) (pins[id] ?: editorPort.cachedPin())?.let { pressEnterAfter(it, shift) }
+                if (enter && result.outcome == Outcome.INSERTED) pressEnterAfter(pins[id] ?: editorPort.cachedPin(), shift)
             }
         }
         launchInsert(id) {
@@ -670,11 +670,14 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         val first = inserter.insert(text, pins[id], autoInsert)
         if (!autoInsert || first.outcome != Outcome.NOT_INSERTED) return first
         if (first.code != Code.TARGET_CHANGED && first.code != Code.NO_SESSION && first.code != Code.NO_TARGET) return first
+        // With the keyboard closed there is often no input session at all, only the focused field's node: Insert here
+        // pastes into it, so this does too.
         val now = editorPort.cachedPin()
+        val app = now?.packageName ?: editorPort.focusedFieldPackage() ?: return first
         val started = pins[id]
-        if (now == null || (started != null && now.packageName != started.packageName) || editorPort.isPasswordTarget()) return first
-        Log.i(TAG, "insert: retry as insert here code=${first.code}")
-        pins[id] = now
+        if ((started != null && app != started.packageName) || editorPort.isPasswordTarget()) return first
+        Log.i(TAG, "insert: retry as insert here code=${first.code} session=${now != null}")
+        if (now != null) pins[id] = now
         return inserter.insertHere(text)
     }
 
@@ -683,12 +686,18 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
      * text lands, which ends the pin's session: the key then goes to the field focused now in the same app, never a
      * password field, instead of nowhere.
      */
-    private fun pressEnterAfter(pin: Pin, shift: Boolean) {
+    private fun pressEnterAfter(pin: Pin?, shift: Boolean) {
         fun press(p: Pin) = if (shift) editorPort.pressShiftEnter(p) else editorPort.pressEnter(p)
-        if (press(pin)) { Log.i("ThumbFree", "enter: sent"); return }
+        if (pin != null && press(pin)) { Log.i("ThumbFree", "enter: sent"); return }
         val now = editorPort.cachedPin()
-        val sent = now != null && now.packageName == pin.packageName && !editorPort.isPasswordTarget() && press(now)
-        Log.i("ThumbFree", "enter: field changed after the text, sent=$sent")
+        val app = pin?.packageName
+        if (now != null && (app == null || now.packageName == app) && !editorPort.isPasswordTarget() && press(now)) {
+            Log.i("ThumbFree", "enter: sent to the field focused now")
+            return
+        }
+        // No input session (the keyboard closed): the field's own Enter action through its node. Shift+Enter has none.
+        val sent = !shift && (app == null || editorPort.focusedFieldPackage() == app) && editorPort.imeEnter()
+        Log.i("ThumbFree", "enter: no session, ime action sent=$sent")
     }
 
     private fun refreshPin(id: String) {
@@ -772,7 +781,7 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         val computer = stickyComputer
         scope.launch {
             if (computer != null) Hub.type(computer, "", enter = true)
-            else editorPort.cachedPin()?.let { pin -> withContext(Dispatchers.IO) { editorPort.pressEnter(pin) } }
+            else withContext(Dispatchers.IO) { pressEnterAfter(editorPort.cachedPin(), shift = false) }
         }
     }
 
@@ -864,7 +873,7 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
                 scope.launch {
                     if (enter) {
                         if (computer != null) { if (shift) Hub.shiftEnter(computer) else Hub.type(computer, "", enter = true) }
-                        else (pin ?: editorPort.cachedPin())?.let { withContext(Dispatchers.IO) { pressEnterAfter(it, shift) } }
+                        else withContext(Dispatchers.IO) { pressEnterAfter(pin ?: editorPort.cachedPin(), shift) }
                     }
                     goOn(computer)
                 }

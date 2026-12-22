@@ -42,6 +42,8 @@ interface EditorPort {
     fun pressEnter(pin: Pin): Boolean = false            // an Enter key press through the pin's connection
     fun pressShiftEnter(pin: Pin): Boolean = false       // Shift+Enter through the pin's connection: a new line, no send
     fun deleteWord(pin: Pin): Boolean = false            // deletes the word (and the spaces after it) before the cursor
+    fun focusedFieldPackage(): String? = null            // the app of the editable node with input focus, session or not
+    fun imeEnter(): Boolean = false                      // the focused field's own Enter action (send, done), no connection needed
 }
 
 /** The real port over DictationAccessibilityService.instance and its EditorSession. */
@@ -125,6 +127,14 @@ class AccessibilityEditorPort(private val context: Context) : EditorPort {
         key(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_SHIFT_LEFT, 0)
         return true
     }
+
+    // With the keyboard closed an app often gives no input session, yet its field keeps input focus: these reach it
+    // through the node, as Insert here's paste does.
+    override fun focusedFieldPackage(): String? = service?.focusedEditable()?.packageName?.toString()
+
+    override fun imeEnter(): Boolean = service?.focusedEditable()
+        ?.takeIf { !it.isPassword }
+        ?.performAction(android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id) == true
 
     override fun deleteWord(pin: Pin): Boolean {
         val connection = connection(pin) ?: return false
