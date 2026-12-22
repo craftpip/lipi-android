@@ -87,7 +87,7 @@ private fun Tile(look: VoiceLook, selected: Boolean, t: Float, colors: io.github
             // A made-up voice: words with pauses, so each look shows both loud and quiet.
             val level = (0.5f + 0.5f * sin(t * 2 * PI.toFloat() * 7)) * (0.35f + 0.65f * abs(sin(t * 2 * PI.toFloat() * 2)))
             val now = t * 6000f
-            Canvas(Modifier.size(64.dp)) { drawLook(look, level, now, disc, mark) }
+            Canvas(Modifier.size(64.dp)) { drawLook(look, level, now, disc, mark, Color(colors.ring)) }
             if (!look.hidesPencil) Icon(painterResource(R.drawable.ic_bubble_pen), null, Modifier.size(18.dp), tint = mark)
         }
         Text(
@@ -107,10 +107,10 @@ private fun Tile(look: VoiceLook, selected: Boolean, t: Float, colors: io.github
 }
 
 /** The listening bubble in [look], as BubbleView draws it: the red ring, the green disc and the voice. */
-private fun DrawScope.drawLook(look: VoiceLook, level: Float, now: Float, disc: Color, mark: Color) {
+private fun DrawScope.drawLook(look: VoiceLook, level: Float, now: Float, disc: Color, mark: Color, ring: Color) {
     val c = Offset(size.width / 2, size.height / 2)
     val r = size.minDimension / 2 / 1.25f // room for the red ring outside the disc
-    drawCircle(RecordingRed, r * 78f / 68, c, style = Stroke(r * 8f / 68))
+    drawCircle(ring, r * 78f / 68, c, style = Stroke(r * 8f / 68))
     val swell = if (look == VoiceLook.PULSE) 1f + 0.12f * level else 1f
     drawCircle(disc, r * swell, c)
     when (look) {
@@ -163,8 +163,9 @@ private fun DrawScope.drawLook(look: VoiceLook, level: Float, now: Float, disc: 
                     close()
                 }
             }
-            drawPath(blob(r * (0.42f + 0.34f * level), r * (0.015f + 0.06f * level), t * 0.8f + 1.7f), mark.copy(alpha = 0.35f))
-            drawPath(blob(r * (0.3f + 0.26f * level), r * (0.01f + 0.045f * level), t), mark)
+            val loud = sqrt(level).coerceAtMost(1f)
+            drawPath(blob(r * (0.32f + 0.5f * loud), r * (0.03f + 0.15f * loud), t * 0.8f + 1.7f), mark.copy(alpha = 0.35f))
+            drawPath(blob(r * (0.22f + 0.42f * loud), r * (0.02f + 0.12f * loud), t), mark)
         }
         VoiceLook.PULSE -> {
             drawCircle(Brush.radialGradient(listOf(mark.copy(alpha = 0.9f * level), Color.Transparent), c, r), r * (0.7f + 0.3f * level), c)

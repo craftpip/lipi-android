@@ -189,7 +189,7 @@ fun BubbleArt(listening: Boolean, colors: io.github.kabrapratik28.thumbfree.core
             val r = size.minDimension * 100f / 256
             drawCircle(androidx.compose.ui.graphics.Color(colors.accent), r)
             if (listening) drawCircle(
-                RecordingRed, r * 78f / 68, style = androidx.compose.ui.graphics.drawscope.Stroke(r * 8f / 68),
+                androidx.compose.ui.graphics.Color(colors.ring), r * 78f / 68, style = androidx.compose.ui.graphics.drawscope.Stroke(r * 8f / 68),
             )
         }
         Icon(

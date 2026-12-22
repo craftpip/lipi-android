@@ -4,31 +4,31 @@ package io.github.kabrapratik28.thumbfree.core.session
  * The bubble's theme (Settings > Bubble > Bubble theme); the app itself stays Palm leaf. A theme dresses all the bubble
  * shows: the [accent] disc with the [mark] on it (the pencil, the stop square, the voice looks), the buttons beside it
  * ([buttons], made from the disc, with [mark] glyphs), the words' white pill edged in [line] with [ink] text, and the X
- * in the buttons' colour. The red listening ring keeps
- * its red in every theme, so red always means it listens.
+ * in the buttons' colour, and the [ring] that shows it listens, a colour of its own that stands out from the disc.
  */
 enum class Palette(
     val accent: Int, val mark: Int, val ink: Int, val ground: Int,
     val muted: Int, val soft: Int, val container: Int, val line: Int, val pressed: Int,
+    val ring: Int,
 ) {
     PALM(0xFF17573D.toInt(), 0xFFD3F36B.toInt(), 0xFF10291F.toInt(), 0xFFEDF4EC.toInt(),
-        0xFF4B6458.toInt(), 0xFFDDEBDD.toInt(), 0xFFA9CBB1.toInt(), 0xFFD2E0D3.toInt(), 0xFF2A5E47.toInt()),
+        0xFF4B6458.toInt(), 0xFFDDEBDD.toInt(), 0xFFA9CBB1.toInt(), 0xFFD2E0D3.toInt(), 0xFF2A5E47.toInt(), 0xFFE4453A.toInt()),
     FOREST(0xFF10291F.toInt(), 0xFFD3F36B.toInt(), 0xFF2F5A45.toInt(), 0xFFE9EFEA.toInt(),
-        0xFF485C52.toInt(), 0xFFD8E3DB.toInt(), 0xFF9FB8A8.toInt(), 0xFFCFDCD3.toInt(), 0xFF437560.toInt()),
+        0xFF485C52.toInt(), 0xFFD8E3DB.toInt(), 0xFF9FB8A8.toInt(), 0xFFCFDCD3.toInt(), 0xFF437560.toInt(), 0xFFFF6B57.toInt()),
     OCEAN(0xFF2438D6.toInt(), 0xFFFFFFFF.toInt(), 0xFF0F1A4A.toInt(), 0xFFECF0FB.toInt(),
-        0xFF4A5480.toInt(), 0xFFDCE2F7.toInt(), 0xFFB5C0F2.toInt(), 0xFFD3DAF3.toInt(), 0xFF2A3A86.toInt()),
+        0xFF4A5480.toInt(), 0xFFDCE2F7.toInt(), 0xFFB5C0F2.toInt(), 0xFFD3DAF3.toInt(), 0xFF2A3A86.toInt(), 0xFFFFB020.toInt()),
     LAGOON(0xFF0E7C86.toInt(), 0xFFE6FFF9.toInt(), 0xFF06363B.toInt(), 0xFFE8F4F4.toInt(),
-        0xFF3F6467.toInt(), 0xFFD5EAEA.toInt(), 0xFFA6D6D8.toInt(), 0xFFCDE5E6.toInt(), 0xFF15646B.toInt()),
+        0xFF3F6467.toInt(), 0xFFD5EAEA.toInt(), 0xFFA6D6D8.toInt(), 0xFFCDE5E6.toInt(), 0xFF15646B.toInt(), 0xFFFF7A59.toInt()),
     PLUM(0xFF5B2A86.toInt(), 0xFFFFD6F5.toInt(), 0xFF2A1240.toInt(), 0xFFF3EEF8.toInt(),
-        0xFF62507A.toInt(), 0xFFE7DDF1.toInt(), 0xFFCDB6E3.toInt(), 0xFFE2D6EE.toInt(), 0xFF4E2A72.toInt()),
+        0xFF62507A.toInt(), 0xFFE7DDF1.toInt(), 0xFFCDB6E3.toInt(), 0xFFE2D6EE.toInt(), 0xFF4E2A72.toInt(), 0xFFF5B83D.toInt()),
     BERRY(0xFFB0245C.toInt(), 0xFFFFE3EC.toInt(), 0xFF3D0A20.toInt(), 0xFFF9EEF2.toInt(),
-        0xFF7A4A5C.toInt(), 0xFFF2DCE5.toInt(), 0xFFEBB3C8.toInt(), 0xFFF0D4DF.toInt(), 0xFF6E1A3D.toInt()),
+        0xFF7A4A5C.toInt(), 0xFFF2DCE5.toInt(), 0xFFEBB3C8.toInt(), 0xFFF0D4DF.toInt(), 0xFF6E1A3D.toInt(), 0xFFFFB547.toInt()),
     SUNSET(0xFFD9621C.toInt(), 0xFFFFF4E0.toInt(), 0xFF2A1406.toInt(), 0xFFFBF1E9.toInt(),
-        0xFF7A5A44.toInt(), 0xFFF5E2D3.toInt(), 0xFFF4C6A3.toInt(), 0xFFF1DCCB.toInt(), 0xFF5A3218.toInt()),
+        0xFF7A5A44.toInt(), 0xFFF5E2D3.toInt(), 0xFFF4C6A3.toInt(), 0xFFF1DCCB.toInt(), 0xFF5A3218.toInt(), 0xFF0E7C86.toInt()),
     SAND(0xFF7A5C2E.toInt(), 0xFFF5E7C4.toInt(), 0xFF2B1F0E.toInt(), 0xFFF7F2E6.toInt(),
-        0xFF6B5D45.toInt(), 0xFFEEE6D3.toInt(), 0xFFDCCBA4.toInt(), 0xFFE8DEC8.toInt(), 0xFF56411F.toInt()),
+        0xFF6B5D45.toInt(), 0xFFEEE6D3.toInt(), 0xFFDCCBA4.toInt(), 0xFFE8DEC8.toInt(), 0xFF56411F.toInt(), 0xFFD2553A.toInt()),
     GRAPHITE(0xFF1C1C1E.toInt(), 0xFFFFFFFF.toInt(), 0xFF48484C.toInt(), 0xFFF0F0F0.toInt(),
-        0xFF5C5C5C.toInt(), 0xFFE3E3E3.toInt(), 0xFFC9C9C9.toInt(), 0xFFDDDDDD.toInt(), 0xFF636366.toInt()),
+        0xFF5C5C5C.toInt(), 0xFFE3E3E3.toInt(), 0xFFC9C9C9.toInt(), 0xFFDDDDDD.toInt(), 0xFF636366.toInt(), 0xFFFF453A.toInt()),
     ;
 
     /**

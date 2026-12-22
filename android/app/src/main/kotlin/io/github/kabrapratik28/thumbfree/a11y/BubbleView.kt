@@ -533,7 +533,7 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
                     if (stop < 1f && gone < 1f) pen.draw(canvas)
                 }
                 if (listening > 0f) {
-                    leafRing.color = RED
+                    leafRing.color = colors.ring
                     leafRing.alpha = (255 * listening).toInt()
                     // Outside the disc, past a thin gap (drawable/bubble_recording.xml draws the same for Settings).
                     leafRing.strokeWidth = radius * 8f / 68
@@ -751,13 +751,15 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
             io.github.kabrapratik28.thumbfree.core.session.VoiceLook.BLOB -> {
                 // A liquid drop: a see-through outer layer and a solid core, both round with a gentle wobble, growing
                 // with the voice. Smooth curves through the points, so no corners.
-                val t = if (motion) now / 1000f else 0f
+                // Soft speech already swells it (the square root); loud, it nearly fills the disc and churns faster.
+                val loud = sqrt(level).coerceAtMost(1f)
+                val t = if (motion) now / 1000f * (1f + 1.5f * loud) else 0f
                 voicePaint.color = colors.mark
                 voicePaint.alpha = (alpha * 0.35f).toInt()
-                blob(radius * (0.42f + 0.34f * level), radius * (0.015f + 0.06f * level), t * 0.8f + 1.7f)
+                blob(radius * (0.32f + 0.5f * loud), radius * (0.03f + 0.15f * loud), t * 0.8f + 1.7f)
                 canvas.drawPath(voicePath, voicePaint)
                 voicePaint.alpha = alpha
-                blob(radius * (0.3f + 0.26f * level), radius * (0.01f + 0.045f * level), t)
+                blob(radius * (0.22f + 0.42f * loud), radius * (0.02f + 0.12f * loud), t)
                 canvas.drawPath(voicePath, voicePaint)
                 if (motion) postInvalidateOnAnimation()
             }
