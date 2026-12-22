@@ -44,6 +44,8 @@ interface EditorPort {
     fun deleteWord(pin: Pin): Boolean = false            // deletes the word (and the spaces after it) before the cursor
     fun focusedFieldPackage(): String? = null            // the app of the editable node with input focus, session or not
     fun imeEnter(): Boolean = false                      // the focused field's own Enter action (send, done), no connection needed
+    fun nodeSurrounding(): Surrounding? = null           // the focused field's text either side of its cursor, from its node
+    fun setTextAtCursor(text: String): Boolean = false   // writes [text] at the focused field's cursor through its node: no clipboard
 }
 
 /** The real port over DictationAccessibilityService.instance and its EditorSession. */
@@ -131,6 +133,38 @@ class AccessibilityEditorPort(private val context: Context) : EditorPort {
     // With the keyboard closed an app often gives no input session, yet its field keeps input focus: these reach it
     // through the node, as Insert here's paste does.
     override fun focusedFieldPackage(): String? = service?.focusedEditable()?.packageName?.toString()
+
+    override fun nodeSurrounding(): Surrounding? {
+        val node = service?.focusedEditable()?.takeIf { it.refresh() } ?: return null
+        val text = if (node.isShowingHintText) "" else node.text?.toString().orEmpty()
+        val (from, to) = cursorOf(node, text)
+        return Surrounding(text.substring(0, from), text.substring(to), from)
+    }
+
+    override fun setTextAtCursor(text: String): Boolean {
+        val node = service?.focusedEditable()?.takeIf { it.refresh() } ?: return false
+        if (FieldKind.isPassword(node.inputType, node.isPassword)) return false
+        val old = if (node.isShowingHintText) "" else node.text?.toString().orEmpty()
+        val (from, to) = cursorOf(node, old)
+        val args = android.os.Bundle().apply {
+            putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, old.substring(0, from) + text + old.substring(to))
+        }
+        if (!node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)) return false
+        val end = from + text.length
+        node.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, android.os.Bundle().apply {
+            putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, end)
+            putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, end)
+        })
+        return true
+    }
+
+    /** The node's selection, kept inside [text]; the end of the text when the node reports none. */
+    private fun cursorOf(node: AccessibilityNodeInfo, text: String): Pair<Int, Int> {
+        val a = node.textSelectionStart
+        val b = node.textSelectionEnd
+        if (a < 0 || b < 0) return text.length to text.length
+        return minOf(a, b).coerceIn(0, text.length) to maxOf(a, b).coerceIn(0, text.length)
+    }
 
     override fun imeEnter(): Boolean = service?.focusedEditable()
         ?.takeIf { !it.isPassword }

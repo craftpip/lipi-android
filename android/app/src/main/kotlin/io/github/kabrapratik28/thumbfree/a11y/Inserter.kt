@@ -74,6 +74,19 @@ class Inserter(
         finish(start, pin, route, evidence, result)
     }
 
+    /**
+     * No input session (the keyboard closed) but a focused field: writes through the field's node, at its cursor, so
+     * the clipboard and its Copied pop-up stay out of it.
+     */
+    suspend fun insertWithoutSession(text: String): InsertResult = withContext(io) {
+        val start = System.nanoTime()
+        if (port.isPasswordTarget()) return@withContext finish(start, null, "none", "none", notInserted(Code.PASSWORD_TARGET))
+        val before = prepare(null, text, port.nodeSurrounding(), trailingSpace = false)
+        if (!port.setTextAtCursor(before.payload)) return@withContext finish(start, null, "settext", "none", notInserted(Code.NO_TARGET))
+        val (result, evidence) = verify(before, null)
+        finish(start, null, "settext", evidence, result)
+    }
+
     fun copy(text: String): Boolean = port.copyToClipboard(text)
 
     /** Formats the payload against the [old] read, and reads the node text the fallback check compares against. */

@@ -677,7 +677,8 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         val started = pins[id]
         if ((started != null && app != started.packageName) || editorPort.isPasswordTarget()) return first
         Log.i(TAG, "insert: retry as insert here code=${first.code} session=${now != null}")
-        if (now != null) pins[id] = now
+        if (now == null) return inserter.insertWithoutSession(text) // straight into the field: no clipboard, no Copied pop-up
+        pins[id] = now
         return inserter.insertHere(text)
     }
 
@@ -742,6 +743,7 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         // No finger came down for this take: it goes to the field focused now. The tap's pin is stale after an Enter,
         // since chat apps rebuild their field once a message is sent.
         if (computer == null) downPin = editorPort.cachedPin()
+        downAtMs = android.os.SystemClock.uptimeMillis() // this take's start, not the last tap's
         startTake()
     }
 
