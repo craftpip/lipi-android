@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Models page (ui.ModelsPage): the server's and this phone's models, as on the desktop app's Models page. -->
+<resources>
+    <string name="models_tab_server">Server</string>
+    <string name="models_tab_phone">This phone</string>
+    <string name="models_server_note">A change here is for every device that uses the server.</string>
+    <string name="models_computer_note">The models on %1$s. A change here is for every device that uses it.</string>
+    <string name="models_computer_away">%1$s isn\'t connected. Its models show once it is on and linked to your server.</string>
+    <string name="models_transcribes_here">This phone transcribes here.</string>
+    <string name="models_transcribe_here">Transcribe here</string>
+    <string name="models_server_older">A change here is for every device that uses the server. To download or delete models from the phone, update the desktop app on the server.</string>
+    <string name="models_server_unset">No server yet. Add its address and device key in Settings, Your server.</string>
+    <string name="models_phone_note">These run on the phone, offline: for Phone only, and when the server can\'t be reached.</string>
+    <string name="models_on_server">On the server</string>
+    <string name="models_on_computer">On %1$s</string>
+    <string name="models_for_your_languages">For your languages</string>
+    <string name="models_untested">Untested</string>
+    <string name="models_untested_note">Not tuned for dictation, but you can download and use any of them.</string>
+    <string name="models_search">Search models</string>
+    <string name="models_search_clear">Clear the search</string>
+    <string name="models_no_match">Nothing matches \u201c%1$s\u201d</string>
+    <string name="models_download_and_use">Download and use</string>
+    <string name="models_loading">Loading\u2026</string>
+    <string name="models_downloading">%1$d%% of %2$s</string>
+    <string name="models_downloading_then_use">%1$d%% of %2$s, then switches</string>
+    <string name="models_failed">Download failed: %1$s</string>
+    <string name="models_action_failed">Can\'t reach it. Nothing was changed.</string>
+    <string name="models_delete_named">Delete %1$s</string>
+    <string name="models_stop_named">Stop downloading %1$s</string>
+    <string name="models_delete_ask">Delete %1$s? It frees %2$s.</string>
+    <string name="models_delete_ask_active">Delete %1$s? No device can transcribe there until you pick another.</string>
+    <string name="models_delete_ask_phone">Delete %1$s? This phone can\'t transcribe by itself until you pick another.</string>
+    <string name="models_tag_recommended">Recommended</string>
+    <string name="models_tag_missing">Misses a language</string>
+    <string name="models_tag_live">Live words</string>
+    <string name="models_tag_translates">Translates</string>
+    <string name="models_accuracy">Accuracy</string>
+    <string name="models_accuracy_is">Accuracy %1$s</string>
+    <string name="models_not_measured">Accuracy not measured</string>
+    <string name="models_misses_language">Doesn\'t hear one of your languages</string>
+    <string name="models_speed">Speed</string>
+    <string name="models_speed_not_measured">Speed not measured</string>
+    <string-array name="models_speed_words">
+        <item>Very slow</item>
+        <item>Slow</item>
+        <item>Moderate speed</item>
+        <item>Fast</item>
+        <item>Very fast</item>
+    </string-array>
+    <string name="models_legend">How models are graded</string>
+    <string name="models_legend_close">Close</string>
+    <string name="models_accuracy_note">How many words a model got wrong in test recordings: in the server\'s languages, or in English for this phone\'s models.</string>
+    <string name="models_band_under_percent">under %1$d%%</string>
+    <string name="models_band_percent">%1$d to %2$d%%</string>
+    <string name="models_band_over_percent">%1$d%% or more</string>
+    <string name="models_speed_note">How long 30 seconds of speech took on a test laptop. Your server may differ.</string>
+    <string-array name="models_speed_bands">
+        <item>under 2 s</item>
+        <item>2 to 3.5 s</item>
+        <item>3.5 to 7.5 s</item>
+        <item>7.5 to 20 s</item>
+    </string-array>
+    <string name="models_marks">\? hasn\'t been measured yet. — doesn\'t hear one of your languages.</string>
+</resources>

@@ -1,4 +1,4 @@
-// JNI bridge over transcribe.cpp's C API. Called only from io.github.kabrapratik28.thumbfree.engine.NativeEngine.
+// JNI bridge over transcribe.cpp's C API. Called only from pe.boniface.lipi.engine.NativeEngine.
 #include <android/api-level.h>
 #include <android/log.h>
 #include <android/performance_hint.h>
@@ -29,7 +29,7 @@
 
 namespace {
 
-constexpr const char* kTag = "ThumbFree";
+constexpr const char* kTag = "Lipi";
 
 // The CPU backend's threadpool functions, for the persistent pool. The backend is a module loaded at run time, so they
 // come from its registry (docs/decisions/native-build.md); each use checks for a missing one.
@@ -282,12 +282,12 @@ extern "C" JNIEXPORT jint JNI_OnLoad(JavaVM*, void*) {
 }
 
 extern "C" JNIEXPORT jstring JNICALL
-Java_io_github_kabrapratik28_thumbfree_engine_NativeEngine_nativeVersion(JNIEnv* env, jobject) {
+Java_pe_boniface_lipi_engine_NativeEngine_nativeVersion(JNIEnv* env, jobject) {
     return env->NewStringUTF(transcribe_version());
 }
 
 extern "C" JNIEXPORT jint JNICALL
-Java_io_github_kabrapratik28_thumbfree_engine_NativeEngine_nativeInit(JNIEnv* env, jobject, jstring lib_dir) {
+Java_pe_boniface_lipi_engine_NativeEngine_nativeInit(JNIEnv* env, jobject, jstring lib_dir) {
     const char* dir = env->GetStringUTFChars(lib_dir, nullptr);
     const transcribe_status status = transcribe_init_backends(dir);
     env->ReleaseStringUTFChars(lib_dir, dir);
@@ -296,12 +296,12 @@ Java_io_github_kabrapratik28_thumbfree_engine_NativeEngine_nativeInit(JNIEnv* en
 }
 
 extern "C" JNIEXPORT jstring JNICALL
-Java_io_github_kabrapratik28_thumbfree_engine_NativeEngine_nativeCpuVariant(JNIEnv* env, jobject) {
+Java_pe_boniface_lipi_engine_NativeEngine_nativeCpuVariant(JNIEnv* env, jobject) {
     return env->NewStringUTF(cpu_variant().c_str());
 }
 
 extern "C" JNIEXPORT jlong JNICALL
-Java_io_github_kabrapratik28_thumbfree_engine_NativeEngine_nativeLoad(JNIEnv* env, jobject, jstring path, jint threads) {
+Java_pe_boniface_lipi_engine_NativeEngine_nativeLoad(JNIEnv* env, jobject, jstring path, jint threads) {
     auto engine = std::make_unique<Engine>();
 
     transcribe_model_load_params load;
@@ -327,7 +327,7 @@ Java_io_github_kabrapratik28_thumbfree_engine_NativeEngine_nativeLoad(JNIEnv* en
 }
 
 extern "C" JNIEXPORT jobject JNICALL
-Java_io_github_kabrapratik28_thumbfree_engine_NativeEngine_nativeTranscribe(JNIEnv* env, jobject, jlong handle, jfloatArray pcm, jint n,
+Java_pe_boniface_lipi_engine_NativeEngine_nativeTranscribe(JNIEnv* env, jobject, jlong handle, jfloatArray pcm, jint n,
                                                           jstring lang, jboolean allow_retry, jlong token) {
     Engine* engine = handle > 0 ? from_handle(handle) : nullptr;
     transcribe_status status = TRANSCRIBE_ERR_INVALID_ARG;
@@ -387,7 +387,7 @@ Java_io_github_kabrapratik28_thumbfree_engine_NativeEngine_nativeTranscribe(JNIE
     transcribe_timings_init(&timings);
     if (ran) transcribe_get_timings(engine->session, &timings);
 
-    jclass result = env->FindClass("io/github/kabrapratik28/thumbfree/engine/NativeResult");
+    jclass result = env->FindClass("pe/boniface/lipi/engine/NativeResult");
     jmethodID ctor = env->GetMethodID(result, "<init>", "(ILjava/lang/String;Ljava/lang/String;ZZZFFFJ)V");
     return env->NewObject(result, ctor, status, utf8(env, ran ? transcribe_full_text(engine->session) : ""),
                           utf8(env, ran ? transcribe_raw_text(engine->session) : ""),
@@ -396,7 +396,7 @@ Java_io_github_kabrapratik28_thumbfree_engine_NativeEngine_nativeTranscribe(JNIE
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_io_github_kabrapratik28_thumbfree_engine_NativeEngine_nativeAbort(JNIEnv*, jobject, jlong handle, jlong token) {
+Java_pe_boniface_lipi_engine_NativeEngine_nativeAbort(JNIEnv*, jobject, jlong handle, jlong token) {
     if (handle <= 0) return;
     if (token == 0) {
         from_handle(handle)->abort = true;
@@ -406,7 +406,7 @@ Java_io_github_kabrapratik28_thumbfree_engine_NativeEngine_nativeAbort(JNIEnv*, 
 }
 
 extern "C" JNIEXPORT jint JNICALL
-Java_io_github_kabrapratik28_thumbfree_engine_NativeEngine_nativeSetThreads(JNIEnv* env, jobject, jlong handle, jint threads,
+Java_pe_boniface_lipi_engine_NativeEngine_nativeSetThreads(JNIEnv* env, jobject, jlong handle, jint threads,
                                                           jintArray cpus, jboolean strict, jboolean persistent) {
     if (handle <= 0 || threads < 1) return TRANSCRIBE_ERR_INVALID_ARG;
     Engine* engine = from_handle(handle);
@@ -446,7 +446,7 @@ Java_io_github_kabrapratik28_thumbfree_engine_NativeEngine_nativeSetThreads(JNIE
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
-Java_io_github_kabrapratik28_thumbfree_engine_NativeEngine_nativeSetHints(JNIEnv*, jobject, jlong handle, jint mode, jfloat rtf) {
+Java_pe_boniface_lipi_engine_NativeEngine_nativeSetHints(JNIEnv*, jobject, jlong handle, jint mode, jfloat rtf) {
     if (handle <= 0) return false;
     Engine* engine = from_handle(handle);
     engine->hint_mode = mode;
@@ -456,7 +456,7 @@ Java_io_github_kabrapratik28_thumbfree_engine_NativeEngine_nativeSetHints(JNIEnv
 }
 
 extern "C" JNIEXPORT jintArray JNICALL
-Java_io_github_kabrapratik28_thumbfree_engine_NativeEngine_nativeThreadIds(JNIEnv* env, jobject, jlong handle) {
+Java_pe_boniface_lipi_engine_NativeEngine_nativeThreadIds(JNIEnv* env, jobject, jlong handle) {
     const std::vector<int> tids = handle > 0 ? pool_tids(from_handle(handle)) : std::vector<int>();
     jintArray out = env->NewIntArray(static_cast<jsize>(tids.size()));
     if (out != nullptr) env->SetIntArrayRegion(out, 0, static_cast<jsize>(tids.size()), tids.data());
@@ -464,7 +464,7 @@ Java_io_github_kabrapratik28_thumbfree_engine_NativeEngine_nativeThreadIds(JNIEn
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
-Java_io_github_kabrapratik28_thumbfree_engine_NativeEngine_nativeSetCurrentThreadCpus(JNIEnv* env, jobject, jintArray cpus) {
+Java_pe_boniface_lipi_engine_NativeEngine_nativeSetCurrentThreadCpus(JNIEnv* env, jobject, jintArray cpus) {
     std::vector<int> list;
     if (cpus != nullptr) {
         list.resize(env->GetArrayLength(cpus));
@@ -478,7 +478,7 @@ Java_io_github_kabrapratik28_thumbfree_engine_NativeEngine_nativeSetCurrentThrea
 // with the direct kernel and with TRANSCRIBE_CONV2D_GENERIC=1, compared byte for byte. One line per module:
 // "<file> same|DIFFERENT <direct ms> <generic ms>", or "<file> skipped <reason>".
 extern "C" JNIEXPORT jstring JNICALL
-Java_io_github_kabrapratik28_thumbfree_engine_NativeEngine_nativeCpuConvCheck(JNIEnv* env, jobject, jstring libDir) {
+Java_pe_boniface_lipi_engine_NativeEngine_nativeCpuConvCheck(JNIEnv* env, jobject, jstring libDir) {
     const char* chars = env->GetStringUTFChars(libDir, nullptr);
     const std::string dir = chars;
     env->ReleaseStringUTFChars(libDir, chars);
@@ -552,7 +552,7 @@ Java_io_github_kabrapratik28_thumbfree_engine_NativeEngine_nativeCpuConvCheck(JN
 // run's parameters and parakeet-unified's (left, chunk, right) window in ms. A stream a take never ended is reset and
 // its session used again. All or nothing: any status but 0 leaves no session, and a take already ended makes none.
 extern "C" JNIEXPORT jint JNICALL
-Java_io_github_kabrapratik28_thumbfree_engine_NativeEngine_nativeStreamBegin(JNIEnv* env, jobject, jlong handle, jlong token,
+Java_pe_boniface_lipi_engine_NativeEngine_nativeStreamBegin(JNIEnv* env, jobject, jlong handle, jlong token,
                                                            jint left_ms, jint chunk_ms, jint right_ms, jstring lang) {
     Engine* engine = handle > 0 ? from_handle(handle) : nullptr;
     if (engine == nullptr || token <= 0) return TRANSCRIBE_ERR_INVALID_ARG;
@@ -608,7 +608,7 @@ Java_io_github_kabrapratik28_thumbfree_engine_NativeEngine_nativeStreamBegin(JNI
 // Live preview: feeds the first [n] samples of 16 kHz mono [pcm] (floats, as Wav.readFloat) to the stream and returns
 // its text as a StreamUpdate. n may be 0: the text as it is.
 extern "C" JNIEXPORT jobject JNICALL
-Java_io_github_kabrapratik28_thumbfree_engine_NativeEngine_nativeStreamFeed(JNIEnv* env, jobject, jlong handle, jfloatArray pcm,
+Java_pe_boniface_lipi_engine_NativeEngine_nativeStreamFeed(JNIEnv* env, jobject, jlong handle, jfloatArray pcm,
                                                           jint n) {
     Engine* engine = handle > 0 ? from_handle(handle) : nullptr;
     transcribe_status status = TRANSCRIBE_ERR_INVALID_ARG;
@@ -630,7 +630,7 @@ Java_io_github_kabrapratik28_thumbfree_engine_NativeEngine_nativeStreamFeed(JNIE
         }
         if (status == TRANSCRIBE_OK) transcribe_stream_get_text(engine->stream, &text);
     }
-    jclass result = env->FindClass("io/github/kabrapratik28/thumbfree/engine/StreamUpdate");
+    jclass result = env->FindClass("pe/boniface/lipi/engine/StreamUpdate");
     jmethodID ctor = env->GetMethodID(result, "<init>", "(ILjava/lang/String;Ljava/lang/String;JJF)V");
     return env->NewObject(result, ctor, status, utf8(env, text.committed_text, text.committed_text_bytes),
                           utf8(env, text.tentative_text, text.tentative_text_bytes), static_cast<jlong>(update.input_received_ms),
@@ -640,7 +640,7 @@ Java_io_github_kabrapratik28_thumbfree_engine_NativeEngine_nativeStreamFeed(JNIE
 // Live preview: ends the stream and frees its session, its audio, text and compute buffers with it: none of it stays
 // between takes.
 extern "C" JNIEXPORT void JNICALL
-Java_io_github_kabrapratik28_thumbfree_engine_NativeEngine_nativeStreamFree(JNIEnv*, jobject, jlong handle) {
+Java_pe_boniface_lipi_engine_NativeEngine_nativeStreamFree(JNIEnv*, jobject, jlong handle) {
     Engine* engine = handle > 0 ? from_handle(handle) : nullptr;
     if (engine == nullptr) return;
     transcribe_session_free(engine->stream);
@@ -652,12 +652,12 @@ Java_io_github_kabrapratik28_thumbfree_engine_NativeEngine_nativeStreamFree(JNIE
 // (patch 0014) and that feed returns 13, as does its begin if it comes later. An earlier take's end never touches a
 // later take's stream.
 extern "C" JNIEXPORT void JNICALL
-Java_io_github_kabrapratik28_thumbfree_engine_NativeEngine_nativeStreamAbort(JNIEnv*, jobject, jlong handle, jlong token) {
+Java_pe_boniface_lipi_engine_NativeEngine_nativeStreamAbort(JNIEnv*, jobject, jlong handle, jlong token) {
     if (handle > 0) Engine::raise(from_handle(handle)->stream_abort_token, token);
 }
 
 extern "C" JNIEXPORT jstring JNICALL
-Java_io_github_kabrapratik28_thumbfree_engine_NativeEngine_nativeInfo(JNIEnv* env, jobject, jlong handle) {
+Java_pe_boniface_lipi_engine_NativeEngine_nativeInfo(JNIEnv* env, jobject, jlong handle) {
     if (handle <= 0) return utf8(env, "");
     const Engine* engine = from_handle(handle);
     const transcribe_model* model = engine->model;
@@ -679,12 +679,12 @@ Java_io_github_kabrapratik28_thumbfree_engine_NativeEngine_nativeInfo(JNIEnv* en
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_io_github_kabrapratik28_thumbfree_engine_NativeEngine_nativeFree(JNIEnv*, jobject, jlong handle) {
+Java_pe_boniface_lipi_engine_NativeEngine_nativeFree(JNIEnv*, jobject, jlong handle) {
     if (handle > 0) delete from_handle(handle);
 }
 
 extern "C" JNIEXPORT jlong JNICALL
-Java_io_github_kabrapratik28_thumbfree_engine_NativeEngine_nativeVadLoad(JNIEnv* env, jobject, jstring path) {
+Java_pe_boniface_lipi_engine_NativeEngine_nativeVadLoad(JNIEnv* env, jobject, jstring path) {
     const char* file = env->GetStringUTFChars(path, nullptr);
     whisper_vad_context* vad = silero_vad_init(file);
     env->ReleaseStringUTFChars(path, file);
@@ -692,7 +692,7 @@ Java_io_github_kabrapratik28_thumbfree_engine_NativeEngine_nativeVadLoad(JNIEnv*
 }
 
 extern "C" JNIEXPORT jfloatArray JNICALL
-Java_io_github_kabrapratik28_thumbfree_engine_NativeEngine_nativeVadProbs(JNIEnv* env, jobject, jlong handle, jfloatArray pcm, jint n) {
+Java_pe_boniface_lipi_engine_NativeEngine_nativeVadProbs(JNIEnv* env, jobject, jlong handle, jfloatArray pcm, jint n) {
     if (handle <= 0 || n < 0 || n > env->GetArrayLength(pcm)) return nullptr;
     auto* vad = from_handle<whisper_vad_context>(handle);
     jfloat* samples = env->GetFloatArrayElements(pcm, nullptr);
@@ -708,7 +708,7 @@ Java_io_github_kabrapratik28_thumbfree_engine_NativeEngine_nativeVadProbs(JNIEnv
 // Live preview: Silero on the next [n] samples of a stream (whole 512-sample windows), its state going on from the last
 // call: one probability per window, or null on failure.
 extern "C" JNIEXPORT jfloatArray JNICALL
-Java_io_github_kabrapratik28_thumbfree_engine_NativeEngine_nativeVadStream(JNIEnv* env, jobject, jlong handle, jfloatArray pcm, jint n) {
+Java_pe_boniface_lipi_engine_NativeEngine_nativeVadStream(JNIEnv* env, jobject, jlong handle, jfloatArray pcm, jint n) {
     if (handle <= 0 || n < 0 || n > env->GetArrayLength(pcm)) return nullptr;
     auto* vad = from_handle<whisper_vad_context>(handle);
     jfloat* samples = env->GetFloatArrayElements(pcm, nullptr);
@@ -722,6 +722,6 @@ Java_io_github_kabrapratik28_thumbfree_engine_NativeEngine_nativeVadStream(JNIEn
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_io_github_kabrapratik28_thumbfree_engine_NativeEngine_nativeVadFree(JNIEnv*, jobject, jlong handle) {
+Java_pe_boniface_lipi_engine_NativeEngine_nativeVadFree(JNIEnv*, jobject, jlong handle) {
     if (handle > 0) silero_vad_free(from_handle<whisper_vad_context>(handle));
 }

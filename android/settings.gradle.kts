@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "ThumbFree"
+rootProject.name = "Lipi"
 include(":app")

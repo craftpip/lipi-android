@@ -18,7 +18,7 @@ time. Why the build looks the way it does is in `docs/decisions/native-build.md`
 - One shared C++ runtime (`-DANDROID_STL=c++_shared`), and native libraries extracted at install
   (`useLegacyPackaging`), because the backend scan lists `nativeLibraryDir`.
 - Every LOAD segment is 16 KB aligned, which Google Play requires; `android/tools/check-16kb.sh <apk>` checks an APK.
-- Changes to vendored VAD code are marked `ThumbFree:` in the source, and `vad/LICENSE` stays with it.
+- Changes to vendored VAD code are marked `Lipi:` in the source, and `vad/LICENSE` stays with it.
 - Aborts go by run token: an abort naming run T stops runs up to T and never a later one. An aborted run returns status
   13 and no text.
 - Text crosses JNI as UTF-8 bytes, not `NewStringUTF`: an aborted decode can cut a character in half.
@@ -33,7 +33,7 @@ time. Why the build looks the way it does is in `docs/decisions/native-build.md`
 
 ## Pitfalls
 
-- The JNI function names spell the Kotlin package (`Java_io_github_kabrapratik28_thumbfree_...`). Renaming the package
+- The JNI function names spell the Kotlin package (`Java_pe_boniface_lipi_...`). Renaming the package
   or `NativeEngine` means renaming them all.
 - `GGML_CPU_KLEIDIAI` stays off: code that picks SME kernels from HWCAP2 alone crashes on the emulator, which
   advertises SME and traps it.

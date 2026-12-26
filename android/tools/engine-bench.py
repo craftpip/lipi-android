@@ -2,7 +2,7 @@
 """Engine speed, memory and accuracy on a device, for comparing engine builds.
 
 Usage, under the emulator lock (the script installs its APKs, so another checkout's install cannot slip in between):
-  lockf -k /tmp/thumbfree-emulator.lock android/tools/engine-bench.py <serial> <tag> <config>...
+  lockf -k /tmp/lipi-emulator.lock android/tools/engine-bench.py <serial> <tag> <config>...
 A config is name[@apkdir]=[ENV=1,ENV2=1]: the APKs in apkdir (app-debug.apk and app-debug-androidTest.apk; default
 this checkout's build outputs) with those transcribe.cpp environment switches, each run in its own process
 (EngineBenchTest) with THREADS threads (default 4, as NativeEngineTest); each timed run starts after GAP_S seconds of
@@ -32,7 +32,7 @@ GIT_DIR = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--path-format=ab
                          capture_output=True, text=True, check=True).stdout.strip()
 CORPUS = pathlib.Path(os.environ.get("CORPUS", pathlib.Path(GIT_DIR).parent / "testdata/private"))
 BUILD = ROOT / "android/app/build/outputs/apk"
-PKG = "io.github.kabrapratik28.thumbfree"
+PKG = "pe.boniface.lipi"
 SPEED_CLIPS = ["1272-141231-0017.wav", "jfk.wav", "1272-128104-0004.wav"]  # 3.7 s, 11 s, 29.4 s
 EMPTY_EDGE = ["silence-3s.wav", "noise-3s.wav", "tap-0.25s.wav"]  # must type nothing; the other two carry the phrase
 
@@ -93,7 +93,7 @@ class Device:
         args = {"engine_bench": "1", "tag": tag, "env": env, "threads": os.environ.get("THREADS", "4"), **args}
         extra = sum((["-e", k, v] for k, v in args.items() if v), [])
         out = adb(self.serial, "shell", "am", "instrument", "-w", "-e", "class",
-                  f"io.github.kabrapratik28.thumbfree.bench.EngineBenchTest#{method}", *extra, f"{PKG}.test/androidx.test.runner.AndroidJUnitRunner")
+                  f"pe.boniface.lipi.bench.EngineBenchTest#{method}", *extra, f"{PKG}.test/androidx.test.runner.AndroidJUnitRunner")
         if "OK (1 test)" not in out:
             sys.exit(f"{method} {tag} failed:\n{out[-3000:]}")
         dest.parent.mkdir(parents=True, exist_ok=True)

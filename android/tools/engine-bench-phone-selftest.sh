@@ -14,7 +14,7 @@
 #      passes with; any other change to the setting still stops it.
 #   1. android/tools/engine-bench-phone-summary.py --self-test: a missing TSV, a speed run short of a clip and a short
 #      accuracy pass are no table.
-#   2. A test APK named for the bench app but instrumenting the owner's (-Pthumbfree.wrongTargetFixture) makes the bench
+#   2. A test APK named for the bench app but instrumenting the owner's (-Plipi.wrongTargetFixture) makes the bench
 #      exit nonzero before any change on the device: its packages, the owner's state and the accessibility services are
 #      the same before and after.
 #   3. A moved owner's app: the stand-in owner's app (the regular app, which must be installed) reinstalled from its own
@@ -32,13 +32,13 @@
 # made: its temp folder, and on the device whatever the bench's own cleanup handles. The runs measure Canary 180M Flash,
 # the smallest catalog model, and the push that is interrupted is Parakeet Unified's, the largest, which needs about
 # 1.9 GB free on the emulator's /data (the bench's room check counts the model, its temp copy and 512 MB); both come
-# from the Hugging Face cache or ~/.cache/thumbfree/models.
+# from the Hugging Face cache or ~/.cache/lipi/models.
 set -u
 S=${1:?usage: android/tools/engine-bench-phone-selftest.sh SERIAL, or --host}
 a() { adb -s "$S" "$@" < /dev/null; }
 ROOT=$(cd "$(dirname "$0")/.." && pwd) # android/, the Gradle project
 TMP=$(mktemp -d /tmp/engine-bench-selftest.XXXXXX)
-OWNER=io.github.kabrapratik28.thumbfree
+OWNER=pe.boniface.lipi
 CONFIG=canary=canary-180m-flash-Q8_0.gguf:en
 : "${JAVA_HOME:=/Applications/Android Studio.app/Contents/jbr/Contents/Home}"; export JAVA_HOME
 FAILS=0
@@ -50,7 +50,7 @@ state() { # the device's packages, the owner's version and update time, the acce
     a shell settings get secure enabled_accessibility_services | tr -d '\r'
 }
 leftovers() { # what a run must not leave: bench packages, bench processes, temp files
-    a shell pm list packages | tr -d '\r' | grep "thumbfree.bench"
+    a shell pm list packages | tr -d '\r' | grep "lipi.bench"
     a shell "pidof $OWNER.bench $OWNER.bench:engine" | tr -d '\r'
     a shell "ls /data/local/tmp" | tr -d '\r' | grep "^engine-bench-"
 }
@@ -78,7 +78,7 @@ trap 'rm -rf "$TMP"' EXIT
 # 0. The host checks, with stubs for adb and aapt2 in place of a phone.
 host_checks() {
     H=$TMP/host
-    mkdir -p "$H/bin" "$H/home/Library/Android/sdk/build-tools/0" "$H/home/.cache/thumbfree/models" "$H/used"
+    mkdir -p "$H/bin" "$H/home/Library/Android/sdk/build-tools/0" "$H/home/.cache/lipi/models" "$H/used"
     cat > "$H/bin/adb" << 'EOF'
 #!/bin/sh
 # The adb stub: logs the call, and answers as a phone with the owner's app, no bench copy and room to spare.
@@ -90,23 +90,23 @@ printf '%s\n' "$*" | tr '\n' ' ' | sed 's/ $//' >> "$STUB_LOG" && echo >> "$STUB
 [ "$1" = -s ] && shift 2
 case "$*" in
     get-state) echo device ;;
-    "shell dumpsys package io.github.kabrapratik28.thumbfree")
+    "shell dumpsys package pe.boniface.lipi")
         echo x >> "$STUB_LOG.owner"
         if [ -n "${STUB_NO_OWNER:-}" ]; then :
         elif [ "${STUB_OWNER:-}" = absent ] || { [ "${STUB_OWNER:-}" = appears ] && [ "$(wc -l < "$STUB_LOG.owner")" -le 2 ]; }
-        then echo "Unable to find package: io.github.kabrapratik28.thumbfree"
+        then echo "Unable to find package: pe.boniface.lipi"
         else printf '    versionCode=5 minSdk=33 targetSdk=37\n    lastUpdateTime=2026-01-01 00:00:00\n'; fi ;;
     "shell pm list packages") [ -z "${STUB_OWNER:-}" ] || printf 'package:android\npackage:com.android.settings\n' ;;
     "shell settings get secure enabled_accessibility_services")
         if [ -z "${STUB_BENCH_A11Y:-}" ]; then echo null
         elif grep -q ' install ' "$STUB_LOG"; then echo "${STUB_A11Y_AFTER:-null}"
-        else echo io.github.kabrapratik28.thumbfree.bench/io.github.kabrapratik28.thumbfree.a11y.DictationAccessibilityService; fi ;;
-    "shell pm path io.github.kabrapratik28.thumbfree.bench"*) [ -z "${STUB_STUCK:-}" ] || echo package:/data/app/base.apk ;;
+        else echo pe.boniface.lipi.bench/pe.boniface.lipi.a11y.DictationAccessibilityService; fi ;;
+    "shell pm path pe.boniface.lipi.bench"*) [ -z "${STUB_STUCK:-}" ] || echo package:/data/app/base.apk ;;
     "shell df -k /data") printf 'Filesystem 1K-blocks Used Available Use%% Mounted on\n/dev/dm 9000000 1000000 %s 12%% /data\n' \
         "${STUB_FREE_KB:-8000000}" ;;
-    "shell run-as io.github.kabrapratik28.thumbfree.bench sha256sum files/models/canary-180m-flash-Q8_0.gguf")
+    "shell run-as pe.boniface.lipi.bench sha256sum files/models/canary-180m-flash-Q8_0.gguf")
         [ -z "${STUB_FULL:-}" ] || echo "e13c7f5d0952b056a027cfffec13e3a3a134d1608babed24f983568f141e297c  files/models/x" ;;
-    "shell run-as io.github.kabrapratik28.thumbfree.bench ls files/bench/public")
+    "shell run-as pe.boniface.lipi.bench ls files/bench/public")
         [ -z "${STUB_FULL:-}" ] || for i in 1 2 3 4 5 6 7 8 9 10 11; do echo "$i.wav"; done ;;
     "shell dumpsys thermalservice") [ -z "${STUB_FULL:-}" ] || echo "Thermal Status: 0" ;;
     "shell am instrument"*) [ -z "${STUB_FULL:-}" ] || echo "OK (1 test)" ;;
@@ -117,7 +117,7 @@ EOF
     cat > "$H/home/Library/Android/sdk/build-tools/0/dexdump" << 'EOF'
 #!/bin/sh
 # The dexdump stub: one EngineBenchTest class, whose code is the dex file's text.
-printf "Processing '%s'...\nClass #0            -\n  Class descriptor  : 'Lio/github/kabrapratik28/thumbfree/bench/EngineBenchTest;'\n%s\n" \
+printf "Processing '%s'...\nClass #0            -\n  Class descriptor  : 'Lpe/boniface/lipi/bench/EngineBenchTest;'\n%s\n" \
     "$2" "$(cat "$2")"
 EOF
     cat > "$H/home/Library/Android/sdk/build-tools/0/aapt2" << 'EOF'
@@ -125,10 +125,10 @@ EOF
 # The aapt2 stub: the two bench package names, and a manifest whose one instrumentation targets the bench app.
 case "$1 $2" in
     "dump packagename")
-        case ${3##*/} in *test*) echo io.github.kabrapratik28.thumbfree.bench.test ;; *) echo io.github.kabrapratik28.thumbfree.bench ;; esac ;;
+        case ${3##*/} in *test*) echo pe.boniface.lipi.bench.test ;; *) echo pe.boniface.lipi.bench ;; esac ;;
     "dump xmltree") printf '%s\n' '  E: instrumentation (line=9)' \
         '    A: http://schemas.android.com/apk/res/android:name(0x01010003)="androidx.test.runner.AndroidJUnitRunner"' \
-        '    A: http://schemas.android.com/apk/res/android:targetPackage(0x01010021)="io.github.kabrapratik28.thumbfree.bench"' ;;
+        '    A: http://schemas.android.com/apk/res/android:targetPackage(0x01010021)="pe.boniface.lipi.bench"' ;;
 esac
 EOF
     chmod +x "$H/bin/adb" "$H/home/Library/Android/sdk/build-tools/0/aapt2" "$H/home/Library/Android/sdk/build-tools/0/dexdump"
@@ -142,7 +142,7 @@ EOF
     apk "$H/two/app-debug-androidTest.apk" test-code
     apk "$H/other/app-debug-androidTest.apk" other-test-code
     echo stub > "$H/used/old-run.txt"
-    for m in canary-180m-flash-Q8_0.gguf parakeet-unified-en-0.6b-Q8_0.gguf; do echo stub > "$H/home/.cache/thumbfree/models/$m"; done
+    for m in canary-180m-flash-Q8_0.gguf parakeet-unified-en-0.6b-Q8_0.gguf; do echo stub > "$H/home/.cache/lipi/models/$m"; done
     # Runs command "$@" (variables first) against the stubs, its OUT $H/$1, its adb calls in $H/$1.log; sets rc.
     stub() {
         run=$1
@@ -197,7 +197,7 @@ EOF
     [ "$rc" = 1 ] && grep -q "kB free, and the models need" "$H/room.txt" || fail "host: a full /data was taken"
     ! grep -q ' install ' "$H/room.log" || fail "host: the run installed without room"
     stub stuck STUB_STUCK=1 "$bench" stub-serial "$CONFIG"
-    [ "$rc" -ne 0 ] && grep -q "io.github.kabrapratik28.thumbfree.bench is still installed" "$H/stuck.txt" ||
+    [ "$rc" -ne 0 ] && grep -q "pe.boniface.lipi.bench is still installed" "$H/stuck.txt" ||
         fail "host: a bench copy still installed after the cleanup passed"
     stub a11y STUB_BENCH_A11Y=1 "$bench" stub-serial "$CONFIG"
     [ "$rc" = 1 ] && grep -q "the bench copy's accessibility service is on" "$H/a11y.txt" ||
@@ -219,7 +219,7 @@ EOF
     # The summary of stub data fails, and nothing else: the owner check passed, with the app still not installed.
     [ "$rc" = 1 ] && [ "$(cat "$H/absent/failures.txt")" = "the summary (see summary.md)" ] ||
         fail "host: the run with the owner's app not installed exited $rc: $(cat "$H/absent/failures.txt")"
-    grep -q "owner check: io.github.kabrapratik28.thumbfree is still not installed" "$H/absent.txt" ||
+    grep -q "owner check: pe.boniface.lipi is still not installed" "$H/absent.txt" ||
         fail "host: the run with the owner's app not installed did not pass the owner check"
     ! grep -v '^-s stub-serial ' "$H/absent.log" | grep -q . || fail "host: an adb call did not name the serial"
     # Each test command runs with its config's copies: the last install before it is from the config's folder.
@@ -232,7 +232,7 @@ EOF
     two appears STUB_OWNER=appears
     [ "$rc" = 1 ] && grep -q "the owner's app or the accessibility services changed during the run" "$H/appears.txt" ||
         fail "host: an owner's app that appeared mid-run did not stop it"
-    grep -q '^< io.github.kabrapratik28.thumbfree=not installed' "$H/appears.txt" ||
+    grep -q '^< pe.boniface.lipi=not installed' "$H/appears.txt" ||
         fail "host: the end check did not show the owner's app appearing"
     # The owner allows the run to turn the bench copy's accessibility service off: that change passes, no other does.
     two allowed STUB_OWNER=absent STUB_BENCH_A11Y=1 ALLOW_BENCH_A11Y_OFF=1
@@ -258,9 +258,9 @@ python3 -B "$ROOT/tools/engine-bench-phone-summary.py" --self-test > "$TMP/summa
     fail "summary self-test: $(tail -1 "$TMP/summary.txt")"
 
 # 2. The wrong-target fixture: the bench app, and a test APK named .bench.test that instruments the owner's app.
-build -Pthumbfree.wrongTargetFixture || { fail "building the fixture"; exit 1; }
+build -Plipi.wrongTargetFixture || { fail "building the fixture"; exit 1; }
 cp "$ROOT/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk" "$TMP/wrong-target-test.apk"
-build -Pthumbfree.benchApp || { fail "building the bench app"; exit 1; }
+build -Plipi.benchApp || { fail "building the bench app"; exit 1; }
 cp "$ROOT/app/build/outputs/apk/debug/app-debug.apk" "$TMP/bench.apk"
 cp "$ROOT/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk" "$TMP/bench-test.apk"
 for d in set1 set2; do # two APK folders with the same pair: each swap between them is a real adb install -r

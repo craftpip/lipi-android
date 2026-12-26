@@ -36,7 +36,7 @@ CORPUS = os.environ.get("CORPUS") or os.path.join(ROOT, "testdata", "private")
 QUALITY = os.environ.get("QUALITY") or os.path.join(ROOT, "research", "spikes", "quality")
 PUBLIC = os.environ.get("PUBLIC") or os.path.join(ROOT, "testdata", "public-bench")
 MUSIC = os.environ.get("MUSIC")
-CACHE = os.environ.get("VAD_CACHE") or os.path.join(tempfile.gettempdir(), "thumbfree-vad-parity")
+CACHE = os.environ.get("VAD_CACHE") or os.path.join(tempfile.gettempdir(), "lipi-vad-parity")
 MODEL = os.path.join(ROOT, "android", "app", "src", "main", "assets", "vad", "ggml-silero-v6.2.0.bin")
 JFK = os.path.join(ROOT, "android", "app", "src", "androidTest", "assets", "audio", "jfk.wav")
 WHEEL = ("https://files.pythonhosted.org/packages/9e/76/12cbd574562511a8914731436b6c584112186bb6bf149e9f952af4940146/"
@@ -352,7 +352,7 @@ def gate_replay(rows, out):
     with open(listing, "w") as f:
         f.writelines(f"{s}\t{p}\n" for s, p in rows)
     try:
-        subprocess.run(["./gradlew", ":app:testDebugUnitTest", "--tests", "io.github.kabrapratik28.thumbfree.core.audio.GateReplayTest",
+        subprocess.run(["./gradlew", ":app:testDebugUnitTest", "--tests", "pe.boniface.lipi.core.audio.GateReplayTest",
                         "--rerun"], cwd=os.path.join(ROOT, "android"), check=True, stdout=subprocess.DEVNULL,
                        env={**os.environ, "GATE_REPLAY": listing, "GATE_REPLAY_OUT": out})
     finally:

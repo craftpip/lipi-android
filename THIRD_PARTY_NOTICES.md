@@ -17,13 +17,13 @@ credits for what it ships in Settings > About > Open-source licenses and credits
 | ThumbFree's patches to transcribe.cpp and ggml | `third_party/patches/*.patch` | The files they change stay under MIT |
 | Silero VAD code, taken from [whisper.cpp](https://github.com/ggml-org/whisper.cpp) at `d09f61a708f3487afa956ff578e60eae5e7a233c`, changed where marked `ThumbFree:` | `android/app/src/main/cpp/vad/` | MIT (`vad/LICENSE`) |
 | [Silero VAD](https://github.com/snakers4/silero-vad) v6.2 model, in ggml form from [ggml-org/whisper-vad](https://huggingface.co/ggml-org/whisper-vad) at `9ffd54a1e1ee413ddf265af9913beaf518d1639b` | `android/app/src/main/assets/vad/ggml-silero-v6.2.0.bin` | MIT |
-| Common English word list from [wordfreq](https://github.com/rspeer/wordfreq) 3.1.1 | `android/app/src/main/kotlin/io/github/kabrapratik28/thumbfree/core/text/CommonWords.kt` | CC BY-SA 4.0, see below |
-| Text cleanup code adapted from MIT-licensed code: filler removal, normalization, the custom-word match score, and test tables | `android/app/src/main/kotlin/io/github/kabrapratik28/thumbfree/core/text/` and its tests | MIT, see below |
+| Common English word list from [wordfreq](https://github.com/rspeer/wordfreq) 3.1.1 | `android/app/src/main/kotlin/pe/boniface/lipi/core/text/CommonWords.kt` | CC BY-SA 4.0, see below |
+| Text cleanup code adapted from MIT-licensed code: filler removal, normalization, the custom-word match score, and test tables | `android/app/src/main/kotlin/pe/boniface/lipi/core/text/` and its tests | MIT, see below |
 | AndroidX, Jetpack Compose, Material 3, WorkManager, Kotlin and kotlinx.coroutines | Gradle dependencies (`android/gradle/libs.versions.toml`) | Apache 2.0 |
 | LLVM libc++ from the Android NDK | `libc++_shared.so` in the APK | Apache 2.0 with LLVM Exceptions |
-| Start and stop sounds `marimba_start.wav` and `marimba_stop.wav` from [Handy](https://github.com/cjpais/Handy), made mono at 48 kHz | `android/app/src/main/res/raw/sound_marimba_*.wav` | MIT |
+| Start and stop sounds `marimba_start.wav`, `marimba_stop.wav`, `pop_start.wav` and `pop_stop.wav` from [Handy](https://github.com/cjpais/Handy), made mono at 48 kHz | `android/app/src/main/res/raw/sound_marimba_*.wav`, `sound_pop_*.wav` | MIT |
 | Fonts [Gabarito](https://github.com/naipefoundry/gabarito) (titles) and [Figtree](https://github.com/erikdkennedy/figtree) (text), variable TTFs from Google Fonts | `android/app/src/main/res/font/` | SIL OFL 1.1 |
-| Material icons, as path data | `android/app/src/main/kotlin/io/github/kabrapratik28/thumbfree/ui/Icons.kt` | Apache 2.0 |
+| Material icons, as path data | `android/app/src/main/kotlin/pe/boniface/lipi/ui/Icons.kt` | Apache 2.0 |
 
 ### iOS
 
@@ -60,16 +60,16 @@ These files adapt code from [Handy](https://github.com/cjpais/Handy) at commit
 
 | ThumbFree file | Adapted from |
 |---|---|
-| `android/app/src/main/kotlin/io/github/kabrapratik28/thumbfree/core/text/Fillers.kt` | `src-tauri/src/audio_toolkit/text.rs`: the filler word lists and `remove_filler_words` |
-| `android/app/src/main/kotlin/io/github/kabrapratik28/thumbfree/core/text/Normalize.kt` | `src-tauri/src/audio_toolkit/text.rs`: `normalize_transcription_output` and `collapse_stutters` |
-| `android/app/src/main/kotlin/io/github/kabrapratik28/thumbfree/core/text/CustomWords.kt`: the match keys, the 1- to 3-word n-grams and the fuzzy score (edit distance over the longer key, times 0.3 when the Soundex codes agree, a 50-character cap) | `src-tauri/src/audio_toolkit/text.rs`: `apply_custom_words`, `find_best_match` and their helpers |
-| `android/app/src/test/kotlin/io/github/kabrapratik28/thumbfree/core/text/FillersTest.kt` rows A7 to A32, and `NormalizeTest.kt` rows A14 to A18 | the tests in `src-tauri/src/audio_toolkit/text.rs` |
-| `android/app/src/test/kotlin/io/github/kabrapratik28/thumbfree/core/text/CleanupTest.kt`: `failsOpen` (B1) | the test `optional_text_transform_falls_back_to_raw_text_after_panic` in `src-tauri/src/managers/transcription.rs` |
+| `android/app/src/main/kotlin/pe/boniface/lipi/core/text/Fillers.kt` | `src-tauri/src/audio_toolkit/text.rs`: the filler word lists and `remove_filler_words` |
+| `android/app/src/main/kotlin/pe/boniface/lipi/core/text/Normalize.kt` | `src-tauri/src/audio_toolkit/text.rs`: `normalize_transcription_output` and `collapse_stutters` |
+| `android/app/src/main/kotlin/pe/boniface/lipi/core/text/CustomWords.kt`: the match keys, the 1- to 3-word n-grams and the fuzzy score (edit distance over the longer key, times 0.3 when the Soundex codes agree, a 50-character cap) | `src-tauri/src/audio_toolkit/text.rs`: `apply_custom_words`, `find_best_match` and their helpers |
+| `android/app/src/test/kotlin/pe/boniface/lipi/core/text/FillersTest.kt` rows A7 to A32, and `NormalizeTest.kt` rows A14 to A18 | the tests in `src-tauri/src/audio_toolkit/text.rs` |
+| `android/app/src/test/kotlin/pe/boniface/lipi/core/text/CleanupTest.kt`: `failsOpen` (B1) | the test `optional_text_transform_falls_back_to_raw_text_after_panic` in `src-tauri/src/managers/transcription.rs` |
 
 The iOS app ports these rules to Swift from the Android files, together with the rest of the text cleanup and
 Dictionary matching around them and some of their test rows. The Swift ports carry the same credit:
 
-| iOS file | Ports, from `android/app/src/main/kotlin/io/github/kabrapratik28/thumbfree/core/text/` and its tests |
+| iOS file | Ports, from `android/app/src/main/kotlin/pe/boniface/lipi/core/text/` and its tests |
 |---|---|
 | `ios/ThumbFreeKit/Sources/TFCore/Text/Fillers.swift` | `Fillers.kt`: the filler word lists and filler removal |
 | `ios/ThumbFreeKit/Sources/TFCore/Text/Normalize.swift` | `Normalize.kt`: a word said three or more times kept once, and the text made one line with single spaces |

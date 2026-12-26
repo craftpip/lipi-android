@@ -1,6 +1,6 @@
 #!/bin/sh
 # Live preview: the phone check that decides the default of Settings > Bubble > Show words while I speak,
-# engine only, on a disposable bench copy of the app. The phone owner's own ThumbFree ("the owner's app" below) is
+# engine only, on a disposable bench copy of the app. The phone owner's own Lipi ("the owner's app" below) is
 # never installed over, instrumented, stopped or changed.
 #
 #   android/tools/live-phone-check.sh SERIAL
@@ -10,15 +10,15 @@
 #      as the adb wrapper exists, uninstalls both bench APKs, removes this run's temp files and sends the phone Home,
 #      however the script ends, once the run has changed anything on the phone; a run stopped before that (a failed
 #      build, a refused APK) has only read it, and leaves it alone. Read-only checks at the start and the end: the
-#      owner's app (io.github.kabrapratik28.thumbfree) keeps its versionCode and lastUpdateTime, and
+#      owner's app (pe.boniface.lipi) keeps its versionCode and lastUpdateTime, and
 #      enabled_accessibility_services keeps its exact value. A loop keeps the screen on meanwhile (a phone may lock
 #      after 2 minutes).
-#   1. Builds the bench app (-Pthumbfree.benchApp: <applicationId>.bench) and its test APK (SKIP_BUILD=1 skips the
+#   1. Builds the bench app (-Plipi.benchApp: <applicationId>.bench) and its test APK (SKIP_BUILD=1 skips the
 #      build; LIVE_APK and LIVE_TEST_APK name other APKs), copies both to this run's folder, read-only, and checks the
 #      copies (both name the bench packages; the test APK's one instrumentation is the AndroidX runner targeting the
 #      bench app), all before the first change on the device, and installs exactly those copies fresh next to the
 #      owner's app (no engine-env.txt there). Pushes the Parakeet Unified GGUF from the Hugging Face cache (or else
-#      ~/.cache/thumbfree/models) into the bench app's files (adb push to /data/local/tmp, run-as cp, the temp copy
+#      ~/.cache/lipi/models) into the bench app's files (adb push to /data/local/tmp, run-as cp, the temp copy
 #      removed) and checks its SHA-256 against the catalog.
 #   2. LivePreviewPhoneTest#take in the bench package (RemoteEngine and :engine; no bubble, no accessibility service, no
 #      UiAutomator): for ROUNDS rounds (3), the offline path alone against the offline path with the preview's stream,
@@ -97,7 +97,7 @@ while [ $r -le $((ROUNDS + 1)) ]; do
         say "$tag (thermal $(thermal))"
         trace=/data/misc/perfetto-traces/$RUN-$tag.pftrace
         TPID=$(a shell perfetto --background --txt -c "$PERFETTO_CONFIG" -o "$trace" 2> /dev/null | tr -d '\r' | tail -1)
-        a shell am instrument -w -e live_check 1 -e class io.github.kabrapratik28.thumbfree.bench.LivePreviewPhoneTest#take \
+        a shell am instrument -w -e live_check 1 -e class pe.boniface.lipi.bench.LivePreviewPhoneTest#take \
             -e mode "$mode" -e seconds "$seconds" -e out "$RUN" -e tag "$tag" "$RUNNER" > "$OUT/log/$tag.txt" 2>&1
         grep -q "^OK (1 test)" "$OUT/log/$tag.txt" || fail "$tag, see $OUT/log/$tag.txt"
         sleep 3 # rail samples past the take's end

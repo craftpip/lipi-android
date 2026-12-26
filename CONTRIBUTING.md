@@ -40,7 +40,7 @@ export ANDROID_SERIAL=emulator-5554
 android/tools/push-test-model.sh "$ANDROID_SERIAL"
 cd android
 ./gradlew :app:connectedDebugAndroidTest \
-    -Pandroid.testInstrumentationRunnerArguments.class=io.github.kabrapratik28.thumbfree.e2e.DictationE2ETest
+    -Pandroid.testInstrumentationRunnerArguments.class=pe.boniface.lipi.e2e.DictationE2ETest
 ```
 
 Keep `ANDROID_SERIAL` set for every Gradle device task, so nothing installs on a phone you didn't mean to use.

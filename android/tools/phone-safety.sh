@@ -1,4 +1,4 @@
-# Phone scripts: the safety rules that keep the phone owner's own ThumbFree ("the owner's app") as it is, shared by
+# Phone scripts: the safety rules that keep the phone owner's own Lipi ("the owner's app") as it is, shared by
 # android/tools/live-phone-check.sh and android/tools/engine-bench-phone.sh. Sourced, never run. Before sourcing, a
 # script sets S (the serial), NAME (its log prefix), OUT (its results folder, made here) and RUN (this run's directory
 # in the bench app's files/bench, and its temp files' prefix in /data/local/tmp); it may set BUILT_APK and BUILT_TAPK
@@ -10,7 +10,7 @@
 #   arm            The trap: once the run has changed anything on the phone (STARTED), it uninstalls both bench APKs,
 #                  checks they are gone, removes this run's temp files and sends the phone Home, however the script
 #                  ends; a run stopped before that has only read the phone, and leaves it alone. Then the read-only
-#                  owner check: the owner's app (io.github.kabrapratik28.thumbfree) keeps its versionCode and
+#                  owner check: the owner's app (pe.boniface.lipi) keeps its versionCode and
 #                  lastUpdateTime, or stays not installed if it was not at the start (nothing here installs it), and
 #                  enabled_accessibility_services keeps its exact value. A failed check is counted (fail) and the run
 #                  goes on; the script exits nonzero if any failed, if a step stopped the run (exit 1), or if a signal
@@ -23,7 +23,7 @@
 #                  left) is the one difference the owner checks accept. Nothing here writes the setting.
 #   keep_awake [KEYS [S]]  A loop that sends `input KEYS` (a trackball roll) every S s (25), so the screen stays on
 #                  without a changed setting, until the cleanup stops it.
-#   build_bench    The bench app (-Pthumbfree.benchApp: <applicationId>.bench) and its test APK; Gradle only assembles
+#   build_bench    The bench app (-Plipi.benchApp: <applicationId>.bench) and its test APK; Gradle only assembles
 #                  (SKIP_BUILD=1 skips it).
 #   check_apks [APK TAPK DIR]  Copies the app and test APKs (BUILT_APK and BUILT_TAPK) to DIR ($OUT/apk) as
 #                  bench.apk and bench-test.apk, read-only, and checks the copies, before the first change on the phone:
@@ -35,7 +35,7 @@
 #                  owner's app (a copy left by an interrupted run goes first), with no engine-env.txt.
 #   use_set DIR    Puts the copies checked in DIR in place of the installed ones (adb install -r), so the bench app
 #                  keeps its files: one run can measure two builds.
-#   push_model F   GGUF F, from the Hugging Face cache or else ~/.cache/thumbfree/models, into the bench app's
+#   push_model F   GGUF F, from the Hugging Face cache or else ~/.cache/lipi/models, into the bench app's
 #                  files/models (adb push to /data/local/tmp, run-as cp, the temp copy removed), checked against the
 #                  catalog's SHA-256 (catalog_sha256).
 #   owner_unmoved  The owner's state now is the start's (read-only).
@@ -44,7 +44,7 @@
 #   whole K V      Stops the script (exit 2) unless knob K's value V is a whole number: knobs reach the phone's shell.
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd) # android/, the Gradle project
-OWNER=io.github.kabrapratik28.thumbfree
+OWNER=pe.boniface.lipi
 BENCH=$OWNER.bench
 TBENCH=$BENCH.test
 RUNNER=$TBENCH/androidx.test.runner.AndroidJUnitRunner
@@ -179,7 +179,7 @@ keep_awake() {
 
 build_bench() {
     [ "${SKIP_BUILD:-0}" != 1 ] || return 0
-    if ! (cd "$ROOT" && /bin/sh -c './gradlew :app:assembleDebug :app:assembleDebugAndroidTest -Pthumbfree.benchApp -q') \
+    if ! (cd "$ROOT" && /bin/sh -c './gradlew :app:assembleDebug :app:assembleDebugAndroidTest -Plipi.benchApp -q') \
         > "$OUT/log/build.txt" 2>&1; then
         fail "the build, see $OUT/log/build.txt"
         exit 1
@@ -192,7 +192,7 @@ check_apks() {
     mkdir -p "$set_dir" && cp "${1:-$BUILT_APK}" "$APK" && cp "${2:-$BUILT_TAPK}" "$TAPK" && chmod a-w "$APK" "$TAPK" ||
         { fail "copying the APKs"; exit 1; }
     AAPT2=$(ls -d "$HOME"/Library/Android/sdk/build-tools/* | tail -1)/aapt2
-    [ "$("$AAPT2" dump packagename "$APK")" = "$BENCH" ] || { fail "$APK is not $BENCH (build with -Pthumbfree.benchApp)"; exit 1; }
+    [ "$("$AAPT2" dump packagename "$APK")" = "$BENCH" ] || { fail "$APK is not $BENCH (build with -Plipi.benchApp)"; exit 1; }
     [ "$("$AAPT2" dump packagename "$TAPK")" = "$TBENCH" ] || { fail "$TAPK is not $TBENCH"; exit 1; }
     # A test package's name says nothing of what it instruments: its manifest's instrumentation must be the AndroidX
     # runner targeting the bench app, and it must declare no other.
@@ -246,9 +246,9 @@ catalog_sha256() {
         *) return 1 ;;
     esac
 }
-# The local file of GGUF $1: the Hugging Face cache's, or else ~/.cache/thumbfree/models'.
+# The local file of GGUF $1: the Hugging Face cache's, or else ~/.cache/lipi/models'.
 model_src() {
-    for f in "$HOME"/.cache/huggingface/hub/models--handy-computer--*/snapshots/*/"$1" "$HOME/.cache/thumbfree/models/$1"; do
+    for f in "$HOME"/.cache/huggingface/hub/models--handy-computer--*/snapshots/*/"$1" "$HOME/.cache/lipi/models/$1"; do
         if [ -f "$f" ]; then realpath "$f"; return 0; fi
     done
     return 1
@@ -256,7 +256,7 @@ model_src() {
 room_for() {
     need=524288 big=0 # kB: the margin, then each model, then the largest model's temp copy
     for m in "$@"; do
-        src=$(model_src "$m") || { fail "$m is not in the Hugging Face cache or ~/.cache/thumbfree/models"; exit 1; }
+        src=$(model_src "$m") || { fail "$m is not in the Hugging Face cache or ~/.cache/lipi/models"; exit 1; }
         kb=$(($(wc -c < "$src") / 1024 + 1))
         need=$((need + kb))
         [ "$kb" -le "$big" ] || big=$kb
@@ -269,7 +269,7 @@ room_for() {
 }
 push_model() {
     want=$(catalog_sha256 "$1") || { fail "$1 is not a catalog model"; exit 1; }
-    src=$(model_src "$1") || { fail "$1 is not in the Hugging Face cache or ~/.cache/thumbfree/models"; exit 1; }
+    src=$(model_src "$1") || { fail "$1 is not in the Hugging Face cache or ~/.cache/lipi/models"; exit 1; }
     a push "$src" "/data/local/tmp/$RUN-$1" > /dev/null 2>&1 || { fail "pushing $1"; exit 1; }
     a shell "run-as $BENCH sh -c 'mkdir -p files/models && cp /data/local/tmp/$RUN-$1 files/models/$1'" ||
         { fail "copying $1 into $BENCH"; exit 1; }

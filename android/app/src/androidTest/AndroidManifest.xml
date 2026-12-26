@@ -5,21 +5,21 @@
              with the test package's, ActivityScenario's EmptyActivity joins a task left by an earlier class, and
              finishing it brings this activity back instead of the one under test (HomeScreenTest resume()). -->
         <activity
-            android:name="io.github.kabrapratik28.thumbfree.testing.InsertTargetsActivity"
+            android:name="pe.boniface.lipi.testing.InsertTargetsActivity"
             android:exported="true"
             android:taskAffinity="${applicationId}.targets"
             android:theme="@android:style/Theme.Material.Light.NoActionBar"
             android:windowSoftInputMode="stateAlwaysVisible|adjustResize" />
         <!-- The chat-like scene of the store screenshots (docs/brand/android). -->
         <activity
-            android:name="io.github.kabrapratik28.thumbfree.testing.ChatSceneActivity"
+            android:name="pe.boniface.lipi.testing.ChatSceneActivity"
             android:exported="true"
             android:taskAffinity="${applicationId}.chat"
             android:theme="@android:style/Theme.Material.Light.NoActionBar"
             android:windowSoftInputMode="adjustResize" />
         <!-- The notes-like scene of the store screenshots, with a long made-up note. -->
         <activity
-            android:name="io.github.kabrapratik28.thumbfree.testing.NotesSceneActivity"
+            android:name="pe.boniface.lipi.testing.NotesSceneActivity"
             android:exported="true"
             android:taskAffinity="${applicationId}.notes"
             android:theme="@android:style/Theme.Material.Light.NoActionBar"

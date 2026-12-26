@@ -10,9 +10,9 @@
 # engine_jni.cpp builds these by class name and constructor signature (FindClass, GetMethodID "<init>"), so R8 must
 # keep both names and the exact parameter lists. Nothing in Kotlin creates a NativeResult: without this rule R8 would
 # also treat it as never created.
--keep class io.github.kabrapratik28.thumbfree.engine.NativeResult {
+-keep class pe.boniface.lipi.engine.NativeResult {
     <init>(int, java.lang.String, java.lang.String, boolean, boolean, boolean, float, float, float, long);
 }
--keep class io.github.kabrapratik28.thumbfree.engine.StreamUpdate {
+-keep class pe.boniface.lipi.engine.StreamUpdate {
     <init>(int, java.lang.String, java.lang.String, long, long, float);
 }

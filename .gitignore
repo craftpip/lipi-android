@@ -1,7 +1,7 @@
 # Android / Gradle
 .gradle/
 build/
-# ...but not source packages named build (io.github.kabrapratik28.thumbfree.build)
+# ...but not source packages named build (pe.boniface.lipi.build)
 !android/app/src/**/build/
 local.properties
 *.iml

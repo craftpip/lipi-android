@@ -1,0 +1,29 @@
+package pe.boniface.lipi.build
+
+import com.google.common.truth.Truth.assertThat
+import java.io.File
+import org.junit.Test
+
+/**
+ * A green bubble always works, so no screen may draw the bubble as a picture: its production art is drawn only by the
+ * real bubble, a11y.BubbleView, which the floating bubble and the welcome's try both are. Settings' Bubble section draws
+ * its labelled previews in code, in the colours chosen, not from this art. HomeScreenTest's
+ * noBubbleButTheTrysOwn checks every welcome and Home state on a device.
+ */
+class BubbleArtGuardTest {
+    // Unit tests run with the module directory (android/app/) as the working directory.
+    private val main = File("src/main")
+
+    @Test
+    fun onlyTheRealBubbleDrawsTheBubbleArt() {
+        val art = Regex("""\bR\.drawable\.bubble_(idle|recording|stop)\b|@drawable/bubble_(idle|recording|stop)\b""")
+        val sources = main.walk().filter { it.extension in setOf("kt", "java", "xml") }.toList()
+
+        val using = sources.filter { art.containsMatchIn(it.readText()) }.map { it.relativeTo(main).invariantSeparatorsPath }
+
+        assertThat(sources.size).isAtLeast(10)
+        assertThat(using).containsExactly(
+            "kotlin/pe/boniface/lipi/a11y/BubbleView.kt",
+        )
+    }
+}

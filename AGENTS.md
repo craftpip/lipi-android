@@ -18,7 +18,7 @@ Core ML (`ios/ThumbFreeKit/`); `third_party/transcribe.cpp` and `third_party/pat
 | Path | What is there |
 |---|---|
 | `android/` | The Android app's Gradle project; its `AGENTS.md` has the build, test and device steps |
-| `android/app/src/main/kotlin/io/github/kabrapratik28/thumbfree/` | The app, one package per area (its `AGENTS.md` has the map) |
+| `android/app/src/main/kotlin/pe/boniface/lipi/` | The app, one package per area (its `AGENTS.md` has the map) |
 | `android/app/src/main/cpp/` | The JNI bridge to the engine and the Silero voice detector |
 | `android/app/src/main/aidl/` | The Binder interface between the app and `:engine` |
 | `android/app/src/main/res/`, `android/app/src/main/assets/` | Strings, drawables, themes; the bundled Silero model |
@@ -108,12 +108,12 @@ touches an agent file. After changing the script, run it with `--self-test`. Rul
 Folder files:
 
 - [Android app](android/AGENTS.md), with [its tools](android/tools/AGENTS.md)
-- [App packages](android/app/src/main/kotlin/io/github/kabrapratik28/thumbfree/AGENTS.md), with
-  [a11y](android/app/src/main/kotlin/io/github/kabrapratik28/thumbfree/a11y/AGENTS.md),
-  [audio](android/app/src/main/kotlin/io/github/kabrapratik28/thumbfree/audio/AGENTS.md),
-  [core](android/app/src/main/kotlin/io/github/kabrapratik28/thumbfree/core/AGENTS.md),
-  [engine](android/app/src/main/kotlin/io/github/kabrapratik28/thumbfree/engine/AGENTS.md) and
-  [ui](android/app/src/main/kotlin/io/github/kabrapratik28/thumbfree/ui/AGENTS.md)
+- [App packages](android/app/src/main/kotlin/pe/boniface/lipi/AGENTS.md), with
+  [a11y](android/app/src/main/kotlin/pe/boniface/lipi/a11y/AGENTS.md),
+  [audio](android/app/src/main/kotlin/pe/boniface/lipi/audio/AGENTS.md),
+  [core](android/app/src/main/kotlin/pe/boniface/lipi/core/AGENTS.md),
+  [engine](android/app/src/main/kotlin/pe/boniface/lipi/engine/AGENTS.md) and
+  [ui](android/app/src/main/kotlin/pe/boniface/lipi/ui/AGENTS.md)
 - [Native code](android/app/src/main/cpp/AGENTS.md)
 - [iOS app](ios/AGENTS.md), with [App](ios/App/AGENTS.md), [Keyboard and Shared](ios/Keyboard/AGENTS.md),
   [ThumbFreeKit](ios/ThumbFreeKit/AGENTS.md), [UI tests](ios/UITests/AGENTS.md) and [tools](ios/tools/AGENTS.md)

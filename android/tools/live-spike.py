@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Live preview prototype: can ThumbFree type words while you speak? Parakeet Unified's buffered stream against today's
+"""Live preview prototype: can Lipi type words while you speak? Parakeet Unified's buffered stream against today's
 offline run.
 
   android/tools/live-spike.py run JOB...    JOB is "offline" or a stream config L-C-R in 80 ms encoder frames (CONFIGS);
@@ -50,7 +50,7 @@ import numpy as np
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 PUBLIC = os.environ.get("PUBLIC") or os.path.join(ROOT, "testdata", "public-bench")
 BAKEOFF = os.environ.get("BAKEOFF") or os.path.join(ROOT, "research", "spikes", "bakeoff", "data")
-CACHE = os.environ.get("LIVE_CACHE") or os.path.join(tempfile.gettempdir(), "thumbfree-live-spike")
+CACHE = os.environ.get("LIVE_CACHE") or os.path.join(tempfile.gettempdir(), "lipi-live-spike")
 PARAKEET = os.environ.get("PARAKEET") or next(iter(sorted(glob.glob(os.path.expanduser(
     "~/.cache/huggingface/hub/models--handy-computer--*/snapshots/*/parakeet-unified-en-0.6b-Q8_0.gguf")))), "")
 THREADS = int(os.environ.get("THREADS", 4))

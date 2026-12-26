@@ -18,7 +18,7 @@ cd android
 ```
 
 - Release builds use R8 and resource shrinking, signed with the upload key named in
-  `~/.thumbfree-keys/keystore.properties` (`-Pthumbfree.keystore=<file>` for another), or unsigned without it
+  `~/.lipi-keys/keystore.properties` (`-Plipi.keystore=<file>` for another), or unsigned without it
   (the file's keys: `storeFile`, `storePassword`, `keyAlias`, `keyPassword`). What C++ finds by name, or code runs by reflection, needs `app/proguard-rules.pro`.
 - Don't apply the `org.jetbrains.kotlin.android` plugin: AGP 9 builds Kotlin itself.
 - User-facing strings go in `android/app/src/main/res/values/strings_<area>.xml`, never in code.
@@ -35,14 +35,14 @@ export ANDROID_SERIAL=emulator-5554
 android/tools/push-test-model.sh "$ANDROID_SERIAL"
 cd android
 ./gradlew :app:connectedDebugAndroidTest \
-    -Pandroid.testInstrumentationRunnerArguments.class=io.github.kabrapratik28.thumbfree.e2e.DictationE2ETest
+    -Pandroid.testInstrumentationRunnerArguments.class=pe.boniface.lipi.e2e.DictationE2ETest
 ```
 
 - Run the device classes your change touches, not the whole suite at once: the end-to-end tests take minutes each.
   The benchmark classes (`bench/`) skip unless a tool passes their arguments.
 - `android/gradle.properties` keeps the app installed after a device run, so a pushed model stays until you uninstall.
 - After a change to the R8 rules, R8 or a dependency, run the device tests on release's R8 code (debuggable, signed with
-  the debug key): `connectedMinifiedTestAndroidTest -Pthumbfree.testBuildType=minifiedTest` in place of
+  the debug key): `connectedMinifiedTestAndroidTest -Plipi.testBuildType=minifiedTest` in place of
   `connectedDebugAndroidTest`. The tests call app code that R8 removes, which `app/minified-test-rules.pro` keeps.
   After changing tests, build `assembleMinifiedTest assembleMinifiedTestAndroidTest` with the same flag and run
   `tools/minified-test-rules.py`, again until it adds no rule.

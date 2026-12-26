@@ -58,7 +58,7 @@
     <string name="ui_history_clear_confirm">Delete all</string>
     <string name="ui_cancel">Cancel</string>
     <string name="ui_history_empty_title">No takes yet</string>
-    <string name="ui_history_empty_body">Everything you dictate shows up here, so you can copy it or transcribe it again. It never leaves your phone.</string>
+    <string name="ui_history_empty_body">Everything you dictate shows up here, so you can copy it or transcribe it again. This list stays on your phone.</string>
     <string name="ui_history_empty_action">How to use it</string>
     <string name="ui_history_no_match">No takes match \"%1$s\".</string>
     <string name="ui_history_read_failed">Could not read history.</string>

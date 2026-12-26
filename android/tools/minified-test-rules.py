@@ -2,7 +2,7 @@
 """Keeps android/app/minified-test-rules.pro in step with the device tests.
 
     cd android && ./gradlew :app:assembleMinifiedTest :app:assembleMinifiedTestAndroidTest \
-        -Pthumbfree.testBuildType=minifiedTest && cd .. && python3 android/tools/minified-test-rules.py
+        -Plipi.testBuildType=minifiedTest && cd .. && python3 android/tools/minified-test-rules.py
 
 The device tests call the app and its libraries directly, and R8 removes, merges, inlines, renames, re-signs or makes
 final much of what only the tests use. This reads both minifiedTest APKs and R8's mapping and finds what the test APK

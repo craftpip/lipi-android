@@ -6,7 +6,7 @@
     <string name="bubble_label">Dictation, double tap to start or stop</string>
     <string name="bubble_transcribing">Transcribing</string>
     <string name="bubble_loading_model">Loading model</string>
-    <string name="bubble_progress">%1$d of %2$d</string>
+    <string name="bubble_progress">Part %1$d of %2$d</string>
     <string name="bubble_transcribing_progress">Transcribing, %1$d of %2$d</string>
     <string name="bubble_cancel">Cancel dictation</string>
     <string name="bubble_copy">Copy</string>
@@ -37,6 +37,21 @@
     <string name="bubble_grey_load_failed">Speech couldn\'t be prepared</string>
     <string name="bubble_grey_preparing">Speech is almost ready</string>
     <string name="bubble_grey_mic_off">Microphone is off</string>
+    <string name="touchpad_open">Touchpad</string>
+    <string name="touchpad_hint">Slide to move, tap to click.\nTwo fingers scroll.</string>
+    <string name="touchpad_left">Left click</string>
+    <string name="touchpad_right">Right click</string>
+    <!-- The touchpad's middle button: while it is lit, the phone itself moves the pointer, in the way picked in Settings. -->
+    <string name="touchpad_air">Air</string>
+    <string name="touchpad_air_long">Air mouse</string>
+    <string name="touchpad_air_hint">Turn the phone to move the pointer.\nA finger here holds it still. Tap to click.</string>
+    <string name="touchpad_tilt_hint">Tilt the phone to move the pointer.\nA finger here holds it still. Tap to click.</string>
+    <string name="touchpad_camera_off">The camera isn\'t allowed.\nAllow it in Settings, Devices, Mouse.</string>
+    <string name="touchpad_camera_blind">The camera can\'t follow this view.\nTry more light, or point it at something less plain.</string>
+    <!-- The camera mouse's foreground service notification (a11y.CameraService). -->
+    <string name="camera_mouse_channel">Camera mouse</string>
+    <string name="camera_mouse_title">The camera moves the mouse</string>
+    <string name="touchpad_lost">Lost the touchpad\'s connection to %1$s.</string>
     <string name="bubble_target_unavailable">%1$s is not available</string>
     <string name="bubble_show">Show bubble</string>
     <string name="bubble_hide">Hide bubble</string>

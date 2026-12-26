@@ -86,7 +86,7 @@
     <!-- Step 3: the bubble's accessibility setting. -->
     <string name="welcome_service_title">Turn on the bubble.</string>
     <!-- The prominent disclosure Google Play requires before the accessibility setting. -->
-    <string name="welcome_service_body">%1$s uses Android accessibility only to show its bubble and type your words. It reads only the field you\'re typing in, and nothing leaves your phone.</string>
+    <string name="welcome_service_body">%1$s uses Android accessibility only to show its bubble and type your words. It reads only the field you\'re typing in; when none is selected, it looks for a text field on the screen. What it reads stays on your phone.</string>
     <string name="welcome_service_agree">Agree and open settings</string>
     <!-- Back from Android's settings with the switch still off: what the step then says, its big button, and the help
          for a switch Android greys out (a sideloaded app's restricted settings). -->

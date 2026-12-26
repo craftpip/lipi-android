@@ -2,7 +2,7 @@
 # Live preview: proves android/tools/live-phone-check.sh's safety on an emulator (never the owner's phone):
 #   1. android/tools/live-phone-summary.py --self-test: unreadable memory, a missing pair and a malformed row are not a
 #      pass.
-#   2. A test APK named for the bench app but instrumenting the owner's (-Pthumbfree.wrongTargetFixture) makes the check
+#   2. A test APK named for the bench app but instrumenting the owner's (-Plipi.wrongTargetFixture) makes the check
 #      exit nonzero before any change on the device: its packages, the owner's state and the accessibility services are
 #      the same before and after.
 #   3. SIGINT in the middle of a QUICK pass, sent to the run's process group as Ctrl-C in its terminal would be (so the
@@ -23,7 +23,7 @@ fail() { echo "[selftest] FAILED: $*"; FAILS=$((FAILS + 1)); }
 say() { echo "[selftest] $*"; }
 state() { # the device's packages, the owner's version and update time, the accessibility services: read only
     a shell pm list packages | tr -d '\r' | sort
-    a shell dumpsys package io.github.kabrapratik28.thumbfree | tr -d '\r' | grep -E '^ *(versionCode|lastUpdateTime)='
+    a shell dumpsys package pe.boniface.lipi | tr -d '\r' | grep -E '^ *(versionCode|lastUpdateTime)='
     a shell settings get secure enabled_accessibility_services | tr -d '\r'
 }
 build() { (cd "$ROOT" && /bin/sh -c "./gradlew :app:assembleDebug :app:assembleDebugAndroidTest -q $*") > "$TMP/build.txt" 2>&1; }
@@ -33,9 +33,9 @@ trap 'rm -rf "$TMP"' EXIT
 python3 -B "$ROOT/tools/live-phone-summary.py" --self-test > "$TMP/summary.txt" 2>&1 || fail "summary self-test: $(tail -1 "$TMP/summary.txt")"
 
 # 2. The wrong-target fixture: the bench app, and a test APK named .bench.test that instruments the owner's app.
-build -Pthumbfree.wrongTargetFixture || { fail "building the fixture"; exit 1; }
+build -Plipi.wrongTargetFixture || { fail "building the fixture"; exit 1; }
 cp "$ROOT/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk" "$TMP/wrong-target-test.apk"
-build -Pthumbfree.benchApp || { fail "building the bench app"; exit 1; }
+build -Plipi.benchApp || { fail "building the bench app"; exit 1; }
 cp "$ROOT/app/build/outputs/apk/debug/app-debug.apk" "$TMP/bench.apk"
 state > "$TMP/before.txt"
 LIVE_APK="$TMP/bench.apk" LIVE_TEST_APK="$TMP/wrong-target-test.apk" SKIP_BUILD=1 OUT="$TMP/wrong" QUICK=1 \
@@ -65,7 +65,7 @@ set +m
 state > "$TMP/after.txt"
 [ "$rc" = 130 ] || fail "the interrupted run exited $rc, not 130"
 grep -q "owner check: .* as they were" "$TMP/int.txt" || fail "the interrupted run's owner check did not pass"
-grep -q "thumbfree.bench" "$TMP/after.txt" && fail "a bench package is still installed"
+grep -q "lipi.bench" "$TMP/after.txt" && fail "a bench package is still installed"
 cmp -s "$TMP/before.txt" "$TMP/after.txt" || { fail "the interrupted run changed the device"; diff "$TMP/before.txt" "$TMP/after.txt"; }
 say "interrupted: exit $rc; the check said:"
 sed 's/^/    /' "$TMP/int.txt"

@@ -19,7 +19,7 @@
 ## Invariants
 
 - A device is always an argument, never a default. Scripts name it in every `adb` call.
-- Phone scripts never touch the phone's own copy of ThumbFree. They build a bench copy (`-Pthumbfree.benchApp`, which
+- Phone scripts never touch the phone's own copy of Lipi. They build a bench copy (`-Plipi.benchApp`, which
   adds `.bench` to the application id), check both APKs before the first change on the phone, and let Gradle only
   assemble, never run a connected task. Their safety code lives in `phone-safety.sh` only.
 - A trap undoes everything a phone script changed, however it ends: bench APKs uninstalled, temp files removed, the
@@ -51,7 +51,7 @@ scripts need an emulator. `vad-parity.py` checks its own contract every time it 
 
 ## Pitfalls
 
-- `lockf -k /tmp/thumbfree-emulator.lock ...` in a header is for machines where several people or agents share one
+- `lockf -k /tmp/lipi-emulator.lock ...` in a header is for machines where several people or agents share one
   emulator; use `flock` on Linux.
 - The Python tools' `ROOT` is the repository root (for `testdata/` and `third_party/`); the shell tools' `ROOT` is
   `android/` (for Gradle and its outputs).

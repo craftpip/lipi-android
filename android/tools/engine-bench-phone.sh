@@ -1,6 +1,6 @@
 #!/bin/sh
 # Engine bench on a phone: the speed, memory and WER of speech models through EngineBenchTest, on a disposable bench
-# copy of the app. The phone owner's own ThumbFree ("the owner's app" below) is never installed over, instrumented,
+# copy of the app. The phone owner's own Lipi ("the owner's app" below) is never installed over, instrumented,
 # stopped or changed.
 #
 #   android/tools/engine-bench-phone.sh SERIAL NAME[@APKDIR]=MODEL[:HINT]...
@@ -11,7 +11,7 @@
 #
 # For a maintainer to run on a phone they own, under its device lock. Every adb call names SERIAL; Gradle only assembles
 # (no connected task). A config is a name, the folder of the APKs it runs (APKDIR, holding app-debug.apk and
-# app-debug-androidTest.apk built with -Pthumbfree.benchApp; without one, this checkout's build), a GGUF that
+# app-debug-androidTest.apk built with -Plipi.benchApp; without one, this checkout's build), a GGUF that
 # phone-safety.sh's catalog_sha256 knows, and the language hint (none without one, as the app gives the multilingual
 # model). Configs with different folders compare builds, so their test APKs must hold the same EngineBenchTest.
 #   0. Before anything reaches the phone: the configs, every knob below a whole number (adb shell joins its arguments
@@ -21,7 +21,7 @@
 #      this run's temp files (only those: this script sets no other path for the cleanup) and sends the phone Home,
 #      however the script ends, once the run has changed anything on the phone; a run stopped before that has only read
 #      it, and leaves it alone. Read-only checks at the start and the end: the owner's app
-#      (io.github.kabrapratik28.thumbfree) keeps its versionCode and lastUpdateTime, or stays not installed if it was
+#      (pe.boniface.lipi) keeps its versionCode and lastUpdateTime, or stays not installed if it was
 #      not at the start, and enabled_accessibility_services keeps its exact value (a bench copy whose accessibility
 #      service is on stops the run unchanged, unless the phone's owner allows the run to turn it off:
 #      ALLOW_BENCH_A11Y_OFF=1). Before every test command too, read-only: the owner's state is the start's (or the one
@@ -30,14 +30,14 @@
 #      Meanwhile two Scroll Lock presses every 15 s, which leave Scroll Lock as it was, keep the screen on: a Pixel 10
 #      on Android 17 counts them as activity, where it does not count live-phone-check.sh's trackball roll, so a device
 #      admin's 2 minute timeout does not lock it mid-run. The cleanup stops them.
-#   1. Builds the bench app (-Pthumbfree.benchApp: <applicationId>.bench) and its test APK if a config has no APKDIR
+#   1. Builds the bench app (-Plipi.benchApp: <applicationId>.bench) and its test APK if a config has no APKDIR
 #      (SKIP_BUILD=1 skips the build; BENCH_APK and BENCH_TEST_APK name other APKs). Copies each pair of APKs to this
 #      run's folder, read-only, and checks the copies: both name the bench packages, the test APK's one instrumentation
 #      is the AndroidX runner targeting the bench app, and dexdump finds EngineBenchTest's classes the same in every
 #      test APK. Checks that /data has room for the models with 512 MB to spare. All this before the first change on
 #      the device; then it installs exactly the first config's copies fresh next to the owner's app (no engine-env.txt
 #      there), and before each command of a config with other copies, adb install -r puts those in place, which keeps
-#      the bench app's files. Pushes each config's GGUF from the Hugging Face cache or else ~/.cache/thumbfree/models
+#      the bench app's files. Pushes each config's GGUF from the Hugging Face cache or else ~/.cache/lipi/models
 #      into the bench app's files (adb push to /data/local/tmp, run-as cp, the temp copy removed) and checks its SHA-256
 #      against the catalog; then the 11 public clips of testdata/public-bench, the same way. No private audio goes to
 #      the phone.
@@ -161,7 +161,7 @@ bench() {
     method=$1 config=$2 tag=$3
     shift 3
     echo "$method $config $tag" >> "$OUT/commands.txt"
-    a shell am instrument -w -e engine_bench 1 -e class "io.github.kabrapratik28.thumbfree.bench.EngineBenchTest#$method" \
+    a shell am instrument -w -e engine_bench 1 -e class "pe.boniface.lipi.bench.EngineBenchTest#$method" \
         -e model "$(field "$config" 2)" -e lang "$(field "$config" 3)" -e out "$RUN" -e tag "$tag" "$@" "$RUNNER" \
         > "$OUT/log/$method-$tag.txt" 2>&1
     grep -q "^OK (1 test)" "$OUT/log/$method-$tag.txt" || fail "$method $tag, see $OUT/log/$method-$tag.txt"
@@ -196,7 +196,7 @@ with tempfile.TemporaryDirectory() as tmp, zipfile.ZipFile(apk) as z:
         if re.fullmatch(r"classes\d*\.dex", name):
             text = subprocess.run([dexdump, "-d", z.extract(name, tmp)], capture_output=True, check=True).stdout
             for block in re.split(r"\n(?=Class #)", text.decode("utf-8", "replace")):
-                if re.search(r"Class descriptor *: 'Lio/github/kabrapratik28/thumbfree/bench/EngineBenchTest[;$]", block):
+                if re.search(r"Class descriptor *: 'Lpe/boniface/lipi/bench/EngineBenchTest[;$]", block):
                     block = re.sub(r"(?m)^Class #.*\n", "", block)
                     block = re.sub(r"(?m)^[0-9a-f]+:[0-9a-f .]*\|(\[[0-9a-f]+\] )?", "|", block)
                     blocks.append(re.sub(r"(@|_idx *: )[0-9a-f]+", r"\1", block))

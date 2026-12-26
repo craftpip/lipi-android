@@ -16,7 +16,7 @@ struct whisper_vad_context * silero_vad_init(const char * path_model);
 // zero at every call. Returns false on failure.
 bool silero_vad_detect(struct whisper_vad_context * vctx, const float * samples, int n_samples);
 
-// ThumbFree (live preview): as silero_vad_detect, but the recurrent state and the context go on from the previous call,
+// Lipi (live preview): as silero_vad_detect, but the recurrent state and the context go on from the previous call,
 // so a stream is fed a batch at a time; n_samples should be whole 512-sample windows. silero_vad_reset starts it again.
 bool silero_vad_detect_stream(struct whisper_vad_context * vctx, const float * samples, int n_samples);
 void silero_vad_reset(struct whisper_vad_context * vctx);

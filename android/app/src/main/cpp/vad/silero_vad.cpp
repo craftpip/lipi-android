@@ -2,7 +2,7 @@
 // it uses), https://github.com/ggml-org/whisper.cpp at d09f61a708f3487afa956ff578e60eae5e7a233c.
 // MIT License, Copyright (c) 2023-2026 The ggml authors: see LICENSE in this directory.
 //
-// Changed for ThumbFree where marked "ThumbFree:":
+// Changed for Lipi where marked "Lipi:":
 //  - The 64-sample context. Official Silero v6.2 feeds its model each 512-sample window with the last 64 samples of the
 //    previous window in front (zeros before the first) and reflects only the right edge (F.pad(x, (0, 64), "reflect")).
 //    Upstream reads n_context from the model file and ignores it, reflecting 64 samples of the window itself on the left
@@ -134,7 +134,7 @@ bool ggml_graph_compute_helper(
     return t;
 }
 
-// ThumbFree: ggml_conv_1d with an F32 im2col, for an F32 kernel a; ggml_conv_1d itself uses an F16 im2col.
+// Lipi: ggml_conv_1d with an F32 im2col, for an F32 kernel a; ggml_conv_1d itself uses an F16 im2col.
 ggml_tensor * conv_1d_f32(ggml_context * ctx, ggml_tensor * a, ggml_tensor * b, int s0, int p0, int d0) {
     ggml_tensor * im2col = ggml_im2col(ctx, a, b, s0, 0, p0, 0, d0, 0, false, GGML_TYPE_F32); // [N, OL, IC * K]
 
@@ -159,7 +159,7 @@ void read_safe(std::ifstream & fin, T & dest) {
 
 struct whisper_vad_hparams {
     int32_t n_encoder_layers;
-    // ThumbFree: fixed arrays (the loader accepts exactly 4 layers) instead of new[] arrays that leaked on a failed load.
+    // Lipi: fixed arrays (the loader accepts exactly 4 layers) instead of new[] arrays that leaked on a failed load.
     int32_t encoder_in_channels[4];
     int32_t encoder_out_channels[4];
     int32_t kernel_sizes[4];
@@ -229,13 +229,13 @@ struct whisper_vad_context {
     std::string          path_model;
     struct ggml_tensor * h_state;
     struct ggml_tensor * c_state;
-    std::vector<float>   context; // ThumbFree: the last n_context samples the model saw, reset with the recurrent state
+    std::vector<float>   context; // Lipi: the last n_context samples the model saw, reset with the recurrent state
     std::vector<float>   probs;
 };
 
 static ggml_tensor * whisper_vad_build_stft_layer(ggml_context * ctx0,
         const whisper_vad_model & model, ggml_tensor * cur) {
-    // ThumbFree: the input already holds the 64 samples of context on its left; official Silero pads only the right edge,
+    // Lipi: the input already holds the 64 samples of context on its left; official Silero pads only the right edge,
     // by reflection, with a quarter of the 256-sample filter.
     ggml_tensor * padded = ggml_pad_reflect_1d(ctx0, cur, 0, 64);
 
@@ -287,7 +287,7 @@ static ggml_tensor * whisper_vad_build_lstm_layer(ggml_context * ctx0,
     const whisper_vad_model & model = vctx.model;
     const int hdim = model.hparams.lstm_hidden_size;
 
-    // ThumbFree: made contiguous. ggml counts this [128, 1] transposed view as contiguous (a dimension of 1) and hands
+    // Lipi: made contiguous. ggml counts this [128, 1] transposed view as contiguous (a dimension of 1) and hands
     // llamafile_sgemm a row stride of 1, which its "ldb >= k" assertion stops in a build with asserts, like the app's.
     struct ggml_tensor * x_t = ggml_cont(ctx0, ggml_transpose(ctx0, cur));
 
@@ -342,7 +342,7 @@ static struct ggml_cgraph * whisper_vad_build_graph(whisper_vad_context & vctx) 
 
     ggml_cgraph * gf = ggml_new_graph(ctx0);
 
-    // ThumbFree: the window with its context in front, as official Silero feeds it.
+    // Lipi: the window with its context in front, as official Silero feeds it.
     struct ggml_tensor * frame = ggml_new_tensor_2d(ctx0, GGML_TYPE_F32, vctx.n_context + vctx.n_window, 1);
     ggml_set_name(frame, "frame");
     ggml_set_input(frame);
@@ -374,7 +374,7 @@ static struct ggml_cgraph * whisper_vad_build_graph(whisper_vad_context & vctx) 
 }
 
 static bool whisper_vad_init_context(whisper_vad_context * vctx) {
-    // ThumbFree: the CPU device only.
+    // Lipi: the CPU device only.
     ggml_backend_t backend_cpu = ggml_backend_init_by_type(GGML_BACKEND_DEVICE_TYPE_CPU, nullptr);
     if (backend_cpu == nullptr) {
         VAD_LOG_ERROR("%s: failed to initialize the CPU backend\n", __func__);
@@ -412,7 +412,7 @@ static bool whisper_vad_init_context(whisper_vad_context * vctx) {
         VAD_LOG_ERROR("%s: failed to allocate memory for the VAD state\n", __func__);
         return false;
     }
-    ggml_backend_buffer_clear(vctx->buffer, 0); // ThumbFree: a stream's first detect starts from a zero state too
+    ggml_backend_buffer_clear(vctx->buffer, 0); // Lipi: a stream's first detect starts from a zero state too
 
     {
         bool ok = whisper_sched_graph_init(vctx->sched, vctx->backends,
@@ -454,7 +454,7 @@ static void whisper_vad_free(whisper_vad_context * ctx) {
     }
 }
 
-// ThumbFree: reads the file directly (upstream took a whisper_model_loader); returns nullptr and frees on every failure.
+// Lipi: reads the file directly (upstream took a whisper_model_loader); returns nullptr and frees on every failure.
 static struct whisper_vad_context * whisper_vad_init_from_file(const char * path_model) {
     auto fin = std::ifstream(path_model, std::ios::binary);
     if (!fin) {
@@ -473,7 +473,7 @@ static struct whisper_vad_context * whisper_vad_init_from_file(const char * path
     }
 
     whisper_vad_context * vctx = new whisper_vad_context;
-    vctx->n_threads = 1; // ThumbFree: one thread; the per-frame graph is too small to share
+    vctx->n_threads = 1; // Lipi: one thread; the per-frame graph is too small to share
     vctx->path_model = path_model;
     auto fail = [&]() -> whisper_vad_context * {
         whisper_vad_free(vctx);
@@ -507,7 +507,7 @@ static struct whisper_vad_context * whisper_vad_init_from_file(const char * path
 
         read_safe(fin, vctx->n_window);
         read_safe(fin, vctx->n_context);
-        if (vctx->n_window != 512 || vctx->n_context != 64) { // ThumbFree: the only shape official 16 kHz Silero has
+        if (vctx->n_window != 512 || vctx->n_context != 64) { // Lipi: the only shape official 16 kHz Silero has
             VAD_LOG_ERROR("%s: unexpected window %d or context %d\n", __func__, vctx->n_window, vctx->n_context);
             return fail();
         }
@@ -541,7 +541,7 @@ static struct whisper_vad_context * whisper_vad_init_from_file(const char * path
     // 1 STFT tensor, 4*2 encoder tensors, 4 LSTM tensors, 2 final output tensors
     const size_t n_tensors = hparams.n_encoder_layers * 2 + 4 + 2 + 1;
 
-    // ThumbFree: one context and one buffer, of the CPU device's own buffer type.
+    // Lipi: one context and one buffer, of the CPU device's own buffer type.
     ggml_backend_dev_t cpu_dev = ggml_backend_dev_by_type(GGML_BACKEND_DEVICE_TYPE_CPU);
     if (cpu_dev == nullptr) {
         VAD_LOG_ERROR("%s: no CPU device is registered\n", __func__);
@@ -564,7 +564,7 @@ static struct whisper_vad_context * whisper_vad_init_from_file(const char * path
         return tensor;
     };
 
-    // create tensors (ThumbFree: the file's F16 tensors as F32, widened as they load)
+    // create tensors (Lipi: the file's F16 tensors as F32, widened as they load)
     {
         // SFTF precomputed basis matrix
         model.stft_forward_basis = create_tensor(VAD_TENSOR_STFT_BASIS,
@@ -678,7 +678,7 @@ static struct whisper_vad_context * whisper_vad_init_from_file(const char * path
                 VAD_LOG_ERROR("%s: invalid n_dims %d in model file (expected 0 <= n_dims <= 4)\n", __func__, n_dims);
                 return fail();
             }
-            if (length <= 0 || length > 256 || ttype < 0 || ttype >= GGML_TYPE_COUNT) { // ThumbFree: bounds
+            if (length <= 0 || length > 256 || ttype < 0 || ttype >= GGML_TYPE_COUNT) { // Lipi: bounds
                 VAD_LOG_ERROR("%s: invalid tensor record in model file\n", __func__);
                 return fail();
             }
@@ -712,7 +712,7 @@ static struct whisper_vad_context * whisper_vad_init_from_file(const char * path
                 return fail();
             }
 
-            // ThumbFree: F32 tensors take F32 or F16 data; F16 data is widened.
+            // Lipi: F32 tensors take F32 or F16 data; F16 data is widened.
             if (tensor->type != GGML_TYPE_F32 || (ttype != GGML_TYPE_F32 && ttype != GGML_TYPE_F16)) {
                 VAD_LOG_ERROR("%s: tensor '%s' has type %d in model file\n", __func__, name.data(), ttype);
                 return fail();
@@ -736,7 +736,7 @@ static struct whisper_vad_context * whisper_vad_init_from_file(const char * path
             model.n_loaded++;
         }
 
-        if (model.n_loaded != (int) model.tensors.size()) { // ThumbFree: an empty model is an error here
+        if (model.n_loaded != (int) model.tensors.size()) { // Lipi: an empty model is an error here
             VAD_LOG_ERROR("%s: ERROR not all tensors loaded from model file - expected %zu, got %d\n", __func__, model.tensors.size(), model.n_loaded);
             return fail();
         }
@@ -752,7 +752,7 @@ static struct whisper_vad_context * whisper_vad_init_from_file(const char * path
 
 static void whisper_vad_reset_state(whisper_vad_context * vctx) {
     ggml_backend_buffer_clear(vctx->buffer, 0);
-    std::fill(vctx->context.begin(), vctx->context.end(), 0.0f); // ThumbFree
+    std::fill(vctx->context.begin(), vctx->context.end(), 0.0f); // Lipi
 }
 
 static bool whisper_vad_detect_speech_no_reset(
@@ -766,7 +766,7 @@ static bool whisper_vad_detect_speech_no_reset(
 
     vctx->probs.resize(n_chunks);
 
-    // ThumbFree: the model input is the context followed by the window.
+    // Lipi: the model input is the context followed by the window.
     const int n_context = vctx->n_context;
     std::vector<float> window(n_context + vctx->n_window, 0.0f);
 
@@ -790,7 +790,7 @@ static bool whisper_vad_detect_speech_no_reset(
         const int idx_start = i * vctx->n_window;
         const int idx_end = std::min(idx_start + vctx->n_window, n_samples);
 
-        // ThumbFree: the last n_context samples the model saw, then this window, zero-padded when it is the partial last one.
+        // Lipi: the last n_context samples the model saw, then this window, zero-padded when it is the partial last one.
         std::copy(vctx->context.begin(), vctx->context.end(), window.begin());
         std::fill(window.begin() + n_context, window.end(), 0.0f);
         std::copy(samples + idx_start, samples + idx_end, window.begin() + n_context);
@@ -802,7 +802,7 @@ static bool whisper_vad_detect_speech_no_reset(
         // do not reset the scheduler - we will reuse the graph in the next chunk
         if (!ggml_graph_compute_helper(sched, gf, vctx->n_threads, false)) {
             VAD_LOG_ERROR("%s: failed to compute VAD graph\n", __func__);
-            ok = false; // ThumbFree: upstream stopped here and still reported success
+            ok = false; // Lipi: upstream stopped here and still reported success
             break;
         }
 

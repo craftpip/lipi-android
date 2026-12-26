@@ -3,10 +3,15 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <!-- The camera mouse, off unless picked in Settings: the back camera tells how the phone turns; no picture is kept or sent. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
     <!-- Only for downloading speech models (models.DownloadWorker); audio and text never leave the phone. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <!-- Android 17: reaching the owner's Handy server on the home network needs this. -->
+    <!-- Android 17: reaching the owner's Lipi server on the home network needs this. -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <!-- The bubble's buttons buzz through the vibrator: a view's haptic feedback is silent while touch feedback is off. -->
     <uses-permission android:name="android.permission.VIBRATE" />
@@ -23,7 +28,7 @@
         </intent>
     </queries>
     <application
-        android:name=".app.ThumbFreeApp"
+        android:name=".app.LipiApp"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:networkSecurityConfig="@xml/network_security_config"
@@ -63,6 +68,7 @@
         </service>
         <service android:name=".engine.EngineService" android:process=":engine" android:exported="false" />
         <service android:name=".audio.RecordingService" android:exported="false" android:foregroundServiceType="microphone" />
+        <service android:name=".a11y.CameraService" android:exported="false" android:foregroundServiceType="camera" />
         <!-- WorkManager's own service, widened to the type DownloadWorker's setForeground() needs on Android 14+. -->
         <service
             android:name="androidx.work.impl.foreground.SystemForegroundService"

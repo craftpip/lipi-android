@@ -38,7 +38,7 @@ jobs:
       - name: Upload unsigned APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: thumbfree-unsigned-apk
+          name: lipi-unsigned-apk
           path: android/app/build/outputs/apk/release/*-unsigned.apk
           if-no-files-found: error
 
@@ -47,15 +47,15 @@ jobs:
           cat >> "$GITHUB_STEP_SUMMARY" <<'EOF'
           ### Installing the unsigned APK
 
-          Android installs only signed APKs. Sign the APK from the `thumbfree-unsigned-apk` artifact with a key of your
+          Android installs only signed APKs. Sign the APK from the `lipi-unsigned-apk` artifact with a key of your
           own, for example the debug key that Android Studio creates, using `apksigner` from the Android SDK's
           `build-tools`:
 
           ```sh
-          apksigner sign --ks ~/.android/debug.keystore --ks-pass pass:android --out thumbfree.apk app-release-unsigned.apk
-          adb install thumbfree.apk
+          apksigner sign --ks ~/.android/debug.keystore --ks-pass pass:android --out lipi.apk app-release-unsigned.apk
+          adb install lipi.apk
           ```
 
-          A copy signed this way cannot update ThumbFree installed from Google Play, since Android accepts an update
+          A copy signed this way cannot update Lipi installed from Google Play, since Android accepts an update
           only when it is signed with the same key. Uninstall that copy first.
           EOF
