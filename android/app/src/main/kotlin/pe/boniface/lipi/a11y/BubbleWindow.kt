@@ -241,7 +241,10 @@ class BubbleWindow(
         }
     }
 
-    /** Hidden half behind the screen's edge: faint, and a drag that starts there is the bubble's, not the Back gesture. */
+    /** Whether it turns faint while [tucked]: the mini bubble does, the mega one keeps its look. */
+    var faint: Boolean by view::faint
+
+    /** Hidden half behind the screen's edge: [faint], and a drag that starts there is the bubble's, not the Back gesture. */
     var tucked: Boolean
         get() = view.tucked
         set(value) {

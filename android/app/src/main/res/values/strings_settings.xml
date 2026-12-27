@@ -41,7 +41,7 @@
     <string name="ui_bubble_snap">Snap to screen edge</string>
     <string name="ui_bubble_snap_note">After a drag, it moves to the nearer side.</string>
     <string name="ui_bubble_tuck">Hide behind the edge</string>
-    <string name="ui_bubble_tuck_note">Push the small bubble past the side of the screen and it hides there, half out and faint. Tap it to bring it back.</string>
+    <string name="ui_bubble_tuck_note">Push the bubble past the side of the screen and it stays there, half hidden. Tap the mini bubble to bring it back. The mega bubble keeps working there, buttons and all, until you drag it out.</string>
     <string name="ui_bubble_position_reset">Reset position</string>
 
     <string name="ui_settings_sounds">Sounds</string>
@@ -124,7 +124,7 @@
     <string name="ui_website">Website</string>
     <string name="ui_bubble_colors">Bubble theme</string>
     <string name="ui_bubble_volume_keys">Volume keys work the bubble</string>
-    <string name="ui_bubble_volume_keys_note">With the mega bubble (its buttons showing), volume up works as the bubble and volume down as Enter. Hold volume down to speak, and let go to type your words and press Enter. With the mini bubble, they change the volume as usual.</string>
+    <string name="ui_bubble_volume_keys_note">With the mega bubble (its buttons showing), volume up works as the bubble and volume down as Enter. While it listens, hold volume up to close it without typing. Hold volume down to speak, and let go to type your words and press Enter. With the mini bubble, they change the volume as usual.</string>
     <string name="ui_bubble_outline">Outline</string>
     <string name="ui_bubble_outline_note">A thin light edge round the bubble and its buttons, so they stand apart from what is behind them.</string>
     <string name="ui_mouse_title">Mouse</string>

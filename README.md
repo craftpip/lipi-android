@@ -10,7 +10,7 @@ Lipi for Linux and Mac, which is also the server, is at [craftpip/lipi](https://
 
 - **A bubble in every app.** Hold it and talk, or tap it to start and tap again to stop. Your words are typed where the cursor is.
 - **Buttons around it.** Double tap the bubble for Delete, Write (type what you said so far and keep listening), Enter (type it, send it and keep listening), and where your words go.
-- **Volume keys.** With the buttons showing, volume up works as the bubble and volume down as Enter. Hold volume down to talk and send in one go.
+- **Volume keys.** With the buttons showing, volume up works as the bubble and volume down as Enter. While it listens, hold volume up to close it without typing. Hold volume down to talk and send in one go.
 - **On the phone, or on your computer.** The phone has its own models and needs no internet. Connect it to your own Lipi server to use that computer's bigger models, with the phone as backup when the server can't be reached.
 - **Types on your computers too.** Talk to the phone and have the words appear on a computer connected to your server.
 - **More languages through the server.** The phone's models know English and 24 other European languages. For others, such as Hindi, pick a model on your server.

@@ -503,15 +503,16 @@ class SoundPlayerTest {
     }
 
     @Test
-    fun everySetAndKindHasItsOwnFile() {
+    fun everySetSoundsDifferentForWordsAndForEnter() {
         val names = SoundSet.entries.flatMap { set ->
             SoundKind.entries.map { kind -> context.resources.getResourceEntryName(soundRes(set, kind)) }
         }
 
         assertThat(names)
             .containsExactly(
-                "sound_marimba_start", "sound_marimba_stop", "sound_tick_start", "sound_tick_stop",
-                "sound_pop_start", "sound_pop_stop",
+                "sound_marimba_start", "sound_marimba_stop", "sound_marimba_insert", "sound_marimba_stop",
+                "sound_tick_start", "sound_tick_stop", "sound_tick_insert", "sound_tick_enter",
+                "sound_pop_start", "sound_pop_stop", "sound_pop_insert", "sound_pop_enter",
             )
             .inOrder()
     }

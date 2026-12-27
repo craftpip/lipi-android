@@ -80,14 +80,14 @@ class SoundSettingsTest {
         compose.runOnIdle { assertThat(calls).containsExactly(SoundCues(on = true), SoundCues(on = false)).inOrder() }
     }
 
-    // On: the volume at its recommended 50%, Handy chosen, and the button to hear them.
+    // On: the volume at its recommended 30%, Handy chosen, and the button to hear them.
     @Test
     fun onShowsVolumeSoundsAndPlay() {
         host(SoundCues(on = true))
 
         compose.onNodeWithText("Volume").assertIsDisplayed()
-        compose.onNodeWithText("50%").assertIsDisplayed()
-        compose.onNodeWithText("50% is recommended", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("30%").assertIsDisplayed()
+        compose.onNodeWithText("30% is recommended", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Handy").assertIsDisplayed().assertIsSelected()
         compose.onNodeWithText("Lipi").assertIsDisplayed().assertIsNotSelected()
         compose.onNodeWithText("Play the sounds").assertIsDisplayed()
@@ -120,7 +120,7 @@ class SoundSettingsTest {
     fun theVolumeMovesInTensBetween10And100() {
         host(SoundCues(on = true))
         val slider = compose.onNodeWithContentDescription("Volume")
-        slider.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "50 percent"))
+        slider.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "30 percent"))
 
         slider.performSemanticsAction(SemanticsActions.SetProgress) { it(73f) }
         slider.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "70 percent"))

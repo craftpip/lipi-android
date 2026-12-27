@@ -211,12 +211,12 @@ class SettingsTest {
         assertThat(Settings(prefs).bubbleSpot).isNull()
     }
 
-    // The start and stop sounds are off until the owner turns them on, then at half volume with the Handy set until
+    // The start and stop sounds are off until the owner turns them on, then at 30 percent with the Handy set until
     // they pick; a bare SoundCues() says the same, so anything built from the defaults starts with the sounds off.
     @Test
-    fun soundsAreOffAtHalfVolumeDropByDefault() {
-        assertThat(Settings(prefs).soundCues).isEqualTo(SoundCues(false, 50, SoundSet.HANDY))
-        assertThat(SoundCues()).isEqualTo(SoundCues(false, 50, SoundSet.HANDY))
+    fun soundsAreOffAtThirtyPercentByDefault() {
+        assertThat(Settings(prefs).soundCues).isEqualTo(SoundCues(false, 30, SoundSet.HANDY))
+        assertThat(SoundCues()).isEqualTo(SoundCues(false, 30, SoundSet.HANDY))
     }
 
     // A pick is kept, each part under its own key: those names stay the same across releases.
@@ -261,7 +261,7 @@ class SettingsTest {
 
         Settings(prefs).soundCues = picked
         prefs.edit().putString("sounds_volume", "x").commit()
-        assertThat(Settings(prefs).soundCues).isEqualTo(picked.copy(volume = 50))
+        assertThat(Settings(prefs).soundCues).isEqualTo(picked.copy(volume = 30))
 
         Settings(prefs).soundCues = picked
         prefs.edit().putInt("sounds_on", 1).commit()

@@ -117,4 +117,70 @@ class BubbleControlsTest {
         idle(1_000)
         assertThat(enters).isEmpty()
     }
+
+    // Half behind the screen's edge the capsules go along with the circle, and every glyph moves whole into the half that
+    // still shows; the picture is written when tuck.out names a place for it.
+    @Test
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    @org.robolectric.annotation.Config(qualifiers = "xhdpi")
+    fun behindTheEdgeTheGlyphsMoveSmallerIntoTheHalfThatShows() {
+        controls.hide()
+        idle(1_000)
+        val dp = activity.resources.displayMetrics.density
+        val bubble = BubbleView(activity, onChip = {}).apply { targetIcon = pe.boniface.lipi.R.drawable.ic_bubble_pen }
+        bubble.measure(0, 0)
+        val size = bubble.sizePx
+        for (right in listOf(false, true)) {
+            root.removeAllViews()
+            val edge = if (right) 1080 else 0
+            val circle = Rect(edge - size / 2, 900, edge + size / 2, 900 + size)
+            val shown = ArrayList<Pair<View, WindowManager.LayoutParams>>()
+            val windows = object : WindowManager by windowManager {
+                override fun getCurrentWindowMetrics() = windowManager.currentWindowMetrics // a default method: not delegated
+                override fun addView(view: View, params: ViewGroup.LayoutParams) {
+                    view.layoutParams = params
+                    shown += view to params as WindowManager.LayoutParams
+                }
+                override fun updateViewLayout(view: View, params: ViewGroup.LayoutParams) = Unit
+            }
+            BubbleControls(activity, windows).show(
+                circle, bubble.discPx, 1f,
+                listOf("a", "b").map { BubbleControls.Target(it, it, pe.boniface.lipi.R.drawable.ic_ctl_enter, true) }, "a", withWrite = true,
+                onTarget = {}, onBackspace = {}, onWrite = {}, onEnter = {}, touchpad = false,
+            )
+            val from = if (right) 1080 - size else 0
+            val picture = android.graphics.Bitmap.createBitmap(size, 900 + 5 * size, android.graphics.Bitmap.Config.ARGB_8888)
+            val canvas = android.graphics.Canvas(picture).apply { drawColor(android.graphics.Color.LTGRAY) }
+            for ((capsule, at) in shown) {
+                capsule.layout(0, 0, capsule.measuredWidth, capsule.measuredHeight)
+                canvas.save()
+                canvas.translate((at.x - from).toFloat(), at.y.toFloat())
+                capsule.draw(canvas)
+                canvas.restore()
+                val group = capsule as ViewGroup
+                for (i in 0 until group.childCount) {
+                    val button = group.getChildAt(i) as ViewGroup
+                    val glyph = button.getChildAt(0) as android.widget.ImageView
+                    val left = at.x + button.left + glyph.left + glyph.translationX + glyph.paddingLeft
+                    val end = left + glyph.width - glyph.paddingLeft - glyph.paddingRight
+                    assertThat(glyph.scaleX).isLessThan(0.8f)
+                    assertThat(left).isAtLeast(0f)
+                    assertThat(end).isAtMost(1080f)
+                }
+            }
+            assertThat(shown).hasSize(2)
+            System.getProperty("tuck.out")?.let { out ->
+                bubble.mirrored = right
+                bubble.faint = false
+                bubble.tucked = true
+                idle(500)
+                bubble.render(pe.boniface.lipi.core.session.BubbleUi.Recording(0.5f, locked = true, elapsedMs = 0))
+                bubble.measure(0, 0)
+                bubble.layout(0, 0, bubble.measuredWidth, bubble.measuredHeight)
+                canvas.translate((circle.left - from).toFloat(), circle.top.toFloat())
+                bubble.draw(canvas)
+                java.io.File("$out-mega-$right-$dp.png").outputStream().use { picture.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+            }
+        }
+    }
 }

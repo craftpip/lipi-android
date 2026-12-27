@@ -10,6 +10,7 @@ import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.WindowManager.LayoutParams
 import android.view.animation.DecelerateInterpolator
@@ -18,6 +19,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.view.children
 import pe.boniface.lipi.R
 
 /**
@@ -222,9 +224,9 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
         }
         if (changed) {
             face.alpha = 0f
-            face.scaleX = 0.6f
-            face.scaleY = 0.6f
-            face.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(180).setInterpolator(OvershootInterpolator(2f)).start()
+            face.scaleX = 0.6f * glyphScale
+            face.scaleY = 0.6f * glyphScale
+            face.animate().alpha(1f).scaleX(glyphScale).scaleY(glyphScale).setDuration(180).setInterpolator(OvershootInterpolator(2f)).start()
             flashLabel(if (target.online) target.label else context.getString(R.string.bubble_target_unavailable, target.label), target.online)
         }
     }
@@ -374,14 +376,31 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
         }
     }
 
-    /** Centres [capsule] on the circle's vertical line, just above or below it, kept on screen. */
+    /**
+     * Centres [capsule] on the circle's vertical line, just above or below it, kept on screen. A circle past the
+     * screen's side takes it along, and its glyphs slide into the part that shows, smaller, with room round them there.
+     */
     private fun place(capsule: View, bubble: Rect, above: Boolean, opacity: Float) {
         capsule.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
         val w = capsule.measuredWidth
         val h = capsule.measuredHeight
         val screenW = windowManager.currentWindowMetrics.bounds.width()
         val sh = px(SHADOW)
-        val x = (bubble.centerX() - w / 2).coerceIn(px(4f) - sh, screenW - w - px(4f) + sh)
+        val pastLeft = maxOf(0, -bubble.left)
+        val pastRight = maxOf(0, bubble.right - screenW)
+        val x = (bubble.centerX() - w / 2).coerceIn(px(4f) - sh - pastLeft, screenW - w - px(4f) + sh + pastRight)
+        // Half the circle away: a quarter of a button, the middle of the half that shows.
+        val past = (pastLeft - pastRight).toFloat().div(maxOf(bubble.width() / 2, 1)).coerceIn(-1f, 1f)
+        val slide = past * cell / 4
+        glyphScale = 1f - (1f - TUCKED_GLYPH) * kotlin.math.abs(past)
+        for (button in (capsule as ViewGroup).children) for (glyph in (button as ViewGroup).children) {
+            if (glyph.translationX == slide) continue // its size too: the switch's own pop goes on undisturbed
+            glyph.translationX = slide
+            glyph.scaleX = glyphScale
+            glyph.scaleY = glyphScale
+        }
+        // A drag that starts on it there is the bubble's, not the Back gesture.
+        capsule.systemGestureExclusionRects = if (slide == 0f) emptyList() else listOf(Rect(0, 0, w, h))
         val y = if (above) bubble.top - px(GAP) - h + sh else bubble.bottom + px(GAP) - sh
         val p = capsule.layoutParams as? LayoutParams ?: return
         capsule.pivotX = (bubble.centerX() - x).toFloat()
@@ -394,6 +413,8 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
         p.y = y
         runCatching { windowManager.updateViewLayout(capsule, p) }
     }
+
+    private var glyphScale = 1f // the glyphs' size now: smaller behind the screen's edge
 
     private var fade: android.animation.ValueAnimator? = null
     private var fadingTo = -1f
@@ -455,6 +476,7 @@ class BubbleControls(private val context: Context, private val windowManager: Wi
         private const val PAD = 0f // no ring round the buttons: each one is a full circle, edge to edge in its capsule
         private const val SHADOW = 10f // room for the capsule's shadow
         private const val ICON = 22f // every control's glyph, the device's 2 dp less as its glyphs fill their box
+        private const val TUCKED_GLYPH = 0.72f // a glyph's size half behind the screen's edge, to its usual one
         private const val GAP = 4f // between the bubble and each capsule
         // Set apart from the bubble: the theme's dark ink, the bubble's lime for the glyphs, a green under the finger.
         // From the theme (Palette.current): the buttons' shade of the disc for the capsule, the mark for the glyphs.

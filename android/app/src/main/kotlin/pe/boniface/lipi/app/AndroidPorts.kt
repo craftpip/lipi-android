@@ -45,6 +45,7 @@ import pe.boniface.lipi.core.audio.Chunk
 import pe.boniface.lipi.core.audio.WavChunks
 import pe.boniface.lipi.core.audio.WavWriter
 import pe.boniface.lipi.core.models.ModelFile
+import pe.boniface.lipi.a11y.Buzz
 import pe.boniface.lipi.core.session.BubblePlacement
 import pe.boniface.lipi.core.session.BubbleUi
 import pe.boniface.lipi.core.session.ChipAction
@@ -129,16 +130,16 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
     private val inserter = Inserter(object : EditorPort by editorPort {
         override fun commit(pin: Pin, text: String): Boolean {
             writes++ // before the call: a write that throws may still have reached the field
-            return editorPort.commit(pin, text).also { if (it) sentSound() }
+            return editorPort.commit(pin, text).also { if (it) sentSound(SoundKind.INSERT) }
         }
 
         override fun paste(): Boolean {
             writes++
-            return editorPort.paste().also { if (it) sentSound() }
+            return editorPort.paste().also { if (it) sentSound(SoundKind.INSERT) }
         }
 
         override fun setTextAtCursor(text: String): Boolean =
-            editorPort.setTextAtCursor(text).also { if (it) sentSound() }
+            editorPort.setTextAtCursor(text).also { if (it) sentSound(SoundKind.INSERT) }
     }, Dispatchers.IO.limitedParallelism(1))
     private val focus = FocusTracker()
     // A take holds focus until TailDone, so a loss in the stop tail counts too.
@@ -403,8 +404,8 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         main.post(block)
     }
 
-    /** The stop sound, as words or an Enter are sent. Any thread. */
-    private fun sentSound() = post { AppGraph.sounds.play(SoundKind.STOP) }
+    /** The end sound, or its click for words or for Enter, as they are sent. Any thread. */
+    private fun sentSound(kind: SoundKind) = post { AppGraph.sounds.play(kind) }
 
     private fun wavOf(id: String) = File(filesDir, if (id in trialTakes) "$TRIAL_DIR/$id.wav" else "recordings/$id.wav")
 
@@ -752,7 +753,7 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
      * password field, instead of nowhere.
      */
     private fun pressEnterAfter(pin: Pin?) {
-        if (sendEnter(pin)) sentSound()
+        if (sendEnter(pin)) sentSound(SoundKind.ENTER)
     }
 
     private fun sendEnter(pin: Pin?): Boolean {
@@ -798,7 +799,8 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
     /** Types a take on one of the owner's computers through the hub, and says so on screen either way. */
     private suspend fun typeOn(computer: String, text: String, enter: Boolean): InsertResult {
         val failure = Hub.type(computer, text, enter)
-        if (failure == null) sentSound() // once: the computer types the words and presses Enter in one go
+        // The computer types the words and presses Enter in one go: both clicks together.
+        if (failure == null) sentSound(if (enter) SoundKind.STOP else SoundKind.INSERT)
         val message = when (failure) {
             null -> app.getString(pe.boniface.lipi.R.string.lipi_typed_on, computer)
             Hub.Failure.UNREACHABLE -> app.getString(pe.boniface.lipi.R.string.lipi_type_unreachable, computer)
@@ -813,7 +815,7 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
 
     /** Presses only Enter on one of the owner's computers. */
     private suspend fun enterOn(computer: String) {
-        if (Hub.type(computer, "", enter = true) == null) sentSound()
+        if (Hub.type(computer, "", enter = true) == null) sentSound(SoundKind.ENTER)
     }
 
     /** [message] for [ms] in the bubble's look, or as a toast when the service can't show it. */
@@ -936,12 +938,29 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
     }
 
     private var volumeUpAt: Long? = null      // volume up is down and is the bubble's; when it went down
+    private var closesByHold = false          // this press of volume up came while a take listened until the next tap
+    private var closing = false               // volume up went down while a take listened until the next tap: held, it closes it
+    private val closeHeld = Runnable {
+        closing = false
+        val state = controller.state
+        Log.i("Lipi", "button: bubble held to close, state=${state::class.simpleName}")
+        // Between an Enter and the next take the words are on their way: they go out, only listening doesn't go on.
+        if (state is State.Recording || state is State.Arming) controller.onChip(ChipAction.CANCEL)
+        else if (goingOn) {
+            Session.sessionId(state)?.let { wentOn += it }
+            goingOn = false
+            updateButtons()
+        }
+        Buzz.click(app)
+    }
     private var volumeDownTaken = false       // volume down is down and is the Enter button's
     private var volumeDownAt = 0L
 
     /**
      * While the bubble's buttons show (never as the small bubble alone), volume up works as the bubble, a tap or a hold,
-     * and volume down as the Enter button; held, it records, and sends the words when it comes up. Not while a call
+     * and volume down as the Enter button. While a take listens until the next tap, a tap on volume up ends it and types
+     * its words, and a hold closes it as the X does, so that listening can end after an Enter with nothing more said.
+     * Volume down, held, it records, and sends the words when it comes up. Not while a call
      * rings or runs, where they silence the ring and set the call's volume. A key taken as it goes down is taken until it comes up, whatever changed in between.
      */
     override fun onVolumeKey(up: Boolean, pressed: Boolean, atMs: Long): Boolean {
@@ -950,13 +969,29 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
             if (since != null) {
                 if (!pressed) {
                     volumeUpAt = null
-                    onTouchOutput(TouchOutput.Release(atMs - since))
+                    if (!closesByHold) onTouchOutput(TouchOutput.Release(atMs - since))
+                    else if (closing) { // let go before it was a hold: the tap that ends the take
+                        closing = false
+                        main.removeCallbacks(closeHeld)
+                        if (controller.state is State.Recording || controller.state is State.Arming) {
+                            onTouchOutput(TouchOutput.Press)
+                            onTouchOutput(TouchOutput.Release(atMs - since))
+                        }
+                    }
                 }
                 return true
             }
             if (!pressed || !takesVolumeKeys()) return false
             if (touching || pendingTap != null) return true // a finger is on the bubble already
             volumeUpAt = atMs
+            val state = controller.state
+            closesByHold = (state as? State.Recording)?.mode == Mode.LOCKED || (state as? State.Arming)?.lockOnReady == true ||
+                goingOn && (state is State.Stopping || state is State.Transcribing)
+            if (closesByHold) {
+                closing = true
+                main.postDelayed(closeHeld, CLOSE_HOLD_MS)
+                return true
+            }
             downPin = editorPort.cachedPin()
             downAtMs = atMs
             onTouchOutput(TouchOutput.Press)
@@ -1073,7 +1108,7 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
     /** A try's words go to its screen, never into a field; the take then ends as a typed one does. */
     private fun showTrialWords(id: String, text: String) {
         trial?.words(text)
-        sentSound()
+        sentSound(SoundKind.INSERT)
         post { controller.onEvent(Event.InsertDone(id, Outcome.INSERTED, null)) }
     }
 
@@ -1618,6 +1653,7 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         // Which computers are online, for the switch: at most every 10 s, and the controls redrawn after.
         if (ServerMode.isSet()) scope.launch { Hub.refresh(); updateButtons() }
         lastHideWhy = null
+        bubble.faint = !active
         bubble.tucked = tuckedNow
         val spot = spot() ?: run { Log.i(TAG, "bubble_hidden why=no_spot"); return }
         if (spot == shownAt && bubble.shown && bubble.attached) return // a window the system dropped is added again
@@ -1639,12 +1675,10 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
      * just enough to keep off the line the text cursor is on.
      */
     private fun spot(): Pair<Int, Int>? {
-        val (x, y) = baseSpot() ?: return null
-        if (tuckedNow) {
-            val pinned = AppGraph.settings.bubbleSpot
-            val metrics = windowManager?.currentWindowMetrics
-            if (pinned != null && metrics != null) return BubblePlacement.tuckedX(pinned, area(metrics), bubblePx) to y
-        }
+        val (out, y) = baseSpot() ?: return null
+        val pinned = AppGraph.settings.bubbleSpot
+        val x = windowManager?.currentWindowMetrics?.takeIf { pinned != null && tuckedNow }
+            ?.let { BubblePlacement.tuckedX(pinned!!, area(it), bubblePx) } ?: out
         // Active, Write and Enter sit under the bubble: it rises only as far as it must to keep them above the keyboard
         // and the screen's bottom. The saved spot stays as it is.
         val reserve = if (active) controls?.belowPx ?: 0 else 0
@@ -1656,15 +1690,18 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
         return x to minOf(y, floor - reserve - bubblePx).coerceAtLeast(area.top + over)
     }
 
-    /** The small bubble can hide behind the edge: not with its buttons out, and not while a take needs it. */
-    private val canTuck get() = AppGraph.settings.bubbleTuck && !active && !controller.busy
+    /** The bubble can hide behind the edge: the mega one always, the mini one not while a take needs it. */
+    private val canTuck get() = AppGraph.settings.bubbleTuck && (active || !controller.busy)
 
-    /** It hides there now: half off the screen and faint, until a tap, a hold, a drag or a take brings it out. */
+    /**
+     * It hides there now, half off the screen. The mini bubble is faint, and a tap, a hold, a drag or a take brings it
+     * out. The mega bubble looks and works as ever, its buttons half off with it, and only a drag brings it out.
+     */
     private val tuckedNow get() = AppGraph.settings.bubbleTucked && canTuck && AppGraph.settings.bubbleSpot != null
 
-    /** The bubble slides out from behind the edge. */
+    /** The mini bubble slides out from behind the edge. */
     private fun comeOut() {
-        if (!AppGraph.settings.bubbleTucked) return
+        if (!AppGraph.settings.bubbleTucked || active) return
         AppGraph.settings.bubbleTucked = false
         glideToSpot()
     }
@@ -1808,7 +1845,7 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
                     // A quick tap: held back a moment, so a second tap can make it a double tap.
                     heldDown = null
                     pendingTap = down to event.eventTime
-                    woke = tuckedNow
+                    woke = tuckedNow && !active
                     if (woke) comeOut()
                     main.postDelayed(replayTap, DOUBLE_TAP_MS)
                     place()
@@ -1852,7 +1889,7 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
     /** A double tap: shows or hides the buttons around the bubble. */
     private fun toggleActive() {
         active = !active
-        AppGraph.settings.bubbleTucked = false
+        if (active) AppGraph.settings.bubbleTucked = false // back to mini, a tucked one stays where it is
         bubble?.haptic(android.view.HapticFeedbackConstants.CONFIRM)
         if (!active) {
             // The buttons go into the bubble where they are first; only then does it settle into its spot, so the two
@@ -1867,6 +1904,7 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
 
     /** The bubble glides to where it belongs now, its buttons with it. */
     private fun glideToSpot() {
+        bubble?.faint = !active
         bubble?.tucked = tuckedNow
         val to = if (bubble?.shown == true) spot() else null
         if (to != null) {
@@ -1875,6 +1913,7 @@ class AndroidPorts(private val app: Application, private val editorPort: EditorP
                 updateButtons()
                 if (previewUi != PreviewUi.Hidden) showPreview()
             }
+            updateButtons() // also with no way to go, or animations off: then it takes no step
         }
         place()
     }
@@ -2018,6 +2057,9 @@ private const val DOUBLE_TAP_MS = 250L
 
 /** Enter held for less than this is a tap, not words. */
 private const val ENTER_TAP_MS = 300L
+
+/** Volume up held this long while a take listens closes it; shorter ends it and types the words. */
+private const val CLOSE_HOLD_MS = 500L
 
 /** Between a take's text and its Enter: a web terminal (xterm.js) takes the text up a moment late, and an Enter right behind it empties the field first. */
 private const val ENTER_GAP_MS = 80L

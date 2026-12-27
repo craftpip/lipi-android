@@ -225,7 +225,15 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
     private var messages: FrameLayout? = null
     private var onMessage: ((Boolean) -> Unit)? = null
 
-    /** Hidden half behind the screen's edge: faint until it comes out. */
+    /** Whether [tucked] also makes it faint. */
+    var faint = true
+        set(value) {
+            if (field == value) return
+            field = value
+            invalidate()
+        }
+
+    /** Hidden half behind the screen's edge, [faint] until it comes out. */
     var tucked = false
         set(value) {
             if (field == value) return
@@ -247,9 +255,12 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
         }
     private var tuck = 0f // how far tucked it looks, 0 to 1
 
+    /** How far a mark in the circle's middle slides while tucked, into the half still on screen. */
+    private val slide get() = radius * 0.46f * tuck * (if (mirrored) -1 else 1) // the middle of the screen is that way
+
     /** The pencil in the circle's middle; tucked, a little smaller and slid whole into the half still on screen. */
     private fun placePen(pen: android.graphics.drawable.Drawable) {
-        val x = center + radius * 0.46f * tuck * (if (mirrored) -1 else 1) // the middle of the screen is that way
+        val x = center + slide
         val half = radius * 0.5f * (1f - 0.2f * tuck)
         pen.setBounds((x - half).roundToInt(), (center - half).roundToInt(), (x + half).roundToInt(), (center + half).roundToInt())
     }
@@ -587,7 +598,7 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
         val work = if (working) ENTER.getInterpolation(workIn) else 1 - STANDARD.getInterpolation(workIn)
         // The idle bubble is see-through, at the style's opacity (80% unless the owner changed it). It turns solid as
         // the red ring or the turning one comes, and see-through again as it goes.
-        val opacity = style.opacity + (minOf(style.opacity, TUCKED_OPACITY) - style.opacity) * tuck
+        val opacity = style.opacity + (minOf(style.opacity, TUCKED_OPACITY) - style.opacity) * (if (faint) tuck else 0f)
         val idleAlpha = (opacity * 255 / 100).roundToInt()
         val alpha = (idleAlpha + (255 - idleAlpha) * maxOf(listening, work)).toInt()
         val saved = if (alpha < 255) canvas.saveLayerAlpha(0f, 0f, width.toFloat(), height.toFloat(), alpha) else canvas.save()
@@ -710,7 +721,7 @@ class BubbleView(context: Context, private val onChip: (ChipAction) -> Unit) : F
 
     private fun drawStop(alpha: Float, canvas: Canvas) {
         val half = radius * 0.3f
-        stopBox.set(center - half, center - half, center + half, center + half)
+        stopBox.set(center + slide - half, center - half, center + slide + half, center + half)
         stopPaint.color = colors.mark
         stopPaint.alpha = (255 * alpha.coerceIn(0f, 1f)).toInt()
         canvas.drawRoundRect(stopBox, half * 0.3f, half * 0.3f, stopPaint)

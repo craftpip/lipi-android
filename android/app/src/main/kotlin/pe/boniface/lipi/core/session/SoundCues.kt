@@ -19,6 +19,6 @@ data class SoundCues(val on: Boolean = false, val volume: Int = DEFAULT_VOLUME, 
         const val MAX_VOLUME = 100
 
         /** The volume until the owner picks one, and the one the screen calls recommended. */
-        const val DEFAULT_VOLUME = 50
+        const val DEFAULT_VOLUME = 30
     }
 }

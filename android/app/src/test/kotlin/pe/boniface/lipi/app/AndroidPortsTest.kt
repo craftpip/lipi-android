@@ -1078,8 +1078,87 @@ class AndroidPortsTest {
         assertThat(controller.state).isNotEqualTo(State.Idle) // and a tap starts the take
     }
 
+    // The mega bubble hides there with its buttons, and works there as ever: a take by the volume key or by a tap leaves
+    // it where it is. Only a drag brings it out.
+    @Test
+    fun theMegaBubbleHidesBehindTheEdgeUntilADrag() {
+        AppGraph.settings.bubbleActive = true
+        AppGraph.settings.bubbleSnap = false
+        val fake = FakePorts()
+        AppGraph.controller = DictationController(fake, { 0L })
+        val service = serviceWithKeyboard(imeTop = 300)
+        ports.onFieldChanged(textField)
+        val looper = shadowOf(Looper.getMainLooper())
+        val windows = Shadow.extract<ShadowWindowManagerImpl>(service.getSystemService(WindowManager::class.java))
+        val view = windows.views.first { it is BubbleView } as BubbleView
+        fun enterShows() = windows.views.any {
+            val found = ArrayList<android.view.View>()
+            it.findViewsWithText(found, "Enter", android.view.View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION)
+            found.isNotEmpty() && it.visibility == android.view.View.VISIBLE
+        }
+        fun settle() = looper.idleFor(Duration.ofSeconds(1))
+        val hiddenAt = -service.bubble!!.sizePx / 2
+        fun left() = service.bubble!!.circle()!![0]
+        fun staysTucked() {
+            assertThat(left()).isEqualTo(hiddenAt)
+            assertThat(view.tucked).isTrue()
+            assertThat(enterShows()).isTrue()
+        }
+        AppGraph.settings.bubbleSpot = BubblePlacement.Spot(0f, 0.5f)
+        ports.bubbleSettingsChanged()
+        settle()
+        assertThat(left()).isEqualTo(0)
+
+        var at = 0L
+        fun finger(action: Int, dx: Int = 0) {
+            at += 40
+            val (x, y) = 0 to circleAt(service).second
+            view.dispatchTouchEvent(MotionEvent.obtain(at, at, action, x + 24f + dx, y + 24f, 0))
+        }
+        fun drag(dx: Int) {
+            finger(MotionEvent.ACTION_DOWN)
+            finger(MotionEvent.ACTION_MOVE, dx)
+            finger(MotionEvent.ACTION_UP, dx)
+            settle()
+        }
+        drag(-40)
+        staysTucked()
+        assertThat(view.faint).isFalse()
+        assertThat(fake.calls.none { it.startsWith("startCapture") }).isTrue()
+
+        assertThat(ports.onVolumeKey(up = true, pressed = true, atMs = 5_000)).isTrue()
+        ports.onVolumeKey(up = true, pressed = false, atMs = 5_100)
+        assertThat(AppGraph.controller.busy).isTrue()
+        ports.render(BubbleUi.Arming)
+        settle()
+        staysTucked()
+        ports.render(BubbleUi.Recording(0.5f, locked = true, elapsedMs = 1_000))
+        settle()
+        staysTucked()
+        AppGraph.controller.onChip(ChipAction.CANCEL)
+        ports.render(BubbleUi.Idle)
+        settle()
+        staysTucked()
+
+        finger(MotionEvent.ACTION_DOWN) // a tap is a tap: it listens, where it is
+        finger(MotionEvent.ACTION_UP)
+        settle()
+        assertThat(AppGraph.controller.busy).isTrue()
+        staysTucked()
+        AppGraph.controller.onChip(ChipAction.CANCEL)
+        ports.render(BubbleUi.Idle)
+        settle()
+
+        drag(200)
+        assertThat(AppGraph.settings.bubbleTucked).isFalse()
+        assertThat(view.tucked).isFalse()
+        assertThat(left()).isGreaterThan(0)
+        assertThat(enterShows()).isTrue()
+        AppGraph.settings.bubbleSpot = null
+    }
+
     // The small bubble pushed past the right edge hides half behind it. A tap brings it out and starts no take; the next
-    // drag past the edge hides it again, and with the option off, or the buttons out, it only goes to the edge.
+    // drag past the edge hides it again, and with the option off it only goes to the edge.
     @Test
     fun theSmallBubbleHidesBehindTheEdgeUntilATap() {
         AppGraph.settings.bubbleActive = false
@@ -1120,10 +1199,6 @@ class AndroidPortsTest {
         looper.idleFor(Duration.ofSeconds(1))
         assertThat(left()).isEqualTo(width - size)
         AppGraph.settings.bubbleTuck = true
-        AppGraph.settings.bubbleActive = true
-        ports.bubbleSettingsChanged()
-        looper.idleFor(Duration.ofSeconds(1))
-        assertThat(view.tucked).isFalse()
 
         // Pushed there by a finger: on the left, where Robolectric puts a window by its x.
         AppGraph.settings.bubbleActive = false
@@ -1430,6 +1505,57 @@ class AndroidPortsTest {
         AppGraph.settings.bubbleVolumeKeys = false // turned off meanwhile: the key that is down still ends its hold
         assertThat(ports.onVolumeKey(up = true, pressed = false, atMs = 12_000)).isTrue()
         assertThat(controller.state).isInstanceOf(State.Stopping::class.java)
+    }
+
+    // While a take listens until the next tap, volume up held closes it with nothing typed; a tap still ends it with
+    // its words. Closed just after an Enter, the words before it still go out.
+    @Test
+    fun volumeUpHeldClosesATakeThatListens() {
+        queueOver(FakeEngine())
+        val controller = DictationController(FakePorts(), { 0L })
+        AppGraph.controller = controller
+        serviceWithKeyboard(imeTop = 300)
+        AppGraph.settings.bubbleActive = true
+        ports.onFieldChanged(textField)
+        fun idle(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(ms, java.util.concurrent.TimeUnit.MILLISECONDS)
+        fun listen(id: String, at: Long) {
+            ports.onVolumeKey(up = true, pressed = true, atMs = at)
+            controller.onEvent(Event.FirstBuffer(id))
+            ports.onVolumeKey(up = true, pressed = false, atMs = at + 100)
+            assertThat(controller.state).isEqualTo(State.Recording(id, Mode.LOCKED))
+        }
+
+        listen("s1", at = 1_000)
+        ports.onVolumeKey(up = true, pressed = true, atMs = 3_000)
+        idle(300)
+        assertThat(controller.state).isEqualTo(State.Recording("s1", Mode.LOCKED)) // it may still be a tap
+        idle(300)
+        assertThat(controller.state).isEqualTo(State.Idle) // while it is still held
+        ports.onVolumeKey(up = true, pressed = false, atMs = 4_000)
+        assertThat(controller.state).isEqualTo(State.Idle) // letting go starts nothing
+
+        listen("s2", at = 6_000)
+        ports.onVolumeKey(up = true, pressed = true, atMs = 8_000)
+        idle(100)
+        ports.onVolumeKey(up = true, pressed = false, atMs = 8_100)
+        assertThat(controller.state).isInstanceOf(State.Stopping::class.java)
+        idle(1_000)
+        assertThat(controller.state).isInstanceOf(State.Stopping::class.java) // the hold's timer is gone
+        controller.onChip(ChipAction.CANCEL)
+
+        listen("s4", at = 10_000) // the tap that ended s2 took a number
+        ports.onVolumeKey(up = false, pressed = true, atMs = 12_000) // Enter
+        ports.onVolumeKey(up = false, pressed = false, atMs = 12_100)
+        assertThat(controller.state).isInstanceOf(State.Stopping::class.java)
+        ports.onVolumeKey(up = true, pressed = true, atMs = 12_200)
+        idle(600)
+        ports.onVolumeKey(up = true, pressed = false, atMs = 12_900)
+        assertThat(controller.state).isInstanceOf(State.Stopping::class.java) // its words are not thrown away
+        controller.onEvent(Event.TailDone("s4", hasSpeech = true, samples = 32_000))
+        assertThat(controller.canStart).isTrue()
+        ports.finishTranscription("s4")
+        idle(1_000)
+        assertThat(controller.state).isNotInstanceOf(State.Arming::class.java) // and listening doesn't go on
     }
 
     // Volume down held records as a hold on the bubble does. Let go, the words are typed, then Enter, and listening ends. A

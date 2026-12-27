@@ -123,7 +123,7 @@ class Settings(private val prefs: SharedPreferences) {
         get() = prefs.getBoolean("dictionary_hint_done", false)
         set(value) = prefs.edit().putBoolean("dictionary_hint_done", value).apply()
 
-    /** Key "bubble_tuck": the small bubble, pushed past a side edge, hides half behind it until it is tapped. */
+    /** Key "bubble_tuck": the bubble, pushed past a side edge, hides half behind it until it is tapped. */
     var bubbleTuck: Boolean
         get() = prefs.getBoolean("bubble_tuck", true)
         set(value) = prefs.edit().putBoolean("bubble_tuck", value).apply()
@@ -139,7 +139,7 @@ class Settings(private val prefs: SharedPreferences) {
         set(value) = prefs.edit().putBoolean("bubble_snap", value).apply()
 
     /**
-     * Keys "sounds_on" (off until the owner turns it on), "sounds_volume" (percent, 50 until picked) and "sounds_set"
+     * Keys "sounds_on" (off until the owner turns it on), "sounds_volume" (percent, 30 until picked) and "sounds_set"
      * (a SoundSet name, Handy until picked). A volume outside 10 to 100 reads as the nearest bound, so a stored 0 never
      * leaves the sounds on but silent; a set this build doesn't know (Drop or Marimba from an earlier build, or one a
      * later build adds) reads as Handy; a value of another type, under any of the three keys, reads as that key's

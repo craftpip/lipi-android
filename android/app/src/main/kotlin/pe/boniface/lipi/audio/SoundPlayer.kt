@@ -75,7 +75,7 @@ class SoundPlayer(private val context: Context, private val cues: () -> SoundCue
     }
 
     /**
-     * Loads both files of the set in [cues] when they are on, and nothing when off: at start-up, and when Settings
+     * Loads the files of the set in [cues] when they are on, and nothing when off: at start-up, and when Settings
      * turns the sounds on or picks a set, so a take never waits for a decode. A file loading or loaded is left alone.
      */
     fun prepare(cues: SoundCues) = quietly {
@@ -211,14 +211,19 @@ class SoundPlayer(private val context: Context, private val cues: () -> SoundCue
 internal fun soundRes(set: SoundSet, kind: SoundKind): Int = when (set) {
     SoundSet.HANDY -> when (kind) {
         SoundKind.START -> R.raw.sound_marimba_start
-        SoundKind.STOP -> R.raw.sound_marimba_stop
+        SoundKind.STOP, SoundKind.ENTER -> R.raw.sound_marimba_stop // one note, not two clicks
+        SoundKind.INSERT -> R.raw.sound_marimba_insert // the same note, higher
     }
     SoundSet.TICK -> when (kind) {
         SoundKind.START -> R.raw.sound_tick_start
         SoundKind.STOP -> R.raw.sound_tick_stop
+        SoundKind.INSERT -> R.raw.sound_tick_insert // cut from the stop sound by tools/split-stop-sound.py, as Pop's
+        SoundKind.ENTER -> R.raw.sound_tick_enter
     }
     SoundSet.POP -> when (kind) {
         SoundKind.START -> R.raw.sound_pop_start
         SoundKind.STOP -> R.raw.sound_pop_stop
+        SoundKind.INSERT -> R.raw.sound_pop_insert
+        SoundKind.ENTER -> R.raw.sound_pop_enter
     }
 }

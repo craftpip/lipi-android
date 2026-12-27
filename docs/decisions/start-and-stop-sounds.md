@@ -9,7 +9,7 @@ The bubble plays a start sound when the microphone is ready and a stop sound whe
 when ThumbFree starts and stops listening without looking at it. The sounds are off until you turn them on in Settings >
 Sounds. That section also sets:
 
-- the volume, 10 to 100 percent in steps of 10 (50 percent until you pick);
+- the volume, 10 to 100 percent in steps of 10 (30 percent until you pick);
 - the sound set, Drop (until you pick) or Tick;
 - Play the sounds, which plays the start sound and then the stop sound as the screen shows them.
 
@@ -100,15 +100,15 @@ louder than the voice, with either set. The other two models were not run.
   A sound the rules keep quiet logs a code too: `sound_quiet` with the ringer and audio modes as numbers, `sound_late`
   or `sound_overtaken`.
 
-`Settings.soundCues` keeps three keys: `sounds_on` (off), `sounds_volume` (50) and `sounds_set` (a `SoundSet` name,
+`Settings.soundCues` keeps three keys: `sounds_on` (off), `sounds_volume` (30) and `sounds_set` (a `SoundSet` name,
 Drop). A volume outside 10 to 100 reads as the nearest bound, so a stored 0 never leaves the sounds on but silent. A set
 this build doesn't know reads as Drop (Marimba and Pop from an earlier build, or one a later build adds), and a value of
 another type reads as that key's default.
 
 ## Choices made on judgment
 
-- **50 percent to start.** The files peak between -4.1 and -1.0 dBFS, so at 100 percent they play near full scale at the
-  phone's media volume. 50 percent is a gain of 0.5, which is 6 dB lower. It is a judgment, not a measurement.
+- **30 percent to start.** The files peak between -4.1 and -1.0 dBFS, so at 100 percent they play near full scale at the
+  phone's media volume. 30 percent is a gain of 0.3, about 10 dB lower. It is a judgment, not a measurement.
   The volume stops at 10 because the switch already turns the sounds off.
 - **Quiet in silent, vibrate and calls.** A phone in silent or vibrate mode has asked for no sound, and no sound should
   cut into a call. The preview obeys the same rules.

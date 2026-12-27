@@ -16,8 +16,12 @@ enum class Outcome { INSERTED, UNVERIFIED, NOT_INSERTED, NO_SPEECH, CANCELLED, F
 /** The haptic cues a state change can ask for. */
 enum class HapticKind { TICK, STOP, CONFIRM, REJECT }
 
-/** The sound cues a state change can ask for. */
-enum class SoundKind { START, STOP }
+/**
+ * The sound cues. A state change asks only for [START]; the ports play the end sound as words are sent: its first click
+ * once they are pasted ([INSERT]), its second at Enter ([ENTER]), and both together ([STOP]) where the two happen at once.
+ * Marimba's has one note: higher for the words, itself for Enter.
+ */
+enum class SoundKind { START, STOP, INSERT, ENTER }
 
 /**
  * Actions a chip can offer; which ones depend on the [Code]. [OPEN_SPEECH] is the not-ready panel's (BubbleUi.NotReady):

@@ -99,7 +99,7 @@ class SessionPropertyTest {
                                 check(before is Arming && state is Recording) { "11. $effect in $before -> $state" }
                                 check(startSounded.add(live)) { "11. a second $effect for $live" }
                             }
-                            SoundKind.STOP -> check(false) { "11. $effect: the ports play it, not the reducer" }
+                            SoundKind.STOP, SoundKind.INSERT, SoundKind.ENTER -> check(false) { "11. $effect: the ports play it, not the reducer" }
                         }
                     }
                     else -> {}
